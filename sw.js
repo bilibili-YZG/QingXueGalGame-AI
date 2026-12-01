@@ -1,7 +1,7 @@
 /* 学院路物语 · Service Worker
    外壳（html/css/js）：网络优先，断网时用缓存；素材（图片/音频）：缓存优先。
    VERSION 由 tools/gen-precache.js 自动更新，改过任何文件后请重新运行它。 */
-const VERSION='419bd31575';
+const VERSION='5f3afd6d84';
 const SHELL='xyl-shell-'+VERSION, ASSETS='xyl-assets-v1';
 self.addEventListener('install',e=>{
   e.waitUntil((async()=>{

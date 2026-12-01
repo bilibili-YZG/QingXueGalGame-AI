@@ -34,6 +34,19 @@ AI 模式**绝不重演原剧本**：不照搬转学第一天、周五值日、�
 - 人物：全部角色的人设（见下）
 - 规则：每回合都要有新发展，约 25~40 回合收尾
 
+## AI 模型库（设置 › AI 设置，最上面）
+
+一个库里可以存多个模型，不用每次改 Base 和 Key 都重填：
+
+- **每条模型**：名字（如「Agnes 默认」「DeepSeek」「OpenAI GPT-4o」）、类型（文字 + 图片 / 只文字 / 只图片）、API Base、API Key、文字模型名、图片模型名、Temperature、Max Tokens、图片尺寸。
+- **默认自带三条（都没有 Key）**：Agnes 默认（Base `https://apihub.agnes-ai.com/v1`，文字 `agnes-3.0-flash`，图片 `agnes-image-2.5-flash`）、OpenAI（`https://api.openai.com/v1`，文字 `gpt-4o-mini`，图片 `dall-e-3`）、DeepSeek（`https://api.deepseek.com/v1`，文字 `deepseek-chat`，只文字，没有图片接口）。
+- **操作**：列表里每条都有「设为文字」「设为图片」「测试」「编辑」「删除」；点「＋ 新增模型」填表保存。测试按钮调 `/v1/models` 验证这条的 Base + Key，不花对话费用。
+- **文字 / 图片设置里直接选**：设置 › AI 设置的「文字生成 API」和「图片生成 API」两栏最上面各有一个「从模型库选择」下拉框，只列该栏能用的模型（文字栏不列只图片的，图片栏不列只文字的）。选一个就立即设为该栏生效的模型，下面的 Base / 模型名只读显示选中的那条；要点「编辑」会跳到模型库里打开那条的编辑表单，改完下拉框自动同步。
+- **拉取模型列表**：文字栏、图片栏和模型库编辑表单里都有「从 API 拉取」按钮，点它就用当前这条的 Base + Key 调 `GET /v1/models`，拉回来的模型按名字分类——含 `image` 的是图片模型，含 `video` 的是视频模型（文字/图片栏都不会列视频），其余是文字模型——列在下拉框里，选一个就填进模型栏。没填 Base / Key 时会提示先填；401、断网、CORS 失败会显示错误，手动输入照样能用。拉到的列表会缓存 1 小时（只按 Base 存，不存 Key），1 小时内再点会先用缓存秒填，再在后台刷新一次。
+- **生效规则**：文字回合永远用当前生效的文字模型，CG 生成永远用当前生效的图片模型。DeepSeek 这类只文字的条目不能设为图片，设的时候不会出现这个按钮。
+- **迁移**：第一次打开时，之前存在旧设置里的 Key / Base / 模型会自动迁进模型库，变成一条「已保存的文字 API」/「已保存的图片 API」并设为生效，不用重新填。
+- **存哪**：整个库存在这台设备的浏览器 localStorage（键 `xyl_ai_models`），Key 只在里面，**不写进代码、不随存档导出、不提交到 GitHub**。换设备要重新填 Key。
+
 ## 两个 API（都在设置 › AI 设置里）
 
 | | 文字生成 API | 图片生成 API（可选） |
@@ -41,12 +54,12 @@ AI 模式**绝不重演原剧本**：不照搬转学第一天、周五值日、�
 | 干什么 | 对话 / 剧情 / 选项 / 好感，**必须配，否则玩不了 AI 模式** | AI 按剧情生成 CG，**不配也能玩**，只用现有背景和 CG |
 | 接口 | OpenAI 兼容 `/v1/chat/completions` | OpenAI 兼容 `/v1/images/generations` |
 | API Key | 密码框，点「显示」可看，「清除」可删 | 同左，各自独立 |
-| API Base | 默认 `https://api.openai.com/v1` | 默认 `https://api.openai.com/v1` |
-| 模型 | 默认 `gpt-4o-mini` | 默认 `dall-e-3` |
+| API Base | 默认 `https://apihub.agnes-ai.com/v1`（模型库里可换） | 默认 `https://apihub.agnes-ai.com/v1`（模型库里可换） |
+| 模型 | 默认 `agnes-3.0-flash`（Agnes 实测有的文字模型还有 `agnes-2.5-pro`、`agnes-2.5-flash`、`agnes-3.0-pro` 等；`gpt-4o-mini` 只在 OpenAI 上有，Agnes 上没有） | 默认 `agnes-image-2.5-flash`（Agnes 实测有的图片模型还有 `agnes-image-2.0-flash`、`agnes-image-2.1-flash`；`dall-e-3` 只在 OpenAI 上有，Agnes 上没有；`agnes-video-*` 是视频模型，不能用来生成 CG） |
 | 测试按钮 | 「测试文字连接」（调 `/v1/models` 验证，不花对话费用） | 「测试图片连接」 |
 | 预设 | OpenAI / DeepSeek（文字，`https://api.deepseek.com/v1` + `deepseek-chat`）/ 自定义 | DeepSeek 预设不改图片 API（DeepSeek 没有图片接口），图片请用 OpenAI 或其他兼容服务 |
 
-**Key 只存在这台设备的浏览器 localStorage 里**（`xyl_ai_cfg` / `xyl_ai_imgcfg`），不写进代码、不随存档导出、不提交到 GitHub。换设备要重新填。
+**Key 只存在这台设备的浏览器 localStorage 里**（模型库 `xyl_ai_models`，旧键 `xyl_ai_cfg` / `xyl_ai_imgcfg` 只作迁移来源），不写进代码、不随存档导出、不提交到 GitHub。换设备要重新填。
 
 ## AI 能调用的工具（函数列表）
 
@@ -169,14 +182,14 @@ AI 模式**绝不重演原剧本**：不照搬转学第一天、周五值日、�
 
 ## 限制
 
-- 文字 API 按量收费（`gpt-4o-mini` 很便宜，DeepSeek 更便宜），每回合 1 次请求，失败会重试 1 次，再失败会显示错误和「重试」选项，不会崩。
+- 文字 API 按量收费（Agnes 默认用 `agnes-3.0-flash`，DeepSeek 更便宜），每回合 1 次请求，失败会重试 1 次，再失败会显示错误和「重试」选项，不会崩。
 - AI 偶尔会写错格式：解析失败时会自动修一次；好感、背景、立绘、音乐、选项都有校验和回退（不存在的名字 → 保持当前；好感超出 → 截断；选项多于 4 个 → 截断）。
 - 生成的 CG 存在提供商的临时链接里，可能过期；AI 模式的存档只记链接，不下载图片。
 - AI 模式要联网调 API；剧本模式完全离线。
 
 ## 文件清单
 
-新增：`js/ai-config.js`（两个 API 的设置）、`js/ai-engine.js`（提示词/状态/文字+图片调用/解析）、`js/ai-tools.js`（工具分发器 `callTool`）、`js/ai-ui.js`（回合流程/开局/存档/成就/CG 画廊/药水按钮）、`js/data/characters.js`（人设）、`js/data/story-bible.js`（世界观 + 12 个随机开局 + 6 个 AI 结局）、`js/data/ai-assets.js`（素材目录）、`README-AI.md`（本文件）。
+新增：`js/ai-config.js`（两个 API 的设置 + AI 模型库 `xyl_ai_models`）、`js/ai-engine.js`（提示词/状态/文字+图片调用/解析）、`js/ai-tools.js`（工具分发器 `callTool`）、`js/ai-ui.js`（回合流程/开局/存档/成就/CG 画廊/药水按钮/模型库界面）、`js/data/characters.js`（人设）、`js/data/story-bible.js`（世界观 + 12 个随机开局 + 6 个 AI 结局）、`js/data/ai-assets.js`（素材目录）、`README-AI.md`（本文件）。
 
 改动：`index.html`（AI 模式按钮、AI 设置页签与面板、AI 成就页签、AI 界面元素、脚本引用）、`css/style.css`（AI 界面样式）、`js/engine.js`（只加了 `window.XYL_AI` 桥接和 AI 模式下的输入守卫，剧本逻辑一行没改）。
 
