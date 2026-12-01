@@ -433,3 +433,28 @@ body{background:#0c0a1a;color:var(--paper);font-family:var(--f-ui);overflow:hidd
 #affp.neg .hearts b{color:#ff7a8c}
 #affbar.neg i{background:linear-gradient(90deg,#8c2f45,#ff5a72)}
 #affbar.neg{box-shadow:0 0 0 1px rgba(255,90,114,.35)}
+
+/* ---------- AI 模式 ---------- */
+#aiBadge{position:absolute;right:26px;top:22px;display:none;padding:7px 16px;border-radius:999px;background:rgba(28,22,56,.85);border:1.5px solid rgba(255,216,138,.8);color:var(--gold);font:600 17px var(--f-ui);z-index:15}
+#aiBadge.on{display:block}
+#potionBtn{position:absolute;left:26px;top:86px;z-index:15;font:600 18px var(--f-ui);padding:8px 16px;border-radius:999px;border:1.5px solid rgba(255,159,189,.75);background:rgba(28,22,56,.85);color:#ffd7e4;cursor:pointer}
+#potionBtn:hover{background:rgba(120,60,110,.9)}
+#aiFree{position:absolute;left:50px;right:50px;bottom:calc(var(--fs)*4.86 + 132px);display:none;gap:10px;z-index:14}
+#aiFree.on{display:flex}
+#aiFree input{flex:1;min-width:0;padding:10px 14px;border-radius:999px;border:1.5px solid rgba(185,169,255,.7);background:rgba(28,22,56,.85);color:#fff;font:16px var(--f-ui)}
+#aiFree input::placeholder{color:rgba(233,227,255,.55)}
+#aiFree .mb{flex:none}
+#stage.mob #aiFree{left:20px;right:20px;flex-wrap:wrap}
+#stage.mob #aiFree input{flex-basis:100%}
+.ai-open{white-space:pre-line;padding:18px 22px;border-radius:14px;border:1.5px solid rgba(185,169,255,.5);background:rgba(255,255,255,.04);font-size:19px;line-height:1.7;color:rgba(233,227,255,.92);margin:6px 0 10px}
+.ai-sec{font:600 22px var(--f-ui);color:#fff;margin:10px 0 -4px;letter-spacing:.08em}
+.aifield{flex:1;display:flex;gap:8px;min-width:0}
+.aifield input{flex:1;min-width:0;padding:9px 12px;border-radius:10px;border:1.5px solid rgba(185,169,255,.7);background:rgba(28,22,56,.72);color:#fff;font:15px var(--f-ui)}
+.aifield input::placeholder{color:rgba(233,227,255,.45)}
+.ai-stat{font-size:15px;color:rgba(233,227,255,.75);margin-left:10px}
+#achTabs{display:flex;gap:10px;margin-bottom:12px}
+.cgc{border:2px solid rgba(185,169,255,.3);border-radius:14px;padding:12px;background:rgba(255,255,255,.03);cursor:pointer}
+.cgc:hover{border-color:rgba(255,216,138,.7)}
+.cgc .cgi{aspect-ratio:1/1;background-size:cover;background-position:center;border-radius:10px}
+.cgc b{display:block;margin-top:10px;font:600 18px var(--f-ui)}
+.cgc span{font-size:14px;color:rgba(233,227,255,.65)}
