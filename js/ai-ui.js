@@ -77,18 +77,23 @@ var sp=turn.speaker||'';
 var name=sp==='C'?'常一江':sp==='P'?(AIS.pn||'你'):sp===''?'':(CHARACTERS[sp]?CHARACTERS[sp].name:sp);
 var text=(turn.narration?turn.narration+'\n':'')+(turn.dialogue||'');
 if(!text){if(done)done();return}
+var free=aiEl('aiFree');if(free)free.classList.add('on'); /* 台词出来时输入行回到对话框上方 */
 aiType(text,name,done);
 }
 /* ---- 选项 ---- */
+/* 选项出现时必须把自由输入行藏起来：输入行 z-index 14 高于选项层，
+   不藏的话它会压在居中的选项上面，选项看起来像在输入框和按钮下面。
+   选项里的「自由输入…」会把输入行再请回来。 */
 function aiShowOptions(options){
 var box=aiEl('chs');box.innerHTML='';
+var free=aiEl('aiFree');if(free)free.classList.remove('on');
 options.forEach(function(t,i){
 var b=document.createElement('button');b.className='ch';b.textContent=t;b.dataset.n=i+1;
 b.onclick=function(e){e.stopPropagation();box.classList.remove('on');aiChoose(t)};
 box.appendChild(b);
 });
 var fb=document.createElement('button');fb.className='ch rw';fb.textContent='✎ 自由输入…';
-fb.onclick=function(e){e.stopPropagation();box.classList.remove('on');var inp=aiEl('aiInput');if(inp)inp.focus()};
+fb.onclick=function(e){e.stopPropagation();box.classList.remove('on');var fr=aiEl('aiFree');if(fr)fr.classList.add('on');var inp=aiEl('aiInput');if(inp)inp.focus()};
 box.appendChild(fb);
 box.classList.add('on');
 }
@@ -97,6 +102,7 @@ function aiDoTurn(playerAction,retry){
 if(!AIS||AIS.ended||AIS.busy)return;
 if(!aiCfgHasText()){aiToast('先在设置 › AI 设置里填文字 API 的 Key / Base / 模型',1);aiOpenSettingsAI();return}
 AIS.busy=true;
+var chs=aiEl('chs');if(chs)chs.classList.remove('on');
 aiEl('tx').textContent='AI 正在写剧情…';aiEl('nm').textContent='';aiEl('box').classList.add('on');
 var cfg=aiCfgGet('text');
 var sys=AI_ENGINE.buildSystemPrompt();
@@ -165,14 +171,30 @@ aiShowOptions(opts);
 });
 }).catch(function(e){
 AIS.busy=false;
-aiEl('tx').textContent='AI 出错了：'+String(e&&e.message||e)+'。请检查设置 › AI 设置里的 Key / Base / 模型，或点选项里的重试。';
+var msg=String(e&&e.message||e);
+var cfgNow=null;try{cfgNow=aiCfgGet('text')}catch(err){}
+var isModelErr=/model_not_found|不支持模型|model not found/i.test(msg);
+/* 模型不存在（最常见：旧存档里还是 gpt-4o-mini，Agnes 上没有）：
+   如果是 Agnes 的 Base，直接把生效的文字模型换成 agnes-3.0-flash，
+   用户点「重试」就能继续，不用自己去设置里翻。 */
+if(isModelErr&&cfgNow&&typeof aiBaseFamily==='function'&&aiBaseFamily(cfgNow.base)==='agnes'&&cfgNow.model!==AI_AGNES_TEXT){
+var badModel=cfgNow.model;
+try{aiCfgSet('text',{model:AI_AGNES_TEXT})}catch(err){}
+aiToast('模型 '+badModel+' 在 Agnes 上没有，已自动换成 '+AI_AGNES_TEXT+'，点「重试」继续',1);
+aiEl('tx').textContent='AI 出错了：'+msg+'。已经自动把文字模型换成了 '+AI_AGNES_TEXT+'，点「重试」继续；也可以点「去设置换模型」自己挑（设置里「从 API 拉取」能看到全部模型）。';
 aiEl('nm').textContent='';aiEl('box').classList.add('on');
-aiShowOptions(['重试','回到标题']);
+aiShowOptions(['重试','去设置换模型','回到标题']);
+return;
+}
+aiEl('tx').textContent='AI 出错了：'+msg+(isModelErr?' 当前文字模型是 '+(cfgNow?cfgNow.model:'')+'，请去设置 › AI 设置里换一个这个 API 上有的模型（点「从 API 拉取」能看到全部模型），或点选项里的重试。':'。请检查设置 › AI 设置里的 Key / Base / 模型，或点选项里的重试。');
+aiEl('nm').textContent='';aiEl('box').classList.add('on');
+aiShowOptions(isModelErr?['去设置换模型','重试','回到标题']:['重试','回到标题']);
 });
 }
 function aiChoose(text){
 if(!AIS||AIS.busy)return;
 if(text==='回到标题'){aiToTitle();return}
+if(text==='去设置换模型'){aiOpenSettingsAI();return}
 if(text==='重试'){aiDoTurn(AIS.lastAction||'（继续）',true);return}
 AIS.lastAction=text;
 aiDoTurn(text,false);
@@ -320,12 +342,16 @@ if(last){aiShowTurn({speaker:last.speaker,dialogue:last.dialogue,narration:last.
 aiShowOptions((AIS.options&&AIS.options.length)?AIS.options:['继续','（自由输入）']);
 })}else{aiDoTurn('（继续）',false)}
 }
-/* ---- 设置面板：AI 设置 ---- */
+/* ---- 设置面板：AI 设置 ----
+   文字/图片两栏只有只读展示（当前模型名 + Base + Key 是否已填），
+   Base / Key / 模型名一律在模型库里改，这里不放任何输入框。 */
 function aiSyncSettings(){
 var t=aiCfgGet('text'), im=aiCfgGet('img');
-var set=function(id,v){var e=aiEl(id);if(e)e.value=v||''};
-set('aiTKey',t.apiKey);set('aiTBase',t.base);set('aiTModel',t.model);
-set('aiIKey',im.apiKey);set('aiIBase',im.base);set('aiIModel',im.model);
+var cur=function(id,cfg){
+var e=aiEl(id);if(!e)return;
+e.textContent=(cfg._modelName?cfg._modelName+' · ':'')+(cfg.model||'—')+'（'+(cfg.base||'—')+'）　Key：'+(cfg.apiKey?'● 已填':'○ 未填');
+};
+cur('aiTCur',t);cur('aiICur',im);
 if(typeof aiRenderLib==='function')aiRenderLib();
 if(typeof aiRenderModelSelects==='function')aiRenderModelSelects();
 }
@@ -485,7 +511,7 @@ if(f)f.scrollIntoView({block:'nearest'});
 }
 function aiLibSaveForm(){
 var get=function(i){var e=aiEl(i);return e?e.value.trim():''};
-var entry={name:get('aiLibName')||'未命名模型',type:get('aiLibType')||'both',base:get('aiLibBase'),apiKey:get('aiLibKey'),model:get('aiLibModel')||'gpt-4o-mini',imageModel:get('aiLibImageModel'),temperature:parseFloat(get('aiLibTemp'))||0.9,maxTokens:parseInt(get('aiLibMaxTokens'),10)||1200,size:get('aiLibSize')||'1024x1024'};
+var entry={name:get('aiLibName')||'未命名模型',type:get('aiLibType')||'both',base:get('aiLibBase'),apiKey:get('aiLibKey'),model:get('aiLibModel')||'agnes-3.0-flash',imageModel:get('aiLibImageModel'),temperature:parseFloat(get('aiLibTemp'))||0.9,maxTokens:parseInt(get('aiLibMaxTokens'),10)||1200,size:get('aiLibSize')||'1024x1024'};
 if(!entry.base){aiToast('请先填 API Base',1);return}
 if(aiLibEditingId){aiModelUpdate(aiLibEditingId,entry);aiToast('已保存'+entry.name)}
 else{var m=aiModelAdd(entry);aiToast('已新增模型'+m.name)}
@@ -575,19 +601,7 @@ if(cg)cg.addEventListener('click',function(){cg.classList.remove('on')});
 var pb=aiEl('potionBtn');
 if(pb)pb.addEventListener('click',function(e){e.stopPropagation();aiPotion()});
 setInterval(aiSyncPotionBtn,500);
-/* 设置字段：输入即保存 */
-[['aiTKey','text','apiKey'],['aiTBase','text','base'],['aiTModel','text','model'],
-['aiIKey','img','apiKey'],['aiIBase','img','base'],['aiIModel','img','model']].forEach(function(cfg){
-var el=aiEl(cfg[0]);if(!el)return;
-el.addEventListener('input',function(){var p={};p[cfg[2]]=el.value.trim();aiCfgSet(cfg[1],p)});
-});
-[['aiTShow','aiTKey'],['aiIShow','aiIKey']].forEach(function(p){
-var b=aiEl(p[0]),el=aiEl(p[1]);if(!b||!el)return;
-b.onclick=function(){el.type=el.type==='password'?'text':'password';b.textContent=el.type==='password'?'显示':'隐藏'};
-});
-var tc=aiEl('aiTClear'),ic=aiEl('aiIClear');
-if(tc)tc.onclick=function(){aiCfgClear('text');aiSyncSettings();aiToast('已清除文字 API 设置')};
-if(ic)ic.onclick=function(){aiCfgClear('img');aiSyncSettings();aiToast('已清除图片 API 设置')};
+/* 文字/图片两栏没有 Base / Key 输入框了（都在模型库里改），这里只剩测试按钮 */
 var tt=aiEl('aiTTest'),it=aiEl('aiITest');
 if(tt)tt.onclick=function(){aiTest('text')};
 if(it)it.onclick=function(){aiTest('img')};
@@ -613,24 +627,8 @@ if(aiModelSetActive('img',iSel.value)){aiSyncSettings();var m2=aiModelGet(iSel.v
 var tEd=aiEl('aiTEdit'), iEd=aiEl('aiIEdit');
 if(tEd)tEd.onclick=function(){var m=aiModelActive('text');if(m)aiLibOpenForm(m.id);else aiToast('模型库是空的，先新增一个模型',1)};
 if(iEd)iEd.onclick=function(){var m=aiModelActive('img');if(m)aiLibOpenForm(m.id);else aiToast('模型库是空的，先新增一个模型',1)};
-/* 从 API 拉取模型列表：文字/图片栏 */
-var tFetch=aiEl('aiTFetch'), iFetch=aiEl('aiIFetch');
-if(tFetch)tFetch.onclick=function(){
-aiLibFetchForce=false;
-aiFetchModels('text',{pickEl:aiEl('aiTModelPick'),statEl:aiEl('aiTFetchStat'),force:true});
-};
-if(iFetch)iFetch.onclick=function(){
-aiFetchModels('img',{pickEl:aiEl('aiIModelPick'),statEl:aiEl('aiIFetchStat'),force:true});
-};
-var tPick=aiEl('aiTModelPick'), iPick=aiEl('aiIModelPick');
-if(tPick)tPick.onchange=function(){
-if(!tPick.value)return;
-aiCfgSet('text',{model:tPick.value});aiSyncSettings();aiToast('文字模型已填为 '+tPick.value);
-};
-if(iPick)iPick.onchange=function(){
-if(!iPick.value)return;
-aiCfgSet('img',{model:iPick.value});aiSyncSettings();aiToast('图片模型已填为 '+iPick.value);
-};
+/* 「从 API 拉取」只留在模型库表单里（aiLibFetch）：文字/图片两栏只选模型，
+   不在这里改模型名，所以这里不再接拉取和挑模型的下拉框。 */
 /* 模型库表单里的「从 API 拉取」 */
 var libFetch=aiEl('aiLibFetch');
 if(libFetch)libFetch.onclick=function(){
@@ -645,12 +643,19 @@ var type=(aiEl('aiLibType')||{}).value||'both';
 if(type==='image'){var im=aiEl('aiLibImageModel');if(im)im.value=libPick.value}
 else{var tm=aiEl('aiLibModel');if(tm)tm.value=libPick.value}
 };
+/* 预设：不再直接改 Base/模型，而是切换到模型库里对应的条目
+   （Agnes → m-agnes，OpenAI → m-openai，DeepSeek → m-deepseek）；
+   自定义没有对应条目，提示去模型库新增。 */
 var ps=aiEl('aiPreset');
 if(ps)ps.onchange=function(){
-var p=AI_PRESETS[ps.value];if(!p)return;
-if(p.textBase)aiCfgSet('text',{base:p.textBase,model:p.textModel});
-if(p.imgBase)aiCfgSet('img',{base:p.imgBase,model:p.imgModel});
-aiSyncSettings();
+var map={agnes:'m-agnes',openai:'m-openai',deepseek:'m-deepseek'};
+var id=map[ps.value];
+if(!id){aiToast('自定义请去模型库点「＋ 新增模型」',1);ps.value='';return}
+var m=typeof aiModelGet==='function'?aiModelGet(id):null;
+if(!m){aiToast('模型库里没有这条预设',1);ps.value='';return}
+if(aiModelKindOk(m,'text'))aiModelSetActive('text',id);
+if(aiModelKindOk(m,'img'))aiModelSetActive('img',id);
+aiSyncSettings();aiToast('已切换到'+m.name);ps.value='';
 };
 /* 设置打开时同步 AI 字段 */
 ['bSet','mSet'].forEach(function(id){var e=aiEl(id);if(e)e.addEventListener('click',function(){setTimeout(aiSyncSettings,80)})});

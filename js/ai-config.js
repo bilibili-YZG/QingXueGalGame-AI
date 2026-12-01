@@ -15,6 +15,38 @@ var AI_PRESETS={
  deepseek:{label:'DeepSeek（文字）',textBase:'https://api.deepseek.com/v1',textModel:'deepseek-chat',imgBase:'',imgModel:''},
  custom:{label:'自定义 / 其他兼容服务',textBase:'',textModel:'',imgBase:'',imgModel:''}
 };
+/* ---- 模型名 × 服务商校验：防止“旧模型 + 新 Base”导致 404 model_not_found ----
+   每个模型名前缀属于某个服务商（agnes- / gpt- / dall-e- / deepseek- 开头），
+   Base 属于某个服务商（apihub.agnes-ai.com / api.openai.com / api.deepseek.com）。
+   两边对不上（例如 Agnes 的 Base 配 gpt-4o-mini）就换成该 Base 的默认模型。
+   用户浏览器里还存着旧配置时，这一步会在迁移/读取时自动纠正，不用用户手动清缓存。 */
+var AI_AGNES_TEXT='agnes-3.0-flash', AI_AGNES_IMG='agnes-image-2.5-flash';
+function aiBaseFamily(base){var b=String(base||'');if(/agnes-ai\.com|apihub/i.test(b))return 'agnes';if(/api\.openai\.com/i.test(b))return 'openai';if(/api\.deepseek\.com/i.test(b))return 'deepseek';return ''}
+function aiModelFamily(m){var s=String(m||'');if(/^agnes-/i.test(s))return 'agnes';if(/^gpt-|^dall-e|^o1-|^o3-/i.test(s))return 'openai';if(/^deepseek/i.test(s))return 'deepseek';return ''}
+function aiFixModelForBase(base,model,kind){
+var m=String(model||'').trim();if(!m)return m;
+var bf=aiBaseFamily(base), mf=aiModelFamily(m);
+if(bf&&mf&&bf!==mf){
+if(bf==='agnes')return kind==='img'?AI_AGNES_IMG:AI_AGNES_TEXT;
+if(bf==='openai')return kind==='img'?'dall-e-3':'gpt-4o-mini';
+if(bf==='deepseek')return kind==='img'?m:'deepseek-chat';
+}
+if(kind==='text'&&aiModelKindOf(m)==='image')return bf==='agnes'?AI_AGNES_TEXT:(bf==='openai'?'gpt-4o-mini':m);
+if(kind==='img'&&aiModelKindOf(m)!=='image')return bf==='agnes'?AI_AGNES_IMG:(bf==='openai'?'dall-e-3':m);
+return m;
+}
+/* 每次读库时顺手纠正全库的模型名（只在改动过时才写回，不会反复写 localStorage） */
+function aiModelsSanitize(lib){
+if(!lib||!Array.isArray(lib.models))return lib;
+var changed=false;
+lib.models.forEach(function(md){
+var nm=aiFixModelForBase(md.base,md.model,'text');
+var ni=md.imageModel?aiFixModelForBase(md.base,md.imageModel,'img'):md.imageModel;
+if(nm!==md.model||ni!==md.imageModel){md.model=nm;md.imageModel=ni;changed=true}
+});
+if(changed)aiModelsSave(lib);
+return lib;
+}
 /* ---- 模型库默认条目（只有 Base/模型，没有 Key，Key 永远由用户在设置里填）---- */
 function aiModelDefaults(){
 var now=Date.now();
@@ -34,7 +66,7 @@ return lib;
 /* 初始化 + 迁移：库不存在时用默认三条建库；旧单配置里有 Key/Base/模型就迁成条目并设为生效 */
 function aiModelsEnsure(){
 var lib=aiModelsRaw();
-if(lib&&Array.isArray(lib.models)&&lib.models.length)return lib;
+if(lib&&Array.isArray(lib.models)&&lib.models.length)return aiModelsSanitize(lib);
 lib={v:1,models:aiModelDefaults(),activeTextId:'m-agnes',activeImageId:'m-agnes'};
 function migrateOld(key,def,kind){
 var raw=null;try{raw=localStorage.getItem(key)}catch(e){}
@@ -45,17 +77,19 @@ var hit=null;
 for(var i=0;i<lib.models.length;i++){var cand=lib.models[i];var okKind=kind==='text'?(cand.type==='text'||cand.type==='both'):(cand.type==='image'||cand.type==='both');if(okKind&&cand.base===base&&(!cand.apiKey||!saved.apiKey||cand.apiKey===saved.apiKey)){hit=cand;break}}
 if(hit){
 if(saved.apiKey)hit.apiKey=saved.apiKey;
-if(kind==='text'){if(saved.model)hit.model=saved.model;lib.activeTextId=hit.id}
-else{if(saved.model)hit.imageModel=saved.model;lib.activeImageId=hit.id}
+/* 旧配置里的模型名也要过一遍服务商校验：Agnes 的 Base 配 gpt-4o-mini 会 404，
+   不能原样迁过来（这就是线上报 model_not_found 的原因） */
+if(kind==='text'){if(saved.model)hit.model=aiFixModelForBase(base,saved.model,'text');lib.activeTextId=hit.id}
+else{if(saved.model)hit.imageModel=aiFixModelForBase(base,saved.model,'img');lib.activeImageId=hit.id}
 }else{
 var id='m-mig-'+kind+'-'+Date.now();
-lib.models.push({id:id,name:kind==='text'?'已保存的文字 API':'已保存的图片 API',type:kind==='text'?'text':'image',base:base,apiKey:saved.apiKey||'',model:kind==='text'?model:'gpt-4o-mini',imageModel:kind==='img'?model:'',temperature:0.9,maxTokens:1200,size:'1024x1024',createdAt:Date.now()});
+lib.models.push({id:id,name:kind==='text'?'已保存的文字 API':'已保存的图片 API',type:kind==='text'?'text':'image',base:base,apiKey:saved.apiKey||'',model:kind==='text'?aiFixModelForBase(base,model,'text'):'gpt-4o-mini',imageModel:kind==='img'?aiFixModelForBase(base,model,'img'):'',temperature:0.9,maxTokens:1200,size:'1024x1024',createdAt:Date.now()});
 if(kind==='text')lib.activeTextId=id;else lib.activeImageId=id;
 }
 }
 migrateOld(AI_CFG_KEY,AI_TEXT_DEFAULTS,'text');
 migrateOld(AI_IMG_KEY,AI_IMG_DEFAULTS,'img');
-return aiModelsSave(lib);
+return aiModelsSanitize(aiModelsSave(lib));
 }
 function aiModelsList(){return aiModelsEnsure().models.slice()}
 function aiModelGet(id){
@@ -98,8 +132,10 @@ o.name=String(e.name||'未命名模型').slice(0,24);
 o.type=(e.type==='text'||e.type==='image'||e.type==='both')?e.type:'both';
 o.base=String(e.base||'').trim();
 o.apiKey=String(e.apiKey||'');
-o.model=String(e.model||'gpt-4o-mini').trim()||'gpt-4o-mini';
-o.imageModel=String(e.imageModel||'').trim();
+/* 模型名按 Base 的服务商纠正（空模型按 Base 给默认，不再一律默认 gpt-4o-mini，
+   否则 Agnes 的条目新建时就会带一个 Agnes 上没有的模型） */
+o.model=aiFixModelForBase(o.base,String(e.model||'').trim(),'text')||(aiBaseFamily(o.base)==='agnes'?AI_AGNES_TEXT:(aiBaseFamily(o.base)==='deepseek'?'deepseek-chat':'gpt-4o-mini'));
+o.imageModel=String(e.imageModel||'').trim()?aiFixModelForBase(o.base,String(e.imageModel||'').trim(),'img'):'';
 o.temperature=(e.temperature===undefined||e.temperature===null||e.temperature==='')?0.9:Number(e.temperature);
 if(!(o.temperature>=0&&o.temperature<=2))o.temperature=0.9;
 o.maxTokens=(e.maxTokens===undefined||e.maxTokens===null||e.maxTokens==='')?1200:parseInt(e.maxTokens,10);
@@ -155,8 +191,8 @@ function aiCfgGet(kind){
 var m=aiModelActive(kind);
 if(m){
 var out={};
-if(kind==='img'){out.base=m.base;out.model=m.imageModel||AI_IMG_DEFAULTS.model;out.size=m.size;out.temperature=m.temperature;out.maxTokens=m.maxTokens}
-else{out.base=m.base;out.model=m.model;out.temperature=m.temperature;out.maxTokens=m.maxTokens;out.size=m.size}
+if(kind==='img'){out.base=m.base;out.model=aiFixModelForBase(m.base,m.imageModel||AI_IMG_DEFAULTS.model,'img');out.size=m.size;out.temperature=m.temperature;out.maxTokens=m.maxTokens}
+else{out.base=m.base;out.model=aiFixModelForBase(m.base,m.model,'text');out.temperature=m.temperature;out.maxTokens=m.maxTokens;out.size=m.size}
 out.apiKey=m.apiKey||'';
 out._modelId=m.id;out._modelName=m.name;
 return out;
