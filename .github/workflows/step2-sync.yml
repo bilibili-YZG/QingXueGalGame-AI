@@ -20,10 +20,12 @@ jobs:
       - name: Sync Step2
         run: |
           set -e
-          test -f QingXueGalGame-AI-step2.zip || { echo ZIP_MISSING; exit 1; }
+          curl -L -o /tmp/step2.zip "https://github.com/bilibili-YZG/QingXueGalGame-AI/releases/download/step2-zip/QingXueGalGame-AI-step2.zip"
+          ls -l /tmp/step2.zip
+          test -s /tmp/step2.zip || { echo ZIP_MISSING; exit 1; }
           rm -rf /tmp/step2
           mkdir -p /tmp/step2
-          unzip -o -q QingXueGalGame-AI-step2.zip -d /tmp/step2
+          unzip -o -q /tmp/step2.zip -d /tmp/step2
           SRC=/tmp/step2/QingXueGalGame
           if [ ! -d "$SRC" ]; then SRC=/tmp/step2; fi
           echo "SRC=$SRC"
@@ -39,8 +41,7 @@ jobs:
           grep -rE "sk-[A-Za-z0-9]{20,}" "$SRC" || true
           echo "CHECKS_OK mode=${{ inputs.mode }}"
           if [ "${{ inputs.mode }}" != "apply" ]; then echo PLAN_ONLY; exit 0; fi
-          rsync -a --delete --exclude=.git --exclude=QingXueGalGame-AI-step2.zip --exclude=.github/ "$SRC/" ./
-          rm -rf QingXueGalGame-AI-step2.zip
+          rsync -a --delete --exclude=.git --exclude=.github/ "$SRC/" ./
           rm -f .github/workflows/step2-sync.yml
           rmdir .github/workflows .github 2>/dev/null || true
           git add -A
