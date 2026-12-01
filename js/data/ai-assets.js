@@ -1,0 +1,62 @@
+/* ---- 学院路物语 · AI 可用素材目录（由真实文件生成，勿手写新名字）----
+   背景 22 个（assets/bg 18 + assets/cg 4）、立绘 58 个文件、
+   BGM 13 首。AI 只能调用这里列出的名字；调用不存在的名字时
+   工具分发器会回退到 keep。prompt 生成器与分发器共用同一份表。 */
+var AI_BG=[
+ {n:'01_classroom_day',d:'白天教室：高二(4)班，窗外梧桐，粉笔灰在阳光里飘。日常上课/同桌剧情。'},
+ {n:'02_classroom_sunset',d:'黄昏教室：落日余晖，适合放学后、黄昏谈心。'},
+ {n:'03_school_corridor',d:'学校走廊：课间、偶遇、追逐。'},
+ {n:'04_school_rooftop',d:'学校天台：风大、视野开阔，适合告白、秘密谈话、吹风。'},
+ {n:'05_gymnasium',d:'体育馆：篮球、运动、试训。'},
+ {n:'06_school_library',d:'图书馆：安静、自习、找书、留字条。'},
+ {n:'07_school_gate_sakura',d:'樱花校门：樱花道，开学、放学、等人，学院路的标志场景。'},
+ {n:'08_infirmary',d:'校医室：生病、受伤、保健室剧情。'},
+ {n:'09_club_room',d:'社团活动室：戏剧社/研究会社团活动。'},
+ {n:'10_school_night',d:'夜晚校园：晚自习后、夜晚、秘密行动。'},
+ {n:'ct_bakery',d:'面包房/小镇店铺：买面包、打工、小镇日常。'},
+ {n:'ct_beach',d:'海边：看海、约定、日出，情感高潮场景。'},
+ {n:'ct_bedroom',d:'卧室：夜里、睡前、私信、做梦。'},
+ {n:'ct_cafe',d:'咖啡馆：约会、聊天、女仆咖啡厅。'},
+ {n:'ct_park',d:'公园：散步、长椅谈心。'},
+ {n:'ct_station',d:'车站/站台：送别、等车、出发。'},
+ {n:'ct_street',d:'小镇街道：周末小镇、逛街、豆浆铺所在的街道。'},
+ {n:'tsall',d:'全员变身图（特殊大图）：全员性转时的合影式画面，只在特殊喜剧场合用。'},
+ {n:'cg_gate',d:'CG·校门：开学第一天的校门 CG，正式插画。'},
+ {n:'cg_storm',d:'CG·暴风雨：台风夜/暴雨 CG，紧张、守护的氛围。'},
+ {n:'cg_sunrise',d:'CG·日出：海边日出 CG，情感高潮、约定兑现时用。'},
+ {n:'cg_umbrella',d:'CG·雨伞：一把伞两个人，雨天共伞 CG，温柔、靠近的氛围。'}
+];
+var AI_BG_NAMES=AI_BG.map(function(b){return b.n});
+/* 立绘：按角色分组。文件名格式 spr_<角色>_<服装>_<表情>.webp
+   服装：sch 校服 / rst 运动服；jul 朱丽叶戏服 / mad 男娘；后缀 x = 性转版。
+   表情：nrm 平常 / hap 开心 / shy 害羞 / sur 惊讶 / ann 生气 / irr 不耐烦 / dis 嫌弃 / cry 哭。 */
+var AI_SPRITES={
+ cyj:{name:'常一江',note:'主角立绘（画面中央大立绘）。校服 sch 与运动服 rst 各 8 种表情；变身女版读 spr_cyjg_*；朱丽叶戏服 spr_cyjb_jul_nrm/shy；男娘 spr_cyjb_mad_nrm/ann/shy。',
+   files:['spr_cyjb_sch_nrm','spr_cyjb_sch_hap','spr_cyjb_sch_shy','spr_cyjb_sch_sur','spr_cyjb_sch_ann','spr_cyjb_sch_irr','spr_cyjb_sch_dis','spr_cyjb_sch_cry','spr_cyjb_rst_nrm','spr_cyjb_rst_hap','spr_cyjb_rst_shy','spr_cyjb_rst_sur','spr_cyjb_rst_ann','spr_cyjb_rst_irr','spr_cyjb_rst_dis','spr_cyjb_rst_cry','spr_cyjg_sch_nrm','spr_cyjg_sch_hap','spr_cyjg_sch_shy','spr_cyjg_sch_sur','spr_cyjg_sch_ann','spr_cyjg_sch_irr','spr_cyjg_sch_dis','spr_cyjg_sch_cry','spr_cyjg_rst_nrm','spr_cyjg_rst_hap','spr_cyjg_rst_shy','spr_cyjg_rst_sur','spr_cyjg_rst_ann','spr_cyjg_rst_irr','spr_cyjg_rst_dis','spr_cyjg_rst_cry','spr_cyjb_jul_nrm','spr_cyjb_jul_shy','spr_cyjb_mad_nrm','spr_cyjb_mad_ann','spr_cyjb_mad_shy']},
+ ljy:{name:'李佳瑜',note:'班长。校服，表情：nrm 平常 / hap 开心。性转版 spr_ljyx_sch_nrm。',files:['spr_ljy_sch_nrm','spr_ljy_sch_hap','spr_ljyx_sch_nrm']},
+ yxk:{name:'杨小焜',note:'英语课代表/研究会。校服，表情：nrm 平常 / hap 开心。性转版 spr_yxkx_sch_nrm。',files:['spr_yxk_sch_nrm','spr_yxk_sch_hap','spr_yxkx_sch_nrm']},
+ lxt:{name:'刘馨桐',note:'学霸。校服，表情：nrm 平常 / ann 生气（训人时）。性转版 spr_lxtx_sch_nrm。',files:['spr_lxt_sch_nrm','spr_lxt_sch_ann','spr_lxtx_sch_nrm']},
+ ctr:{name:'陈天睿',note:'戏剧社导演。校服，表情：nrm 平常 / ann 生气（导演发火时）。性转版 spr_ctrx_sch_nrm。',files:['spr_ctr_sch_nrm','spr_ctr_sch_ann','spr_ctrx_sch_nrm']},
+ zny:{name:'张宁远',note:'小卖部达人。校服，表情：nrm 平常 / hap 开心。性转版 spr_znyx_sch_nrm。',files:['spr_zny_sch_nrm','spr_zny_sch_hap','spr_znyx_sch_nrm']},
+ zmy:{name:'赵鸣远',note:'语文课代表。校服，表情：nrm 平常 / hap 开心。性转版 spr_zmyx_sch_nrm。',files:['spr_zmy_sch_nrm','spr_zmy_sch_hap','spr_zmyx_sch_nrm']},
+ wym:{name:'闻一鸣',note:'戏剧社。校服，只有 nrm 平常表情。',files:['spr_wym_sch_nrm']},
+ zzy:{name:'赵子一',note:'女篮主力。校服，只有 nrm 平常表情。',files:['spr_zzy_sch_nrm']},
+ gp:{name:'常爷爷',note:'豆浆铺爷爷。校服/日常服，只有 nrm 平常表情。',files:['spr_gp_sch_nrm']}
+};
+/* BGM：13 首。感情/适用场景按文件名 + 引擎 END_BGM 与剧本 MU() 用法归纳。 */
+var AI_BGM=[
+ {n:'Upbeat1',d:'明快日常一：轻快、上学路上、日常。'},
+ {n:'Upbeat2',d:'明快日常二：轻快、课间、热闹。'},
+ {n:'Upbeat3',d:'活力：有干劲、运动、出发。'},
+ {n:'Upbeat4',d:'热闹：庆典、校园祭、人多。'},
+ {n:'Healing1',d:'静谧治愈：安静、夜晚、独处、温柔。'},
+ {n:'Healing2',d:'温柔治愈：标题曲、回忆、暖心。'},
+ {n:'Mysterious1',d:'神秘：研究会、不可思议、悬念。'},
+ {n:'Cozy1',d:'温暖：豆浆铺、家里、家常、安心。'},
+ {n:'Happy1',d:'甜蜜：开心、告白成功、好结局。'},
+ {n:'Melancholy1',d:'雨与惆怅：下雨、失落、想念。'},
+ {n:'Melancholy2',d:'遗憾：错过、分别、坏结局。'},
+ {n:'Funny1',d:'搞笑：喜剧、变身、出糗、轻松。'},
+ {n:'Playful1',d:'俏皮：玩笑、捉弄、活泼。'}
+];
+var AI_BGM_NAMES=AI_BGM.map(function(b){return b.n});
