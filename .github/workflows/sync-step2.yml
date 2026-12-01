@@ -1,0 +1,42 @@
+name: Sync step2 zip (temporary)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download, verify and sync step2 zip
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release download step2-temp --pattern 'QingXueGalGame-AI-step2.zip' --dir /tmp/dl
+          ls -lh /tmp/dl
+          mkdir -p /tmp/extract
+          unzip -o /tmp/dl/QingXueGalGame-AI-step2.zip -d /tmp/extract
+          find /tmp/extract -maxdepth 2 | head -n 100
+          if [ -d /tmp/extract/QingXueGalGame ]; then SRC=/tmp/extract/QingXueGalGame; else SRC=/tmp/extract; fi
+          echo "SRC=$SRC"
+          ls "$SRC"
+          test -f "$SRC/CNAME"
+          test -f "$SRC/index.html"
+          test -f "$SRC/precache.json"
+          CNAME_VAL=$(tr -d '[:space:]' < "$SRC/CNAME")
+          echo "CNAME=$CNAME_VAL"
+          test "$CNAME_VAL" = "aigal.slpd.club"
+          if grep -R -E 'sk-[A-Za-z0-9]{20,}' "$SRC" | grep -v 'sk-test'; then echo 'possible real API key found'; exit 1; fi
+          echo 'No real API key found (only sk-test placeholder allowed)'
+          rsync -a --delete --exclude '.git' --exclude '.github' "$SRC"/ ./
+          rm -f .github/workflows/sync-step2.yml
+          echo 'CNAME after sync:'
+          cat CNAME
+          git status --short | head -n 200
+          git add -A
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Fixes: click-to-continue, persistent bottom bar, potion panel, sprite alignment, line actions, 16 lines' || echo 'nothing to commit'
+          git push
