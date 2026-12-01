@@ -84,8 +84,12 @@ body{background:#0c0a1a;color:var(--paper);font-family:var(--f-ui);overflow:hidd
 #hud.bump i{animation:beat .6s}
 @keyframes beat{30%{transform:scale(1.45)}}
 
-/* 选项 */
-#chs{position:absolute;left:0;right:0;top:0;bottom:0;display:none;flex-direction:column;justify-content:flex-start;align-items:center;gap:18px;padding:24px 0;background:rgba(12,10,26,.6);z-index:18;overflow-y:auto;overscroll-behavior:contain}
+/* 选项：舞台有 transform（缩放/横置）会新建层叠上下文，z-index 只在舞台内部比大小；
+   光靠 z-index 不够——#chs 原来在 DOM 里排在 #aiFree/#menu 前面，同层后出现的会压住它。
+   所以 z-index 提到 36（高于 #ph/#mg 的 30，低于 .scr 面板的 40）、底改成近乎不透明
+   （.92，对话框和输入行透不出来），再加上 js 里 aiShowOptions 把 #chs 移到舞台最后。 */
+#chs{position:absolute;left:0;right:0;top:0;bottom:0;display:none;flex-direction:column;justify-content:flex-start;align-items:center;gap:18px;padding:24px 0;background:rgba(12,10,26,.92);z-index:36;overflow-y:auto;overscroll-behavior:contain}
+#chs .ch{position:relative}
 #chs.on{display:flex}
 #chs>.ch:first-child{margin-top:auto}#chs>.ch:last-child{margin-bottom:auto}
 #chs.on.many{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px;align-content:center;justify-items:stretch;padding:28px 64px}
@@ -189,6 +193,8 @@ body{background:#0c0a1a;color:var(--paper);font-family:var(--f-ui);overflow:hidd
 
 /* 好感手帐 */
 #affp .panel{display:grid;grid-template-columns:400px 1fr;gap:40px;padding-top:40px}
+#affp #affTabs{grid-column:1/-1;margin-bottom:-20px}
+#affp #affTabs button{width:150px}
 #affp .pv{position:relative;height:640px;margin-top:-10px}
 #affp .pv img{position:absolute;left:0;right:0;bottom:0;width:100%;height:100%;object-fit:contain;object-position:bottom;
   -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 6%,#000 78%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 6%,#000 78%,transparent 100%)}
@@ -448,6 +454,20 @@ body{background:#0c0a1a;color:var(--paper);font-family:var(--f-ui);overflow:hidd
 #aiFree .mb{flex:none}
 #stage.mob #aiFree{left:20px;right:20px;flex-wrap:wrap}
 #stage.mob #aiFree input{flex-basis:100%}
+/* 剧情记录（AI 模式）：面板复用 .scr（z-index 40，高于选项层 #chs 的 36），
+   打开时输入行和选项都藏起来，不会互相盖住 */
+.ai-plot-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 16px}
+.ai-plot-bar input{flex:1;min-width:180px;padding:9px 14px;border-radius:999px;border:1.5px solid rgba(185,169,255,.7);background:rgba(28,22,56,.72);color:#fff;font:16px var(--f-ui)}
+.ai-plot-turn{margin:0 0 18px;padding:12px 16px;border:1px solid rgba(185,169,255,.35);border-radius:12px;background:rgba(255,255,255,.03)}
+.ai-plot-turn .ph{font-size:16px;color:var(--lav);margin-bottom:8px}
+.ai-plot-turn p{margin:0 0 6px;font-size:20px;line-height:1.55}
+.ai-plot-turn p.nar{color:rgba(233,227,255,.65);font-style:italic}
+.ai-plot-turn p b{color:var(--sakura);margin-right:8px}
+.ai-plot-turn .cho{color:var(--gold)}
+.ai-plot-turn .meta{font-size:16px;color:var(--lav)}
+.ai-plot-turn .ev{font-size:18px;color:var(--gold)}
+#stage.mob .ai-plot-turn p{font-size:24px}
+#stage.mob .ai-plot-turn .ph,#stage.mob .ai-plot-turn .meta{font-size:19px}
 .ai-open{white-space:pre-line;padding:18px 22px;border-radius:14px;border:1.5px solid rgba(185,169,255,.5);background:rgba(255,255,255,.04);font-size:19px;line-height:1.7;color:rgba(233,227,255,.92);margin:6px 0 10px}
 .ai-sec{font:600 22px var(--f-ui);color:#fff;margin:10px 0 -4px;letter-spacing:.08em}
 .aifield{flex:1;display:flex;gap:8px;min-width:0}
@@ -464,8 +484,13 @@ body{background:#0c0a1a;color:var(--paper);font-family:var(--f-ui);overflow:hidd
 .ai-lib-btns{display:flex;flex-wrap:wrap;gap:8px}
 .ai-lib-btns .dbtn{font-size:15px;padding:6px 14px}
 #achTabs{display:flex;gap:10px;margin-bottom:12px}
-.cgc{border:2px solid rgba(185,169,255,.3);border-radius:14px;padding:12px;background:rgba(255,255,255,.03);cursor:pointer}
-.cgc:hover{border-color:rgba(255,216,138,.7)}
-.cgc .cgi{aspect-ratio:1/1;background-size:cover;background-position:center;border-radius:10px}
-.cgc b{display:block;margin-top:10px;font:600 18px var(--f-ui)}
-.cgc span{font-size:14px;color:rgba(233,227,255,.65)}
+/* m4：AI 画廊用专属类名 .ai-cgc，不再和剧本鉴赏的 .cgc（约 369 行）共用，
+   不然 AI 的 padding/aspect-ratio 会顺带改掉剧本 CG 的样式 */
+.ai-cgc{border:2px solid rgba(185,169,255,.3);border-radius:14px;padding:12px;background:rgba(255,255,255,.03);cursor:pointer}
+.ai-cgc:hover{border-color:rgba(255,216,138,.7)}
+.ai-cgc .cgi{aspect-ratio:1/1;background-size:cover;background-position:center;border-radius:10px}
+.ai-cgc b{display:block;margin-top:10px;font:600 18px var(--f-ui)}
+.ai-cgc span{font-size:14px;color:rgba(233,227,255,.65)}
+
+#endc .eBtns{display:flex;gap:22px;justify-content:center;flex-wrap:wrap;margin-top:34px}
+#endc .eBtns .btn{margin-top:0}

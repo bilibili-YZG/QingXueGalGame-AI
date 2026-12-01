@@ -21,6 +21,26 @@ var AI_PRESETS={
    两边对不上（例如 Agnes 的 Base 配 gpt-4o-mini）就换成该 Base 的默认模型。
    用户浏览器里还存着旧配置时，这一步会在迁移/读取时自动纠正，不用用户手动清缓存。 */
 var AI_AGNES_TEXT='agnes-3.0-flash', AI_AGNES_IMG='agnes-image-2.5-flash';
+/* ---- API Key 清洗：Key 只能是 ASCII（sk- 开头的英文、数字、-、_、.）----
+   手机上从聊天记录里粘贴 Key 很容易带进脏字符：中文标点、全角字符、
+   零宽空格、换行、前后空格。浏览器发请求前会校验请求头是不是
+   ISO-8859-1（Latin-1），但凡有一个脏字符，fetch 在发请求前就直接抛
+   "String contains non ISO-8859-1 code point"，拉取模型列表、测试连接、
+   对话、生成图片全在同一个地方失败——这就是截图里那个拉取失败的原因。
+   清洗规则：全角字符转半角；所有空白、中文、零宽/不可见字符全部去掉，
+   只留可打印 ASCII。合法的 Key（sk-…纯英文数字）原样不动。 */
+function aiCleanApiKey(k){
+var s=String(k||''), out='';
+for(var i=0;i<s.length;i++){
+var c=s.charCodeAt(i);
+if(c>=0xFF01&&c<=0xFF5E)c-=0xFEE0; /* 全角 → 半角 */
+else if(c===0x3000)c=0x20; /* 全角空格 → 空格 */
+if(c<0x21||c>0x7E)continue; /* 空白、中文、零宽/不可见字符全部去掉 */
+out+=String.fromCharCode(c);
+}
+return out;
+}
+function aiApiKeyHasJunk(k){return String(k||'')!==aiCleanApiKey(k)}
 function aiBaseFamily(base){var b=String(base||'');if(/agnes-ai\.com|apihub/i.test(b))return 'agnes';if(/api\.openai\.com/i.test(b))return 'openai';if(/api\.deepseek\.com/i.test(b))return 'deepseek';return ''}
 function aiModelFamily(m){var s=String(m||'');if(/^agnes-/i.test(s))return 'agnes';if(/^gpt-|^dall-e|^o1-|^o3-/i.test(s))return 'openai';if(/^deepseek/i.test(s))return 'deepseek';return ''}
 function aiFixModelForBase(base,model,kind){
@@ -35,7 +55,7 @@ if(kind==='text'&&aiModelKindOf(m)==='image')return bf==='agnes'?AI_AGNES_TEXT:(
 if(kind==='img'&&aiModelKindOf(m)!=='image')return bf==='agnes'?AI_AGNES_IMG:(bf==='openai'?'dall-e-3':m);
 return m;
 }
-/* 每次读库时顺手纠正全库的模型名（只在改动过时才写回，不会反复写 localStorage） */
+/* 每次读库时顺手纠正全库的模型名、清洗 Key（只在改动过时才写回，不会反复写 localStorage） */
 function aiModelsSanitize(lib){
 if(!lib||!Array.isArray(lib.models))return lib;
 var changed=false;
@@ -43,6 +63,10 @@ lib.models.forEach(function(md){
 var nm=aiFixModelForBase(md.base,md.model,'text');
 var ni=md.imageModel?aiFixModelForBase(md.base,md.imageModel,'img'):md.imageModel;
 if(nm!==md.model||ni!==md.imageModel){md.model=nm;md.imageModel=ni;changed=true}
+/* 自愈：之前存进去的 Key 如果带了中文/空格/换行等脏字符（手机粘贴常见），
+   在这里自动洗掉——用户下次打开游戏就不用重新粘贴 Key，拉取模型也不再报 ISO-8859-1 错误 */
+var nk=aiCleanApiKey(md.apiKey);
+if(nk!==md.apiKey){md.apiKey=nk;changed=true}
 });
 if(changed)aiModelsSave(lib);
 return lib;
@@ -76,14 +100,14 @@ var base=saved.base||def.base, model=saved.model||def.model;
 var hit=null;
 for(var i=0;i<lib.models.length;i++){var cand=lib.models[i];var okKind=kind==='text'?(cand.type==='text'||cand.type==='both'):(cand.type==='image'||cand.type==='both');if(okKind&&cand.base===base&&(!cand.apiKey||!saved.apiKey||cand.apiKey===saved.apiKey)){hit=cand;break}}
 if(hit){
-if(saved.apiKey)hit.apiKey=saved.apiKey;
+if(saved.apiKey)hit.apiKey=aiCleanApiKey(saved.apiKey);
 /* 旧配置里的模型名也要过一遍服务商校验：Agnes 的 Base 配 gpt-4o-mini 会 404，
    不能原样迁过来（这就是线上报 model_not_found 的原因） */
 if(kind==='text'){if(saved.model)hit.model=aiFixModelForBase(base,saved.model,'text');lib.activeTextId=hit.id}
 else{if(saved.model)hit.imageModel=aiFixModelForBase(base,saved.model,'img');lib.activeImageId=hit.id}
 }else{
 var id='m-mig-'+kind+'-'+Date.now();
-lib.models.push({id:id,name:kind==='text'?'已保存的文字 API':'已保存的图片 API',type:kind==='text'?'text':'image',base:base,apiKey:saved.apiKey||'',model:kind==='text'?aiFixModelForBase(base,model,'text'):'gpt-4o-mini',imageModel:kind==='img'?aiFixModelForBase(base,model,'img'):'',temperature:0.9,maxTokens:1200,size:'1024x1024',createdAt:Date.now()});
+lib.models.push({id:id,name:kind==='text'?'已保存的文字 API':'已保存的图片 API',type:kind==='text'?'text':'image',base:base,apiKey:aiCleanApiKey(saved.apiKey),model:kind==='text'?aiFixModelForBase(base,model,'text'):(aiBaseFamily(base)==='agnes'?AI_AGNES_TEXT:(aiBaseFamily(base)==='deepseek'?'deepseek-chat':'gpt-4o-mini')),imageModel:kind==='img'?aiFixModelForBase(base,model,'img'):'',temperature:0.9,maxTokens:1200,size:'1024x1024',createdAt:Date.now()});
 if(kind==='text')lib.activeTextId=id;else lib.activeImageId=id;
 }
 }
@@ -131,7 +155,7 @@ o.id=e.id||aiModelNewId();
 o.name=String(e.name||'未命名模型').slice(0,24);
 o.type=(e.type==='text'||e.type==='image'||e.type==='both')?e.type:'both';
 o.base=String(e.base||'').trim();
-o.apiKey=String(e.apiKey||'');
+o.apiKey=aiCleanApiKey(e.apiKey); /* Key 入库前先清洗：去掉粘贴带进的中文/空格/换行/不可见字符 */
 /* 模型名按 Base 的服务商纠正（空模型按 Base 给默认，不再一律默认 gpt-4o-mini，
    否则 Agnes 的条目新建时就会带一个 Agnes 上没有的模型） */
 o.model=aiFixModelForBase(o.base,String(e.model||'').trim(),'text')||(aiBaseFamily(o.base)==='agnes'?AI_AGNES_TEXT:(aiBaseFamily(o.base)==='deepseek'?'deepseek-chat':'gpt-4o-mini'));
@@ -140,7 +164,7 @@ o.temperature=(e.temperature===undefined||e.temperature===null||e.temperature===
 if(!(o.temperature>=0&&o.temperature<=2))o.temperature=0.9;
 o.maxTokens=(e.maxTokens===undefined||e.maxTokens===null||e.maxTokens==='')?1200:parseInt(e.maxTokens,10);
 if(!(o.maxTokens>0))o.maxTokens=1200;
-o.size=String(e.size||'1024x1024').trim()||'1024x1024';
+o.size=/^\d+x\d+$/.test(String(e.size||'').trim())?String(e.size).trim():'1024x1024'; /* m10：图片尺寸必须像 1024x1024，非法回退 */
 o.createdAt=e.createdAt||Date.now();
 return o;
 }
@@ -191,7 +215,11 @@ function aiCfgGet(kind){
 var m=aiModelActive(kind);
 if(m){
 var out={};
-if(kind==='img'){out.base=m.base;out.model=aiFixModelForBase(m.base,m.imageModel||AI_IMG_DEFAULTS.model,'img');out.size=m.size;out.temperature=m.temperature;out.maxTokens=m.maxTokens}
+if(kind==='img'){
+/* m11：图片模型为空时按 Base 给默认——Agnes 给 agnes-image-2.5-flash，
+   OpenAI 给 dall-e-3，自定义 Base 留空并提示（不能默认 Agnes 的模型，否则必 404） */
+var fam=aiBaseFamily(m.base);
+out.base=m.base;out.model=m.imageModel?aiFixModelForBase(m.base,m.imageModel,'img'):(fam==='agnes'?AI_AGNES_IMG:(fam==='openai'?'dall-e-3':''));out.size=m.size;out.temperature=m.temperature;out.maxTokens=m.maxTokens}
 else{out.base=m.base;out.model=aiFixModelForBase(m.base,m.model,'text');out.temperature=m.temperature;out.maxTokens=m.maxTokens;out.size=m.size}
 out.apiKey=m.apiKey||'';
 out._modelId=m.id;out._modelName=m.name;
@@ -201,7 +229,7 @@ var key=kind==='img'?AI_IMG_KEY:AI_CFG_KEY, def=kind==='img'?AI_IMG_DEFAULTS:AI_
 var raw=null; try{raw=localStorage.getItem(key)}catch(e){}
 var saved={}; try{saved=raw?JSON.parse(raw):{}}catch(e){}
 for(var k in def)o[k]=saved[k]!==undefined&&saved[k]!==''?saved[k]:def[k];
-o.apiKey=saved.apiKey||'';
+o.apiKey=aiCleanApiKey(saved.apiKey);
 return o;
 }
 /* 写回：更新当前生效的库条目（保持旧调用点 aiCfgSet('text',{base…}) 继续可用） */

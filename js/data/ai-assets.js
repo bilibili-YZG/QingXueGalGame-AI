@@ -1,5 +1,5 @@
 /* ---- 学院路物语 · AI 可用素材目录（由真实文件生成，勿手写新名字）----
-   背景 22 个（assets/bg 18 + assets/cg 4）、立绘 58 个文件、
+   背景 22 个（assets/bg 18 + assets/cg 4）、立绘 126 个文件、
    BGM 13 首。AI 只能调用这里列出的名字；调用不存在的名字时
    工具分发器会回退到 keep。prompt 生成器与分发器共用同一份表。 */
 var AI_BG=[
@@ -28,19 +28,19 @@ var AI_BG=[
 ];
 var AI_BG_NAMES=AI_BG.map(function(b){return b.n});
 /* 立绘：按角色分组。文件名格式 spr_<角色>_<服装>_<表情>.webp
-   服装：sch 校服 / rst 运动服；jul 朱丽叶戏服 / mad 男娘；后缀 x = 性转版。
+   服装：sch 校服 / rst 运动服 / cas 便服（米色/淡紫卫衣）/ cas2 便服（黑色卫衣）；jul 朱丽叶戏服 / mad 男娘；后缀 x = 性转版。
    表情：nrm 平常 / hap 开心 / shy 害羞 / sur 惊讶 / ann 生气 / irr 不耐烦 / dis 嫌弃 / cry 哭。 */
 var AI_SPRITES={
- cyj:{name:'常一江',note:'主角立绘（画面中央大立绘）。校服 sch 与运动服 rst 各 8 种表情；变身女版读 spr_cyjg_*；朱丽叶戏服 spr_cyjb_jul_nrm/shy；男娘 spr_cyjb_mad_nrm/ann/shy。',
-   files:['spr_cyjb_sch_nrm','spr_cyjb_sch_hap','spr_cyjb_sch_shy','spr_cyjb_sch_sur','spr_cyjb_sch_ann','spr_cyjb_sch_irr','spr_cyjb_sch_dis','spr_cyjb_sch_cry','spr_cyjb_rst_nrm','spr_cyjb_rst_hap','spr_cyjb_rst_shy','spr_cyjb_rst_sur','spr_cyjb_rst_ann','spr_cyjb_rst_irr','spr_cyjb_rst_dis','spr_cyjb_rst_cry','spr_cyjg_sch_nrm','spr_cyjg_sch_hap','spr_cyjg_sch_shy','spr_cyjg_sch_sur','spr_cyjg_sch_ann','spr_cyjg_sch_irr','spr_cyjg_sch_dis','spr_cyjg_sch_cry','spr_cyjg_rst_nrm','spr_cyjg_rst_hap','spr_cyjg_rst_shy','spr_cyjg_rst_sur','spr_cyjg_rst_ann','spr_cyjg_rst_irr','spr_cyjg_rst_dis','spr_cyjg_rst_cry','spr_cyjb_jul_nrm','spr_cyjb_jul_shy','spr_cyjb_mad_nrm','spr_cyjb_mad_ann','spr_cyjb_mad_shy']},
- ljy:{name:'李佳瑜',note:'班长。校服，表情：nrm 平常 / hap 开心。性转版 spr_ljyx_sch_nrm。',files:['spr_ljy_sch_nrm','spr_ljy_sch_hap','spr_ljyx_sch_nrm']},
+ cyj:{name:'常一江',note:'主角立绘（画面中央大立绘）。校服 sch、运动服 rst、便服 cas（米色/淡紫卫衣）、便服 cas2（黑色卫衣）各 8 种表情；变身女版读 spr_cyjg_*；朱丽叶戏服 spr_cyjb_jul_nrm/hap/shy/sur/cry；男娘 spr_cyjb_mad_nrm/hap/ann/shy/sur/cry。',
+   files:['spr_cyjb_sch_nrm','spr_cyjb_sch_hap','spr_cyjb_sch_shy','spr_cyjb_sch_sur','spr_cyjb_sch_ann','spr_cyjb_sch_irr','spr_cyjb_sch_dis','spr_cyjb_sch_cry','spr_cyjb_rst_nrm','spr_cyjb_rst_hap','spr_cyjb_rst_shy','spr_cyjb_rst_sur','spr_cyjb_rst_ann','spr_cyjb_rst_irr','spr_cyjb_rst_dis','spr_cyjb_rst_cry','spr_cyjb_cas_nrm','spr_cyjb_cas_hap','spr_cyjb_cas_shy','spr_cyjb_cas_sur','spr_cyjb_cas_ann','spr_cyjb_cas_irr','spr_cyjb_cas_dis','spr_cyjb_cas_cry','spr_cyjb_cas2_nrm','spr_cyjb_cas2_hap','spr_cyjb_cas2_shy','spr_cyjb_cas2_sur','spr_cyjb_cas2_ann','spr_cyjb_cas2_irr','spr_cyjb_cas2_dis','spr_cyjb_cas2_cry','spr_cyjg_sch_nrm','spr_cyjg_sch_hap','spr_cyjg_sch_shy','spr_cyjg_sch_sur','spr_cyjg_sch_ann','spr_cyjg_sch_irr','spr_cyjg_sch_dis','spr_cyjg_sch_cry','spr_cyjg_rst_nrm','spr_cyjg_rst_hap','spr_cyjg_rst_shy','spr_cyjg_rst_sur','spr_cyjg_rst_ann','spr_cyjg_rst_irr','spr_cyjg_rst_dis','spr_cyjg_rst_cry','spr_cyjg_cas_nrm','spr_cyjg_cas_hap','spr_cyjg_cas_shy','spr_cyjg_cas_sur','spr_cyjg_cas_ann','spr_cyjg_cas_irr','spr_cyjg_cas_dis','spr_cyjg_cas_cry','spr_cyjg_cas2_nrm','spr_cyjg_cas2_hap','spr_cyjg_cas2_shy','spr_cyjg_cas2_sur','spr_cyjg_cas2_ann','spr_cyjg_cas2_irr','spr_cyjg_cas2_dis','spr_cyjg_cas2_cry','spr_cyjb_jul_nrm','spr_cyjb_jul_hap','spr_cyjb_jul_shy','spr_cyjb_jul_sur','spr_cyjb_jul_cry','spr_cyjb_mad_nrm','spr_cyjb_mad_hap','spr_cyjb_mad_ann','spr_cyjb_mad_shy','spr_cyjb_mad_sur','spr_cyjb_mad_cry']},
+ ljy:{name:'李佳瑜',note:'班长。校服，表情：nrm 平常 / hap 开心 / shy 害羞 / sur 惊讶 / ann 生气 / irr 不耐烦 / dis 嫌弃 / cry 哭。性转版 8 个表情全有。',files:['spr_ljy_sch_nrm','spr_ljy_sch_hap','spr_ljy_sch_shy','spr_ljy_sch_sur','spr_ljy_sch_ann','spr_ljy_sch_irr','spr_ljy_sch_dis','spr_ljy_sch_cry','spr_ljyx_sch_nrm','spr_ljyx_sch_hap','spr_ljyx_sch_shy','spr_ljyx_sch_sur','spr_ljyx_sch_ann','spr_ljyx_sch_irr','spr_ljyx_sch_dis','spr_ljyx_sch_cry']},
  yxk:{name:'杨小焜',note:'英语课代表/研究会。校服，表情：nrm 平常 / hap 开心。性转版 spr_yxkx_sch_nrm。',files:['spr_yxk_sch_nrm','spr_yxk_sch_hap','spr_yxkx_sch_nrm']},
- lxt:{name:'刘馨桐',note:'学霸。校服，表情：nrm 平常 / ann 生气（训人时）。性转版 spr_lxtx_sch_nrm。',files:['spr_lxt_sch_nrm','spr_lxt_sch_ann','spr_lxtx_sch_nrm']},
- ctr:{name:'陈天睿',note:'戏剧社导演。校服，表情：nrm 平常 / ann 生气（导演发火时）。性转版 spr_ctrx_sch_nrm。',files:['spr_ctr_sch_nrm','spr_ctr_sch_ann','spr_ctrx_sch_nrm']},
- zny:{name:'张宁远',note:'小卖部达人。校服，表情：nrm 平常 / hap 开心。性转版 spr_znyx_sch_nrm。',files:['spr_zny_sch_nrm','spr_zny_sch_hap','spr_znyx_sch_nrm']},
+ lxt:{name:'刘馨桐',note:'学霸。校服，表情：nrm 平常 / hap 开心 / ann 生气（训人时）。性转版 spr_lxtx_sch_nrm。',files:['spr_lxt_sch_nrm','spr_lxt_sch_hap','spr_lxt_sch_ann','spr_lxtx_sch_nrm']},
+ ctr:{name:'陈天睿',note:'戏剧社导演。校服（外披红斗篷、戴贝雷帽），表情：nrm 平常 / hap 开心 / ann 生气（导演发火时）。性转版 spr_ctrx_sch_nrm。',files:['spr_ctr_sch_nrm','spr_ctr_sch_hap','spr_ctr_sch_ann','spr_ctrx_sch_nrm']},
+ zny:{name:'张宁远',note:'编程高手，懂一点 AI。校服，表情：nrm 平常 / hap 开心 / shy 害羞 / sur 惊讶 / ann 生气 / irr 烦躁 / dis 嫌弃 / cry 哭。性转版 8 个表情全有。外貌：黑发微乱，刘海遮半边眉毛，穿校服，脖子上挂耳机，单肩包。',files:['spr_zny_sch_nrm','spr_zny_sch_hap','spr_zny_sch_shy','spr_zny_sch_sur','spr_zny_sch_ann','spr_zny_sch_irr','spr_zny_sch_dis','spr_zny_sch_cry','spr_znyx_sch_nrm','spr_znyx_sch_hap','spr_znyx_sch_shy','spr_znyx_sch_sur','spr_znyx_sch_ann','spr_znyx_sch_irr','spr_znyx_sch_dis','spr_znyx_sch_cry']},
  zmy:{name:'赵鸣远',note:'语文课代表。校服，表情：nrm 平常 / hap 开心。性转版 spr_zmyx_sch_nrm。',files:['spr_zmy_sch_nrm','spr_zmy_sch_hap','spr_zmyx_sch_nrm']},
- wym:{name:'闻一鸣',note:'戏剧社。校服，只有 nrm 平常表情。',files:['spr_wym_sch_nrm']},
- zzy:{name:'赵子一',note:'女篮主力。校服，只有 nrm 平常表情。',files:['spr_zzy_sch_nrm']},
+ wym:{name:'闻一鸣',note:'戏剧社。校服，表情：nrm 平常 / hap 开心。',files:['spr_wym_sch_nrm','spr_wym_sch_hap']},
+ zzy:{name:'赵子一',note:'女篮主力。校服，表情：nrm 平常 / hap 开心。',files:['spr_zzy_sch_nrm','spr_zzy_sch_hap']},
  gp:{name:'常爷爷',note:'豆浆铺爷爷。校服/日常服，只有 nrm 平常表情。',files:['spr_gp_sch_nrm']}
 };
 /* BGM：13 首。感情/适用场景按文件名 + 引擎 END_BGM 与剧本 MU() 用法归纳。 */
