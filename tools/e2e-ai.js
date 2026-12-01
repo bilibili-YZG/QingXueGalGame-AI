@@ -29,6 +29,13 @@ const turns=[
   ending:{endingId:'ai_good',epilogue:'樱花落下来的时候，他终于把那句话说出口了。'}}
 ];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+/* AI 现编开局用的假开局（和 12 个固定开局的桥段都不一样）；开局请求靠 user 消息里的【开局生成】标记区分 */
+const openings=[
+ {place:'04_school_rooftop',event:'天台上，常一江在修一把旧吉他，琴弦断了一根。',hook:'他手里拿着一把断了弦的旧吉他。',chars:['cyj','ljy']},
+ {place:'06_school_library',event:'图书馆闭馆前，刘馨桐发现一本会自己翻页的旧书。',hook:'书页无风自动，停在写着你名字那页。',chars:['lxt','yxk']}
+];
+let opN=0;
+const isOpening=b=>{const ms=b.messages||[];const last=ms[ms.length-1];return last&&typeof last.content==='string'&&last.content.indexOf('【开局生成】')>=0};
 /* 点舞台空白处推进台词：打字时跳过打字，等点时播下一句。(640,360) 在对话框/输入行/菜单之外，只会点到舞台本身 */
 const stageClick=async p=>{await p.mouse.click(640,360)};
 /* 底栏状态快照：菜单栏/输入行/选项层是否亮着、位置几何、当前台词、▼ 指示 */
@@ -41,7 +48,11 @@ const advanceTurn=async p=>{for(let i=0;i<40;i++){const s=await barState(p);if(s
  await ctx.addInitScript(()=>{localStorage.setItem('xyl_cn','1');localStorage.setItem('xyl_ai_models',JSON.stringify({v:1,models:[{id:'m1',name:'T',type:'both',base:'https://mock.test/v1',apiKey:'sk-test',model:'agnes-3.0-flash',imageModel:'agnes-image-2.5-flash',temperature:0.9,maxTokens:1200,size:'1024x1024',createdAt:1}],activeTextId:'m1',activeImageId:'m1'}))});
  const p=await ctx.newPage();p.on('pageerror',e=>{console.log('PAGEERR',e.message);fails++});
  const bodies=[];let n=0,imgCalls=0;
- await p.route('https://mock.test/v1/chat/completions',async r=>{const body=JSON.parse(r.request().postData()||'{}');bodies.push(body);const idx=n++;if(idx===2)await sleep(1200); /* 第 3 回合故意慢回 1.2 秒：测生成中底栏常驻 */
+ const turnBodies=()=>bodies.filter(b=>!isOpening(b)); /* 只算回合请求：开局生成请求不占回合序号 */
+ await p.route('https://mock.test/v1/chat/completions',async r=>{const body=JSON.parse(r.request().postData()||'{}');bodies.push(body);
+  if(isOpening(body)){const o=openings[opN++%openings.length];
+   await r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({choices:[{message:{content:JSON.stringify(o)}}]})});return}
+  const idx=n++;if(idx===2)await sleep(1200); /* 第 3 回合故意慢回 1.2 秒：测生成中底栏常驻 */
   const t=turns[Math.min(idx,turns.length-1)];
   await r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({choices:[{message:{content:JSON.stringify(t)}}]})})});
  await p.route('https://mock.test/v1/images/generations',async r=>{imgCalls++;
@@ -67,9 +78,20 @@ const advanceTurn=async p=>{for(let i=0;i<40;i++){const s=await barState(p);if(s
  await p.fill('#pn','小明').catch(()=>{});
  const vis=await p.evaluate(()=>[...document.querySelectorAll('.scr.on')].map(e=>e.id));console.log('   当前面板',vis);
  if(vis.indexOf('setup')>=0){await p.click('#sGo');await p.waitForTimeout(300)}
+ // ---- AI 现编开局：进设置面板就发开局生成请求，等编完再开始 ----
+ await p.waitForFunction(()=>{const t=document.getElementById('aiOpenTxt');return t&&t.textContent.indexOf('断了弦的旧吉他')>=0},null,{timeout:15000});
+ ok(bodies.length>=1&&isOpening(bodies[0]),'进设置面板时发了一次开局生成请求（不是回合请求）');
+ const fixedHooks=await p.evaluate(()=>RANDOM_OPENINGS.map(o=>o.hook));
+ let openTxt=await p.evaluate(()=>document.getElementById('aiOpenTxt').textContent);
+ ok(fixedHooks.every(h=>openTxt.indexOf(h)<0),'新开局是 AI 现编的，不是 12 个固定开局之一');
+ await p.click('#aiReRoll'); /* 🎲 重抽：再编一个开局 */
+ await p.waitForFunction(()=>{const t=document.getElementById('aiOpenTxt');return t&&t.textContent.indexOf('无风自动')>=0},null,{timeout:15000});
+ openTxt=await p.evaluate(()=>document.getElementById('aiOpenTxt').textContent);
+ ok(fixedHooks.every(h=>openTxt.indexOf(h)<0),'重抽后还是 AI 现编的开局（换了一个）');
+ ok(bodies.filter(isOpening).length===2,'重抽又发了一次开局生成请求');
  await p.click('#aiStart');
  await p.waitForFunction(()=>window.__dbg&&document.getElementById('tx').textContent.length>0,null,{timeout:15000}).catch(()=>{});
- ok(bodies.length===1,'开局发出 1 次请求');
+ ok(bodies.filter(b=>!isOpening(b)).length===1,'开局发出 1 次回合请求（开局生成请求不算）');
  // ---- (a) 台词不等点不往下播：2.5 秒不点，还停在第 1 句 ----
  await p.waitForTimeout(2500);
  let s0=await barState(p);
@@ -86,11 +108,18 @@ const advanceTurn=async p=>{for(let i=0;i<40;i++){const s=await barState(p);if(s
  await stageClick(p);await p.waitForTimeout(300); /* 再点一下：第 2 句播完，出选项 */
  ok(await p.evaluate(()=>document.getElementById('chs').classList.contains('on')),'点完最后一句才出选项');
  // ---- (c) 出选项时底栏常驻：菜单栏 + 输入行都在，选项层不盖住它们 ----
+ // v28 新布局：菜单栏 display:grid（不是 flex）；#chs 是铺满全屏的遮罩（pointer-events:none），
+ // 底栏 z-index 37 在选项层 36 之上——“不盖住底栏”靠层级+不吃点击保证，不再靠几何位置。
  s0=await barState(p);
- ok(s0.menu&&s0.menu.on&&s0.menu.disp==='flex','出选项时菜单栏还在');
+ ok(s0.menu&&s0.menu.on&&(s0.menu.disp==='flex'||s0.menu.disp==='grid'),'出选项时菜单栏还在');
  ok(s0.free&&s0.free.on&&s0.free.disp==='flex','出选项时自由输入行还在');
- ok(s0.chs&&s0.chs.bottom<=s0.free.top+1,'选项层底边在输入行顶边之上，不盖住底栏');
- const m0=bodies[0].messages,sys=m0[0].content,usr=m0[m0.length-1].content;
+ const zs=await p.evaluate(()=>{const q=s=>{const e=document.querySelector(s);if(!e)return null;const cs=getComputedStyle(e);return {pe:cs.pointerEvents,z:parseInt(cs.zIndex||'0',10)}};return {chs:q('#chs'),menu:q('#menu'),free:q('#aiFree')}});
+ ok(zs.chs&&zs.chs.pe==='none'&&zs.menu&&zs.menu.z>zs.chs.z&&zs.free&&zs.free.z>zs.chs.z,'选项层不吃点击、底栏层级在选项层之上');
+ await p.click('#mAff');await p.waitForTimeout(300);
+ ok(await p.evaluate(()=>document.getElementById('affp').classList.contains('on')),'出选项时点菜单「好感」能打开好感页');
+ await p.click('#affp [data-close]');await p.waitForTimeout(200);
+ ok(await p.evaluate(()=>document.getElementById('chs').classList.contains('on')),'关掉好感页后选项还在');
+ const m0=bodies.find(b=>!isOpening(b)).messages,sys=m0[0].content,usr=m0[m0.length-1].content;
  ok(sys.indexOf('spr_cyjb_jul_shy')>=0&&sys.indexOf('Healing1')>=0&&sys.indexOf('09_club_room')>=0,'请求的系统提示词含立绘/音乐/背景目录');
  ok(/【玩家】名字“小明”/.test(usr)&&/【开局】/.test(usr)&&/第 1 回合/.test(usr),'上下文含玩家名字、开局、回合');
  ok(await p.evaluate(()=>document.getElementById('chs').classList.contains('on')),'第 1 回合出了选项');
@@ -162,7 +191,7 @@ const advanceTurn=async p=>{for(let i=0;i<40;i++){const s=await barState(p);if(s
  await p.waitForTimeout(300);
  ok(await p.evaluate(()=>document.getElementById('chs').classList.contains('on')),'自动播放开着：第 2 回合没点也自己播完出了选项');
  await p.evaluate(()=>window.XYL_AI.toggleAuto(false)); /* 关掉自动，后面回合恢复手动点 */
- const m1=bodies[1].messages;
+ const m1=turnBodies()[1].messages;
  ok(m1.length===4,'第 2 回合请求带 1 轮历史（system/user/assistant/user）：'+m1.length);
  const ha=JSON.parse(m1[2].content);
  ok(ha.actions&&ha.actions.length===5&&ha.memo==='常一江嘴硬不承认睡觉；李佳瑜来催作业'&&ha.scene==='黄昏教室','历史 assistant 消息含 actions/scene/memo');
@@ -221,9 +250,9 @@ const advanceTurn=async p=>{for(let i=0;i<40;i++){const s=await barState(p);if(s
  await p.click('#chs button >> nth=0');
  ok((await advanceTurn(p))==='chs','回溯后新回合点完台词出了选项');
  await p.waitForTimeout(300);
- ok(bodies.length===4,'回溯后又发出 1 次请求');
- ok(JSON.stringify(bodies[3]).indexOf('约好周六见')<0,'回溯后新请求的上下文里没有作废的第 3 回合 memo');
- ok(/回溯/.test(bodies[3].messages[bodies[3].messages.length-1].content),'回溯后新请求的上下文含回溯提示');
+ ok(turnBodies().length===4,'回溯后又发出 1 次请求');
+ ok(JSON.stringify(turnBodies()[3]).indexOf('约好周六见')<0,'回溯后新请求的上下文里没有作废的第 3 回合 memo');
+ ok(/回溯/.test(turnBodies()[3].messages[turnBodies()[3].messages.length-1].content),'回溯后新请求的上下文含回溯提示');
  // ---- 道具：giveItem 进背包 + 配图，道具面板能看到；台词级 giveItem 也进背包 ----
  const stI=await p.evaluate(()=>JSON.parse(localStorage.getItem('xyl_ai_save')).state);
  ok(stI.items&&stI.items.length===2&&stI.items[0].name==='一杯热豆浆'&&stI.items[1].name==='一颗水果糖','回合级 giveItem 的豆浆 + 台词级 giveItem 的水果糖都进了背包');
@@ -240,7 +269,7 @@ const advanceTurn=async p=>{for(let i=0;i<40;i++){const s=await barState(p);if(s
  await p.click('#chs button >> nth=0');
  ok((await advanceTurn(p))==='chs','第 5 回合点完台词出了选项');
  await p.waitForTimeout(300);
- ok(/一杯热豆浆/.test(bodies[4].messages[bodies[4].messages.length-1].content)&&/一颗水果糖/.test(bodies[4].messages[bodies[4].messages.length-1].content),'下一回合上下文列出背包里的两件道具（豆浆 + 水果糖）');
+ ok(/一杯热豆浆/.test(turnBodies()[4].messages[turnBodies()[4].messages.length-1].content)&&/一颗水果糖/.test(turnBodies()[4].messages[turnBodies()[4].messages.length-1].content),'下一回合上下文列出背包里的两件道具（豆浆 + 水果糖）');
  ok(imgCalls===2,'图片接口被调了 2 次（道具图成功 + CG 失败）');
  const plC=await p.evaluate(()=>JSON.parse(localStorage.getItem('xyl_ai_plot_log')||'null'));
  const lastTurn=plC.turns[plC.turns.length-1];
@@ -266,13 +295,13 @@ const advanceTurn=async p=>{for(let i=0;i<40;i++){const s=await barState(p);if(s
  const advEnd=await advanceTurn(p);
  ok(advEnd==='chs'||advEnd==='end','回溯后新回合播完（出了选项或结局卡片）');
  await p.waitForTimeout(300);
- ok(bodies.length===6,'回溯后又发出 1 次请求');
- ok(bodies[5].messages[bodies[5].messages.length-1].content.indexOf('一杯热豆浆')<0&&bodies[5].messages[bodies[5].messages.length-1].content.indexOf('一颗水果糖')<0,'回溯后新请求的上下文里没有已作废的豆浆和水果糖');
+ ok(turnBodies().length===6,'回溯后又发出 1 次请求');
+ ok(turnBodies()[5].messages[turnBodies()[5].messages.length-1].content.indexOf('一杯热豆浆')<0&&turnBodies()[5].messages[turnBodies()[5].messages.length-1].content.indexOf('一颗水果糖')<0,'回溯后新请求的上下文里没有已作废的豆浆和水果糖');
  // ---- 结局 + 继续这个故事 ----
  ok(await p.evaluate(()=>document.getElementById('endc').classList.contains('on')),'打出 AI 结局，结局卡片出现');
  await p.click('#eCont');await sleep(1500);
- ok(bodies.length===7,'点「继续这个故事」后又发出 1 次请求');
- ok(/已打过结局/.test(bodies[6].messages[bodies[6].messages.length-1].content),'后日谈请求的上下文含“已打过结局”');
+ ok(turnBodies().length===7,'点「继续这个故事」后又发出 1 次请求');
+ ok(/已打过结局/.test(turnBodies()[6].messages[turnBodies()[6].messages.length-1].content),'后日谈请求的上下文含“已打过结局”');
  // ---- 16 句上限与提示词内容（浏览器里直接调 AI_ENGINE） ----
  const parseRes=await p.evaluate(()=>{
   const mk=n=>{const a=[];for(let i=1;i<=n;i++)a.push({kind:'speak',speaker:'C',text:'第'+i+'句。',done:true});return a};
@@ -312,5 +341,27 @@ const advanceTurn=async p=>{for(let i=0;i<40;i++){const s=await barState(p);if(s
   return out;
  });
  Object.keys(toolRes).forEach(k=>ok(toolRes[k],'工具可用：'+k));
+ // ---- 开局生成失败回退：开局请求 500 → 用固定开局开局，游戏照常能开始 ----
+ const ctx2=await b.newContext({viewport:{width:1280,height:720}});
+ await ctx2.addInitScript(()=>{localStorage.setItem('xyl_cn','1');localStorage.setItem('xyl_ai_models',JSON.stringify({v:1,models:[{id:'m1',name:'T',type:'both',base:'https://mock.test/v1',apiKey:'sk-test',model:'agnes-3.0-flash',imageModel:'agnes-image-2.5-flash',temperature:0.9,maxTokens:1200,size:'1024x1024',createdAt:1}],activeTextId:'m1',activeImageId:'m1'}))});
+ const p2=await ctx2.newPage();p2.on('pageerror',e=>{console.log('PAGEERR',e.message);fails++});
+ const fbBodies=[];let fbTurns=0;
+ await p2.route('https://mock.test/v1/chat/completions',async r=>{const body=JSON.parse(r.request().postData()||'{}');fbBodies.push(body);
+  if(isOpening(body)){await r.fulfill({status:500,contentType:'application/json',body:JSON.stringify({error:{message:'mock opening fail'}})});return}
+  const t=turns[fbTurns++%turns.length];
+  await r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({choices:[{message:{content:JSON.stringify(t)}}]})})});
+ await p2.goto(BASE);await p2.waitForTimeout(500);
+ await p2.click('#bNew');await p2.waitForTimeout(300);
+ await p2.fill('#pn','小明').catch(()=>{});
+ const vis2=await p2.evaluate(()=>[...document.querySelectorAll('.scr.on')].map(e=>e.id));
+ if(vis2.indexOf('setup')>=0){await p2.click('#sGo');await p2.waitForTimeout(300)}
+ await p2.waitForFunction(()=>{const t=document.getElementById('aiOpenTxt');if(!t||!t.textContent||t.textContent.indexOf('正在编')>=0)return false;return RANDOM_OPENINGS.some(o=>t.textContent.indexOf(o.hook)>=0)},null,{timeout:15000});
+ const fbNote=await p2.evaluate(()=>document.getElementById('aiOpenNote').textContent);
+ ok(fbNote.indexOf('固定开局')>=0,'开局生成失败时提示用了固定开局');
+ ok(fbBodies.length>=1&&isOpening(fbBodies[0]),'回退局也先发了一次开局生成请求');
+ await p2.click('#aiStart');
+ await p2.waitForFunction(()=>document.getElementById('tx').textContent.length>0,null,{timeout:15000}).catch(()=>{});
+ ok(fbBodies.some(x=>!isOpening(x)),'回退到固定开局后，游戏照常开始并发出回合请求');
+ await ctx2.close();
  console.log(fails?'FAILED '+fails:'ALL PASS');await b.close();process.exit(fails?1:0);
 })().catch(e=>{console.log('ERR',e.message);process.exit(1)});

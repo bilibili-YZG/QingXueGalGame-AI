@@ -188,9 +188,7 @@ var b=document.createElement('button');b.className='ch';b.textContent=t;b.datase
 b.onclick=function(e){e.stopPropagation();box.classList.remove('on');aiChoose(t)};
 box.appendChild(b);
 });
-var fb=document.createElement('button');fb.className='ch rw';fb.textContent='✎ 自由输入…';
-fb.onclick=function(e){e.stopPropagation();box.classList.remove('on');var fr=aiEl('aiFree');if(fr)fr.classList.add('on');var inp=aiEl('aiInput');if(inp)inp.focus()};
-box.appendChild(fb);
+/* 自由输入：输入行就在选项正下面（出选项时才显示），不再单放一个按钮 */
 box.classList.add('on');
 }
 /* ---- 正常模式的菜单按钮在 AI 模式里也要留着 ----
@@ -212,10 +210,11 @@ var B=aiBridge();if(B.setHidden)B.setHidden(false);
 aiHidden=false;
 }
 function aiExportSave(){
-if(!AIS){aiToast('没有 AI 存档可以导出',1);return}
-var blob=new Blob([JSON.stringify({v:1,time:Date.now(),state:AIS},null,2)],{type:'application/json;charset=utf-8'});
+var st=AIS||aiLoad(); /* 在标题/设置里导出时内存里没有 AIS，改读本机已存的存档 */
+if(!st){aiToast('没有 AI 存档可以导出',1);return}
+var blob=new Blob([JSON.stringify({v:1,time:Date.now(),state:st},null,2)],{type:'application/json;charset=utf-8'});
 var a=document.createElement('a');a.href=URL.createObjectURL(blob);
-a.download='AI存档-第'+(AIS.turn||0)+'回合.json';a.click();
+a.download='AI存档-第'+(st.turn||0)+'回合.json';a.style.display='none';document.body.appendChild(a);a.click();setTimeout(function(){if(a.parentNode)a.parentNode.removeChild(a)},0);
 setTimeout(function(){URL.revokeObjectURL(a.href)},5000);
 aiToast('AI 存档已导出');
 }
@@ -1068,6 +1067,7 @@ aiEl('aiBadge').classList.add('on');
 aiEl('aiFree').classList.add('on');
 aiSyncPotionBtn(); /* m13：进 AI 模式，同步一次药水按钮 */
 aiShowSetup();
+aiRefreshOpening(); /* 进设置面板就让 AI 现编一个全新开局（失败/没 Key 时兜底固定开局） */
 }
 function aiShowSetup(){
 var saved=aiLoad();
@@ -1075,9 +1075,55 @@ aiEl('aiContinue').style.display=saved?'':'none';
 aiShowOpening(AIS.openingObj||(AIS.openingObj=aiPickOpening()));
 aiEl('aiSetup').classList.add('on');
 }
-function aiShowOpening(o){
+function aiShowOpening(o,note){
 AIS.openingObj=o;
 aiEl('aiOpenTxt').textContent=aiOpeningText(o);
+aiOpenNote(note||'');
+}
+function aiOpenNote(t){var n=aiEl('aiOpenNote');if(n)n.textContent=t||''}
+/* ---- AI 现编开局：调一次文字 API 编全新开局；没 Key、失败、超时都兜底固定开局，绝不卡死 ----
+   aiOpeningGen 是代号：用户点了两次“重抽”，迟到的旧响应直接丢弃，只用最新一次的结果。 */
+var aiOpeningGen=0, aiOpeningBusy=false;
+function aiCallTimeout(promise,ms){
+return Promise.race([promise,new Promise(function(_,rej){setTimeout(function(){rej(new Error('AI 编开局超时了'))},ms||60000)})]);
+}
+function aiGenOpening(){
+if(!aiCfgHasText())return Promise.resolve({opening:aiPickOpening(),ai:false,reason:'noKey'});
+var gen=++aiOpeningGen,cfg;
+try{cfg=aiCfgGet('text')}catch(e){return Promise.resolve({opening:aiPickOpening(),ai:false,reason:'cfg'})}
+var msgs=AI_ENGINE.buildOpeningMessages();
+function once(raw){
+if(gen!==aiOpeningGen)throw new Error('__stale__');
+var p=AI_ENGINE.parseOpening(raw);
+if(p.opening)return {opening:p.opening,ai:true};
+return null;
+}
+return aiCallTimeout(AI_ENGINE.callText(msgs,cfg)).then(once).then(function(r){
+if(r)return r;
+var fix=msgs.concat([{role:'user',content:'上次输出不合要求，请只输出一个严格 JSON 对象，不要 markdown 代码块，不要任何其他文字。'}]);
+return aiCallTimeout(AI_ENGINE.callText(fix,cfg)).then(once).then(function(r2){
+return r2||{opening:aiPickOpening(),ai:false,reason:'bad'};
+});
+}).catch(function(e){
+if(String(e&&e.message)==='__stale__')return {opening:null,ai:false,reason:'stale'};
+return {opening:aiPickOpening(),ai:false,reason:String(e&&e.message||e).slice(0,60)};
+});
+}
+function aiRefreshOpening(){
+if(aiOpeningBusy)return;
+aiOpeningBusy=true;
+var st=aiEl('aiStart'),re=aiEl('aiReRoll');
+if(st)st.disabled=true;if(re)re.disabled=true;
+aiEl('aiOpenTxt').textContent='AI 正在编一个全新开局…';
+aiOpenNote('');
+aiGenOpening().then(function(r){
+aiOpeningBusy=false;
+if(st)st.disabled=false;if(re)re.disabled=false;
+if(!r.opening)return; /* 迟到的旧响应，已被新一次重抽取代 */
+if(r.ai){aiShowOpening(r.opening)}
+else{aiShowOpening(r.opening,r.reason==='noKey'?'未配文字 API，先用固定开局；去设置里填 Key 后点🎲换 AI 开局。':'AI 开局没编出来（'+r.reason+'），先用固定开局；点🎲可以重试。');
+aiToast('AI 开局没编出来，先用固定开局',1)}
+});
 }
 function aiStartFromOpening(){
 var o=AIS.openingObj||aiPickOpening();
@@ -1340,6 +1386,7 @@ window.XYL_AI.achCount=aiAchCount;
 window.XYL_AI.achTotal=AI_ACH.length;
 window.XYL_AI.potion=aiPotion;
 window.XYL_AI.hasSave=function(){return !!aiLoad()};
+window.XYL_AI.exportSave=aiExportSave;
 window.XYL_AI.continueFromTitle=function(){aiContinueSaved()};
 window.XYL_AI.renderAch=aiRenderAch;
 window.XYL_AI.getItems=function(){return AIS?AIS.items||[]:[]};
@@ -1361,7 +1408,7 @@ var bn=aiEl('bNew');if(bn)bn.click();
 var sBack=aiEl('sBack');
 if(sBack)sBack.addEventListener('click',function(){window.XYL_AI_START=false});
 var re=aiEl('aiReRoll');
-if(re)re.onclick=function(){aiShowOpening(aiPickOpening())};
+if(re)re.onclick=function(){aiRefreshOpening()}; /* 🎲 重抽 = 让 AI 重新编一个开局（失败时兜底固定开局） */
 var st=aiEl('aiStart');
 if(st)st.onclick=function(){aiStartFromOpening()};
 var ct=aiEl('aiContinue');
@@ -1371,6 +1418,7 @@ if(sb)sb.onclick=function(){aiEl('aiSetup').classList.remove('on');window.XYL_AI
 var send=aiEl('aiSend'), inp=aiEl('aiInput');
 function sendFree(){
 if(!AIS||AIS.busy||!inp)return;
+var _c=aiEl('chs');if(!_c||!_c.classList.contains('on'))return; /* 自由输入只在出选项的时候能发 */
 var t=inp.value.trim();if(!t)return;
 inp.value='';AIS.lastAction='（自由输入）'+t;
 aiAchUnlock('ai_free');
@@ -1378,6 +1426,8 @@ aiDoTurn(AIS.lastAction,false);
 }
 if(send)send.onclick=function(e){e.stopPropagation();sendFree()};
 if(inp)inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();sendFree()}e.stopPropagation()});
+/* 底栏统一菜单里的 CG / 记录 / 道具：转给输入行里隐藏的原按钮（保持原有行为） */
+[['mCG','aiGalBtn'],['mPlot','aiPlotBtn'],['mItems','aiItemsBtn']].forEach(function(p){var m=aiEl(p[0]);if(m)m.onclick=function(e){if(e)e.stopPropagation();var t=aiEl(p[1]);if(t)t.click()}});
 var sv=aiEl('aiSaveBtn');
 if(sv)sv.onclick=function(e){e.stopPropagation();aiSave();aiToast('AI 存档已保存')};
 var gb=aiEl('aiGalBtn');
@@ -1503,4 +1553,5 @@ if(aiTyping)aiDoneTyping(); /* 正在打字：点一下跳过打字，停在这�
 else if(aiWaiting)aiAdvance(); /* 打完字在等点：点一下播下一句 */
 });
 aiRenderGal();
+if(B.refreshTitle)B.refreshTitle(); /* ai-ui 比 engine 晚加载：补刷标题，否则刷新页面后「继续游戏」会被错误置灰 */
 })();

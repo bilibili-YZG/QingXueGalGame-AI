@@ -474,6 +474,7 @@ body{background:#0c0a1a;color:var(--paper);font-family:var(--f-ui);overflow:hidd
 #stage.mob .ai-plot-turn p{font-size:24px}
 #stage.mob .ai-plot-turn .ph,#stage.mob .ai-plot-turn .meta{font-size:19px}
 .ai-open{white-space:pre-line;padding:18px 22px;border-radius:14px;border:1.5px solid rgba(185,169,255,.5);background:rgba(255,255,255,.04);font-size:19px;line-height:1.7;color:rgba(233,227,255,.92);margin:6px 0 10px}
+.ai-open-note{font-size:15px;line-height:1.5;color:rgba(233,227,255,.62);margin:0 4px 8px;min-height:20px}
 .ai-sec{font:600 22px var(--f-ui);color:#fff;margin:10px 0 -4px;letter-spacing:.08em}
 .aifield{flex:1;display:flex;gap:8px;min-width:0}
 .aifield input{flex:1;min-width:0;padding:9px 12px;border-radius:10px;border:1.5px solid rgba(185,169,255,.7);background:rgba(28,22,56,.72);color:#fff;font:15px var(--f-ui)}
@@ -499,3 +500,80 @@ body{background:#0c0a1a;color:var(--paper);font-family:var(--f-ui);overflow:hidd
 
 #endc .eBtns{display:flex;gap:22px;justify-content:center;flex-wrap:wrap;margin-top:34px}
 #endc .eBtns .btn{margin-top:0}
+
+/* ===== v28：游戏内底栏 / 剧情选项统一排版 =====
+   以前 #menu（右对齐）和 #aiFree（输入行 + 7 个重复按钮）叠在一起、互相压住还盖住立绘。
+   现在：对话框上方只有两条等宽、左右对齐的条——上面一条输入行（输入框 + 发送），
+   下面一条菜单（按钮等分整条宽度，字号/高度统一）；输入行里原来重复的按钮改成隐藏（.dup），
+   功能全部并进菜单（CG / 记录 / 道具 也在里面，手机上在 ☰ 里）。 */
+#stage{--bar:calc(var(--fs)*4.86 + 116px); /* 116 = 对话框上沿 + 名牌凸出的 ~30px，菜单条不压名牌 */--mh:46px;--ih:46px;--gap:8px}
+#stage.mob{--mh:62px;--ih:62px}
+#menu{left:50px;right:50px;bottom:var(--bar);gap:6px;padding:5px;border-radius:16px;background:rgba(18,14,40,.78);border:1.5px solid rgba(185,169,255,.4);z-index:14}
+#menu.on{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+#menu .mb{padding:7px 0;text-align:center;font-size:16px;white-space:nowrap;min-width:0;border-radius:12px}
+#stage.mob #menu{left:28px;right:28px;gap:10px}
+#stage.mob #menu .mb{font-size:26px;padding:9px 0}
+#aiFree{left:50px;right:50px;bottom:calc(var(--bar) + var(--mh) + var(--gap));gap:8px;align-items:stretch}
+#aiFree .dup{display:none}
+#aiFree input{height:var(--ih);padding:0 20px;font-size:18px;border-radius:14px;background:rgba(18,14,40,.82)}
+#aiFree #aiSend{width:120px;border-radius:14px;font-size:18px;padding:0}
+#stage.mob #aiFree{left:28px;right:28px;flex-wrap:nowrap}
+#stage.mob #aiFree input{flex:1;flex-basis:auto;font-size:26px}
+#stage.mob #aiFree #aiSend{width:160px;font-size:26px}
+
+/* 剧情选项：整层居中排列，宽度/字号/间距统一；顶部留出提示条位置，底部不压底栏 */
+#chs{bottom:calc(var(--bar) + var(--mh) + var(--ih) + var(--gap)*2 + 6px);padding:72px 0 18px;gap:14px;background:rgba(12,10,26,.8)}
+#stage.mob #chs{bottom:calc(var(--bar) + var(--mh) + var(--ih) + var(--gap)*2 + 6px);padding:80px 0 14px;gap:12px}
+.ch{width:min(800px,86%);padding:14px 28px;font-size:25px;line-height:1.4}
+#stage.mob .ch{width:min(960px,90%);font-size:28px;padding:14px 28px}
+#chs.on.many{padding:72px 64px 18px;gap:14px 20px;align-content:center}
+#stage.mob #chs.on.many{padding:80px 40px 14px}
+#chs.many>.ch,#stage.mob #chs.many>.ch{font-size:24px;padding:14px 18px}
+#stage.mob #chs.many>.ch{font-size:26px}
+#chs>.ch.rw,#stage.mob #chs>.ch.rw{width:auto;min-width:220px;max-width:none;font-size:19px;padding:8px 26px;margin-top:4px;opacity:.85}
+#stage.mob #chs>.ch.rw{font-size:23px}
+#chs.many>.ch.rw{grid-column:1/-1;justify-self:center}
+/* 数据页：每行 说明 + 按钮 对齐 */
+.drow{display:flex;align-items:center;justify-content:space-between;gap:16px;min-width:0}
+.drow .dnote,.drow>span{font-size:17px;color:rgba(233,227,255,.7);min-width:0}
+.drow .dbtn{flex:none;min-width:150px;text-align:center}
+#stage.mob .drow .dnote,#stage.mob .drow>span{font-size:21px}
+#pD .ai-sec{margin:6px 0 0}
+
+/* 自由输入只在出剧情选项时显示：台词播放、AI 生成时整条输入行收起（JS 里 sendFree 也有同样的保险） */
+#aiFree.on{display:none}
+#stage:has(#chs.on) #aiFree.on{display:flex}
+
+/* 底栏只留 好感 / 剧情记录 / 道具 / 回溯 / 自动 / 快进 / ☰菜单；其余（存档 读档 成就 CG 设置 隐藏 标题）都在 ☰ 里。日志 = 剧情记录（重复），快存/快读 = 存档/读档（重复），已删。 */
+#menu .mx{display:none!important}
+#mMore{display:block}
+#qm .g{grid-template-columns:repeat(5,200px)}
+
+/* v28b：剧情选项整层重排——遮罩铺满整屏、均匀压暗（不再有一条硬边），
+   选项在“顶部提示条 ~ 底栏”之间的空白里垂直居中；遮罩层本身不吃点击，
+   只有选项按钮可点，所以底栏、对话框照常能用。 */
+#chs{inset:0;bottom:0;padding:76px 0 calc(var(--bar) + var(--mh) + var(--ih) + var(--gap)*2 + 14px);background:radial-gradient(ellipse at 50% 42%,rgba(12,10,26,.5),rgba(12,10,26,.78));justify-content:center;pointer-events:none}
+#stage.mob #chs{padding:76px 0 calc(var(--bar) + var(--mh) + var(--ih) + var(--gap)*2 + 10px)}
+#chs>.ch{pointer-events:auto;margin:0;box-shadow:0 6px 22px rgba(0,0,0,.35)}
+#chs>.ch:first-child,#chs>.ch:last-child{margin:0}
+#chs.on.many{padding:76px 64px calc(var(--bar) + var(--mh) + var(--ih) + var(--gap)*2 + 14px);align-content:center}
+#stage.mob #chs.on.many{padding:76px 40px calc(var(--bar) + var(--mh) + var(--ih) + var(--gap)*2 + 10px)}
+.ch:hover{transform:scale(1.02)}
+
+/* v28c：底栏提到遮罩之上（不被压暗）；放不下时从顶部排起而不是裁掉（auto 外边距居中，溢出时可滚动）；手机选项收紧 */
+#menu,#aiFree{z-index:37}
+#chs{justify-content:flex-start}
+#chs>.ch:first-child{margin-top:auto}
+#chs>.ch:last-child{margin-bottom:auto}
+#stage.mob #chs{padding-top:64px;gap:10px}
+#stage.mob #chs>.ch{font-size:25px;padding:10px 24px}
+#stage.mob #chs.many>.ch{font-size:23px;padding:10px 16px}
+
+/* v28d：多选项（两列网格）——顶部让开药水按钮；网格居中溢出时用 safe center，不再把第一行裁到屏幕外（放不下就从顶部排起，可滚动） */
+#chs.on.many{padding-top:132px;align-content:start;align-content:safe center}
+#stage.mob #chs.on.many{padding-top:132px}
+
+/* v28e：遮罩只罩选项这一块（上下渐隐的暗带），不再压暗对话框/名牌/底栏——刚说的那句台词要看得清 */
+#chs{--res:calc(var(--bar) + var(--mh) + var(--ih) + var(--gap)*2 + 6px);background:none}
+#chs::before{content:"";position:absolute;left:0;right:0;top:0;bottom:var(--res);z-index:-1;pointer-events:none;
+  background:linear-gradient(180deg,rgba(12,10,26,0) 0,rgba(12,10,26,.6) 24%,rgba(12,10,26,.6) 76%,rgba(12,10,26,0) 100%)}

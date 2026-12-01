@@ -11,7 +11,7 @@
    switchSprite(id, expression, position)  切换角色立绘
    hideSprite(id)                    撤下立绘
    addAffection(id, delta)           好感增减（每回合每人 -5..+5）
-   giveOptions(options)              给出 2~4 个选项
+   giveOptions(options)              给出 2~6 个选项
    giveItem(name, desc, to, imagePrompt)  给玩家/角色一件道具（进背包，可配图）
    showItem(id/name)               展示背包里已有的道具
    generateCG(prompt, moment)        按剧情生成 CG（图片 API，未配置时跳过）
@@ -28,8 +28,8 @@ var AI_TOOLS=[
  {name:'addAffection',desc:'好感增减。id 是角色代号（cyj=常一江主角好感，ljy 等是其他角色）；delta 是整数，每回合每人只能 -5..+5，超出会被截断；好感总分范围 -16..72。温柔/帮忙/真心话加好感，伤人/冷漠/食言扣好感。',params:{id:'string（必填）',delta:'number（必填，-5..+5）'},ex:{name:'addAffection',args:{id:'cyj',delta:2}}},
  {name:'giveItem',desc:'给玩家（或某个角色）一件道具，例如一杯豆浆、一个 U 盘、一张纸条。道具会进背包（道具面板里能看到），存进 AI 存档，下一回合的上下文会列出已有道具，AI 可以让角色使用或提到它。想给道具配一张小图时填 imagePrompt（用图片 API 生成，失败就只显示文字，不会卡住）；不填就只有文字。道具本身不加好感——想让道具带来好感变化时，再调一次 addAffection。',params:{name:'string（必填，道具名，如“一杯热豆浆”）',desc:'string（必填，一句话说明这是什么，有什么用）',to:'string（可选，给谁：player=玩家，cyj=常一江，或其他角色代号，默认 player）',imagePrompt:'string（可选，道具小图的画面描述，如“一杯冒着热气的豆浆，卡通贴纸风格”）'},ex:{name:'giveItem',args:{name:'一杯热豆浆',desc:'常一江请的豆浆，还冒着热气',to:'player',imagePrompt:'一杯冒着热气的豆浆，卡通贴纸风格'}}},
  {name:'showItem',desc:'把背包里已有的某件道具拿出来展示（有图就显示图，没图就显示名字和说明）。id 或 name 二选一填。',params:{id:'string（可选，道具 id）',name:'string（可选，道具名）'},ex:{name:'showItem',args:{name:'一杯热豆浆'}}},
- {name:'giveOptions',viaField:true,desc:'给出 2~4 个选项，让玩家选下一步。每个选项只有文字；不要在这里写选项的后果。',params:{options:'array（必填，2~4 个字符串）'},ex:{name:'giveOptions',args:{options:['「赔你一杯豆浆吧。」','默默递上一包纸巾','「带我一程，我不认路！」']}}},
- {name:'generateCG',desc:'按当前/接下来的剧情生成一张 CG（关键时刻才用：新场景、情感高峰、结局）。prompt 用中文详细描写画面：谁在场、什么表情、什么场景、什么气氛、画风要和本作一致（清新校园、水彩感）。kind 只能是 cg。图片 API 未配置时会自动跳过，不会报错。',params:{prompt:'string（必填，画面描述）',moment:'string（必填，这张 CG 对应的剧情时刻，如“雨天共伞”）',kind:'string（固定为 cg）'},ex:{name:'generateCG',args:{prompt:'黄昏的樱花校门下，常一江和转学生并肩站着，两人共撑一把伞，清新校园水彩风格',moment:'雨天共伞',kind:'cg'}}},
+ {name:'giveOptions',viaField:true,desc:'给出 2~6 个选项，让玩家选下一步。每个选项只有文字；不要在这里写选项的后果。',params:{options:'array（必填，2~6 个字符串）'},ex:{name:'giveOptions',args:{options:['「赔你一杯豆浆吧。」','默默递上一包纸巾','「带我一程，我不认路！」']}}},
+ {name:'generateCG',desc:'按当前/接下来的剧情生成一张 CG（关键时刻才用：新场景、情感高峰、结局）。prompt 用中文详细描写画面：谁在场、什么表情、什么场景、什么气氛、画风要和本作一致（清新校园、水彩感）。kind 只能是 cg。图片 API 未配置时会自动跳过，不会报错。如果 CG 没生成（没配图片 API 或生成失败），剧情照常继续，不要在台词里提 CG、不要追问、不要重画同一张。',params:{prompt:'string（必填，画面描述）',moment:'string（必填，这张 CG 对应的剧情时刻，如“雨天共伞”）',kind:'string（固定为 cg）'},ex:{name:'generateCG',args:{prompt:'黄昏的樱花校门下，常一江和转学生并肩站着，两人共撑一把伞，清新校园水彩风格',moment:'雨天共伞',kind:'cg'}}},
  {name:'showCG',desc:'全屏弹出一张已有的 CG 大图。nameOrUrl 只填已有的 CG 名字（cg_gate/cg_storm/cg_sunrise/cg_umbrella）。generateCG 画好的图会自动全屏显示，不需要再调 showCG。',params:{nameOrUrl:'string（必填）',caption:'string（可选，CG 下方的小字）'},ex:{name:'showCG',args:{nameOrUrl:'cg_umbrella',caption:'一把伞，两个人'}}},
  {name:'endGame',viaField:true,desc:'打出 AI 结局，结束本局。endingId 只能是素材目录里列的 AI 结局 id：ai_good（真爱）/ ai_friend（友情）/ ai_distant（疏远）/ ai_funny（搞笑）/ ai_bitter（苦涩）/ ai_open（开放）。epilogue 是结局尾声文字。',params:{endingId:'string（必填）',epilogue:'string（必填，结局尾声）'},ex:{name:'endGame',args:{endingId:'ai_good',epilogue:'樱花落下来的时候，他终于把那句话说出口了。'}}}
 ];
@@ -184,7 +184,7 @@ function callTool(name,args,ctx){
         if(typeof opts[0]==='object')opts=opts.map(function(o){return o.text||''});
         opts=opts.map(function(s){return String(s)}).filter(function(s){return s});
         if(opts.length<2)return fail('选项至少 2 个');
-        if(opts.length>4)opts=opts.slice(0,4);
+        if(opts.length>6)opts=opts.slice(0,6);
         if(ctx.state)ctx.state.options=opts;
         return ok({options:opts});
       }

@@ -537,6 +537,30 @@ document.querySelectorAll('#presets [data-p]').forEach(function(b){b.onclick=sto
   var p=PRESETS[b.dataset.p];settings=Object.assign({},DEF,p||{});
   saveSet();applyAll();syncSet();toast('已应用“'+b.textContent+'”')})});
 $('rsSet').onclick=stop(function(){confirmBox('把所有设置恢复为默认值？',function(){settings=Object.assign({},DEF);applyAll();toast('设置已恢复默认')})});
+/* ---------- 数据页：清缓存 / 清数据 ---------- */
+var AI_DATA_KEYS=['xyl_ai_save','xyl_ai_ach','xyl_ai_cg','xyl_ai_plot_log'];
+function wipeKeys(keys){keys.forEach(function(k){ldel(k)})}
+function allKeys(){var r=[];try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf('xyl_')===0)r.push(k)}}catch(e){}for(var m in MEM)if(r.indexOf(m)<0)r.push(m);return r}
+function wipeCaches(){
+  var ps=[];
+  if(window.caches&&caches.keys)ps.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}));
+  if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations)ps.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}));
+  return Promise.all(ps.map(function(p){return p.catch(function(){})}));
+}
+function reloadSoon(){setTimeout(function(){location.reload()},700)}
+$('cacheClearBtn').onclick=stop(function(){confirmBox('清除离线资源和模型列表缓存？存档、设置不受影响，之后需要时会重新下载素材。',function(){
+  ldel('xyl_ai_model_list_cache');offList=null;
+  wipeCaches().then(function(){offRefresh();toast('缓存已清除')});
+})});
+$('aiClearBtn').onclick=stop(function(){confirmBox('清除全部 AI 存档、成就、CG 和剧情记录？清除后无法恢复，建议先导出存档。',function(){
+  wipeKeys(AI_DATA_KEYS);toast('游戏数据已清除');reloadSoon();
+})});
+$('aiExBtn').onclick=stop(function(){
+  if(window.XYL_AI&&window.XYL_AI.exportSave)window.XYL_AI.exportSave();else toast('没有可导出的存档',1);
+});
+$('allClearBtn').onclick=stop(function(){confirmBox('清空这台设备上的全部数据：存档、成就、设置、模型库和 Key、离线缓存都会删除，无法恢复。确定吗？',function(){
+  wipeKeys(allKeys());wipeCaches().then(function(){toast('已全部清空');reloadSoon()});
+})});
 /* ---------- 输入 ---------- */
 stage.addEventListener('click',function(){
   if(window.XYL_AI_MODE)return;   // AI 模式下点舞台由 ai-ui.js 处理
