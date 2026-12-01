@@ -355,7 +355,9 @@ body{background:#0c0a1a;color:var(--paper);font-family:var(--f-ui);overflow:hidd
 #ldbar{position:absolute;left:50%;bottom:10px;width:220px;height:4px;margin-left:-110px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden;transition:opacity .6s}
 #ldbar i{display:block;height:100%;width:0;background:var(--sakura);transition:width .25s}
 #ldbar.done{opacity:0;pointer-events:none}
-#presets{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+#presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:center}
+#presets .dbtn{width:100%;padding:10px 8px;text-align:center;white-space:nowrap}
+#stage.mob #presets{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (prefers-reduced-motion:reduce){#endc.on{animation:none}}
 
 /* v24：鉴赏 */
@@ -452,6 +454,14 @@ body{background:#0c0a1a;color:var(--paper);font-family:var(--f-ui);overflow:hidd
 .aifield input{flex:1;min-width:0;padding:9px 12px;border-radius:10px;border:1.5px solid rgba(185,169,255,.7);background:rgba(28,22,56,.72);color:#fff;font:15px var(--f-ui)}
 .aifield input::placeholder{color:rgba(233,227,255,.45)}
 .ai-stat{font-size:15px;color:rgba(233,227,255,.75);margin-left:10px}
+.ai-lib-card{border:1.5px solid rgba(185,169,255,.5);border-radius:12px;padding:10px 12px;margin:8px 0;background:rgba(28,22,56,.5)}
+.ai-lib-card.on{border-color:#b9a9ff;box-shadow:0 0 0 1px #b9a9ff inset}
+.ai-lib-card b{font-size:17px}
+.ai-lib-tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:20px;border:1px solid rgba(185,169,255,.7);margin-left:6px;color:#e9e3ff}
+.ai-lib-tag.act{background:#b9a9ff;color:#1c1638;border-color:#b9a9ff}
+.ai-lib-meta{font-size:14px;color:rgba(233,227,255,.7);margin:6px 0;line-height:1.6;word-break:break-all}
+.ai-lib-btns{display:flex;flex-wrap:wrap;gap:8px}
+.ai-lib-btns .dbtn{font-size:15px;padding:6px 14px}
 #achTabs{display:flex;gap:10px;margin-bottom:12px}
 .cgc{border:2px solid rgba(185,169,255,.3);border-radius:14px;padding:12px;background:rgba(255,255,255,.03);cursor:pointer}
 .cgc:hover{border-color:rgba(255,216,138,.7)}
