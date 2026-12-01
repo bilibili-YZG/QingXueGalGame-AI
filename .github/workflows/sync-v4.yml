@@ -1,0 +1,56 @@
+name: Sync v4 from temp release
+on:
+  workflow_dispatch:
+    inputs:
+      plan:
+        description: 'Plan only (no push)'
+        type: boolean
+        default: true
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify zip
+        run: |
+          set -euo pipefail
+          curl -fL -o /tmp/step2.zip "https://github.com/bilibili-YZG/QingXueGalGame-AI/releases/download/v4-temp/QingXueGalGame-AI-step2.zip"
+          ls -lh /tmp/step2.zip
+          rm -rf /tmp/step2 && mkdir -p /tmp/step2
+          unzip -q /tmp/step2.zip -d /tmp/step2
+          echo '--- extracted root ---'
+          ls -la /tmp/step2
+          test -f /tmp/step2/index.html
+          test -f /tmp/step2/precache.json
+          test "$(cat /tmp/step2/CNAME)" = "aigal.slpd.club"
+          grep -q '19002fe346' /tmp/step2/precache.json
+          grep -q 'buildOpeningMessages' /tmp/step2/js/ai-engine.js
+          grep -q 'parseOpening' /tmp/step2/js/ai-engine.js
+          grep -q 'mCG' /tmp/step2/index.html
+          grep -q 'mPlot' /tmp/step2/index.html
+          grep -q 'mItems' /tmp/step2/index.html
+          test ! -e /tmp/step2/js/story
+          test ! -e /tmp/step2/js/data/endings.js
+          test ! -e /tmp/step2/js/data/lanes.js
+          if grep -rE 'sk-[A-Za-z0-9_-]{20,}' /tmp/step2; then echo 'real API key found'; exit 1; fi
+          echo "file count: $(find /tmp/step2 -type f | wc -l)"
+      - name: Sync to repo root
+        run: |
+          set -euo pipefail
+          if [ "${{ inputs.plan }}" = "true" ]; then
+            echo 'PLAN MODE - no changes will be committed'
+            rsync -a --delete --exclude '.git' --exclude '.github' --dry-run -i /tmp/step2/ ./
+            git status --short
+            exit 0
+          fi
+          rsync -a --delete --exclude '.git' --exclude '.github' /tmp/step2/ ./
+          git status --short
+          git config user.name 'bilibili-YZG'
+          git config user.email 'bilibili-YZG@users.noreply.github.com'
+          git add -A
+          git diff --cached --stat
+          if git diff --cached --quiet; then echo 'no changes'; exit 0; fi
+          git commit -m 'v4: user menu rework, text Key field, AI-generated openings, prompt audit fixes'
+          git push origin main
