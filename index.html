@@ -171,8 +171,8 @@
           <div class="opt"><label for="aiLibType">类型</label><div class="aifield"><select id="aiLibType" style="flex:1;padding:9px 12px;border-radius:10px;border:1.5px solid rgba(185,169,255,.7);background:rgba(28,22,56,.72);color:#fff;font:15px var(--f-ui)"><option value="both">文字 + 图片</option><option value="text">只文字</option><option value="image">只图片</option></select></div></div>
           <div class="opt"><label for="aiLibBase">API Base</label><div class="aifield"><input type="text" id="aiLibBase" autocomplete="off" placeholder="https://apihub.agnes-ai.com/v1"></div></div>
           <div class="opt"><label for="aiLibKey">API Key</label><div class="aifield"><input type="password" id="aiLibKey" autocomplete="off" placeholder="填 Key，不填也能保存，玩的时候再填"></div></div>
-          <div class="opt"><label for="aiLibModel">文字模型</label><div class="aifield"><input type="text" id="aiLibModel" autocomplete="off" placeholder="gpt-4o-mini"></div></div>
-          <div class="opt"><label for="aiLibImageModel">图片模型</label><div class="aifield"><input type="text" id="aiLibImageModel" autocomplete="off" placeholder="dall-e-3"></div></div>
+          <div class="opt"><label for="aiLibModel">文字模型</label><div class="aifield"><input type="text" id="aiLibModel" autocomplete="off" placeholder="agnes-3.0-flash"></div></div>
+          <div class="opt"><label for="aiLibImageModel">图片模型</label><div class="aifield"><input type="text" id="aiLibImageModel" autocomplete="off" placeholder="agnes-image-2.5-flash"></div></div>
           <div class="opt"><label for="aiLibTemp">Temperature</label><div class="aifield"><input type="number" id="aiLibTemp" step="0.1" min="0" max="2" placeholder="0.9"></div></div>
           <div class="opt"><label for="aiLibMaxTokens">Max Tokens</label><div class="aifield"><input type="number" id="aiLibMaxTokens" step="100" min="100" placeholder="1200"></div></div>
           <div class="opt"><label for="aiLibSize">图片尺寸</label><div class="aifield"><input type="text" id="aiLibSize" autocomplete="off" placeholder="1024x1024"></div></div>
@@ -181,22 +181,16 @@
         </div>
         <div class="opt"><span>预设</span><div><select id="aiPreset" style="padding:8px 12px;border-radius:10px;border:1.5px solid rgba(185,169,255,.7);background:rgba(28,22,56,.72);color:#fff;font:16px var(--f-ui)"><option value="">选择预设…</option><option value="agnes">Agnes（默认）</option><option value="openai">OpenAI</option><option value="deepseek">DeepSeek（文字）</option><option value="custom">自定义 / 其他兼容服务</option></select></div></div>
         <h3 class="ai-sec">当前生效的模型（文字 / 图片）</h3>
-        <div class="hint">下面两栏显示当前生效的文字模型和图片模型，改这里就是改模型库里对应的那一条。</div>
+        <div class="hint">下面两栏只选模型，不填 Base / Key。Base、Key、模型名都在上面的「AI 模型库」里改，改完这里自动同步。</div>
         <h3 class="ai-sec">文字生成 API（对话 / 剧情 / 选项 / 好感）</h3>
-        <div class="hint">走 OpenAI 兼容的 /v1/chat/completions。Key 只存在这台设备的浏览器里，不会提交到网上。先在上面「从模型库选择」里选一个模型，下面只显示它的 Base 和模型名；要改 Base / 模型 / Key，去模型库里点那条的「编辑」。</div>
+        <div class="hint">走 OpenAI 兼容的 /v1/chat/completions。这里只选模型，不填 Base / Key——Base 和 Key 都在上面的「AI 模型库」里填。Key 只存在这台设备的浏览器里，不会提交到网上。</div>
         <div class="opt"><label for="aiTSelect">从模型库选择</label><div class="aifield"><select id="aiTSelect" style="flex:1;padding:9px 12px;border-radius:10px;border:1.5px solid rgba(185,169,255,.7);background:rgba(28,22,56,.72);color:#fff;font:15px var(--f-ui)"></select><button class="dbtn" id="aiTEdit">编辑</button></div></div>
-        <div class="opt"><span>拉取模型列表</span><div><button class="dbtn" id="aiTFetch">从 API 拉取</button><select id="aiTModelPick" style="display:none;padding:8px 12px;border-radius:10px;border:1.5px solid rgba(185,169,255,.7);background:rgba(28,22,56,.72);color:#fff;font:15px var(--f-ui)"></select><span id="aiTFetchStat" class="ai-stat"></span></div></div>
-        <div class="opt"><label for="aiTKey">API Key</label><div class="aifield"><input type="password" id="aiTKey" autocomplete="off" placeholder="sk-…"><button class="dbtn" id="aiTShow">显示</button><button class="dbtn" id="aiTClear">清除</button></div></div>
-        <div class="opt"><label for="aiTBase">API Base</label><div class="aifield"><input type="text" id="aiTBase" autocomplete="off" placeholder="https://api.openai.com/v1" readonly></div></div>
-        <div class="opt"><label for="aiTModel">模型</label><div class="aifield"><input type="text" id="aiTModel" autocomplete="off" placeholder="agnes-3.0-flash" readonly></div></div>
+        <div class="opt"><span>当前模型</span><span id="aiTCur" class="ai-cur">—</span></div>
         <div class="opt"><span>测试</span><div><button class="dbtn" id="aiTTest">测试文字连接</button><span id="aiTStat" class="ai-stat"></span></div></div>
         <h3 class="ai-sec">图片生成 API（AI 按剧情生成 CG，可选）</h3>
-        <div class="hint">走 OpenAI 兼容的 /v1/images/generations。不填也能玩，AI 只用现有背景和 CG；填了之后 AI 会在关键剧情时刻现画 CG。先在上面「从模型库选择」里选一个模型，下面只显示它的 Base 和模型名；要改去模型库里点那条的「编辑」。</div>
+        <div class="hint">走 OpenAI 兼容的 /v1/images/generations。不填也能玩，AI 只用现有背景和 CG；填了之后 AI 会在关键剧情时刻现画 CG。这里只选模型，不填 Base / Key——都在上面的「AI 模型库」里填。</div>
         <div class="opt"><label for="aiISelect">从模型库选择</label><div class="aifield"><select id="aiISelect" style="flex:1;padding:9px 12px;border-radius:10px;border:1.5px solid rgba(185,169,255,.7);background:rgba(28,22,56,.72);color:#fff;font:15px var(--f-ui)"></select><button class="dbtn" id="aiIEdit">编辑</button></div></div>
-        <div class="opt"><span>拉取模型列表</span><div><button class="dbtn" id="aiIFetch">从 API 拉取</button><select id="aiIModelPick" style="display:none;padding:8px 12px;border-radius:10px;border:1.5px solid rgba(185,169,255,.7);background:rgba(28,22,56,.72);color:#fff;font:15px var(--f-ui)"></select><span id="aiIFetchStat" class="ai-stat"></span></div></div>
-        <div class="opt"><label for="aiIKey">API Key</label><div class="aifield"><input type="password" id="aiIKey" autocomplete="off" placeholder="sk-…"><button class="dbtn" id="aiIShow">显示</button><button class="dbtn" id="aiIClear">清除</button></div></div>
-        <div class="opt"><label for="aiIBase">API Base</label><div class="aifield"><input type="text" id="aiIBase" autocomplete="off" placeholder="https://api.openai.com/v1" readonly></div></div>
-        <div class="opt"><label for="aiIModel">模型</label><div class="aifield"><input type="text" id="aiIModel" autocomplete="off" placeholder="agnes-image-2.5-flash" readonly></div></div>
+        <div class="opt"><span>当前模型</span><span id="aiICur" class="ai-cur">—</span></div>
         <div class="opt"><span>测试</span><div><button class="dbtn" id="aiITest">测试图片连接</button><span id="aiIStat" class="ai-stat"></span></div></div>
       </div>
     </div>
