@@ -13,10 +13,12 @@ const turns=[
  {lines:[{kind:'speak',speaker:'ljy',text:'周六记得来排练！',done:true}],
   actions:[{name:'switchSprite',args:{id:'cyj',expression:'shy',outfit:'jul'}},{name:'switchSprite',args:{id:'ljy',expression:'nrm',swapped:true}}],
   options:['「好。」','「我不去。」'],scene:'黄昏教室',memo:'玩家答应周六去戏剧社排练'},
- {lines:[{kind:'speak',speaker:'C',text:'……周六见。',done:true}],
+ {lines:[{kind:'speak',speaker:'C',text:'……周六见。',done:true},
+   {kind:'speak',speaker:'ljy',text:'排练见，别迟到。',done:true,actions:[{name:'switchSprite',args:{id:'ljy',expression:'hap'}}]},
+   {kind:'narrate',speaker:'',text:'放学路上，夕阳把影子拉得很长。',done:true,actions:[{name:'switchScene',args:{background:'04_school_rooftop'}}]}],
   actions:[{name:'switchMusic',args:{bgm:'Healing1'}},{name:'addAffection',args:{id:'cyj',delta:3}}],
   options:['挥手','沉默'],scene:'放学路上',memo:'常一江约好周六见'},
- {lines:[{kind:'speak',speaker:'C',text:'喏，豆浆，刚磨好的。',done:true}],
+ {lines:[{kind:'speak',speaker:'C',text:'喏，豆浆，刚磨好的。',done:true,actions:[{name:'giveItem',args:{name:'一颗水果糖',desc:'常一江顺手递过来的水果糖',to:'player'}}]}],
   actions:[{name:'giveItem',args:{name:'一杯热豆浆',desc:'常一江请的豆浆，还冒着热气',to:'player',imagePrompt:'一杯冒着热气的豆浆，卡通贴纸风格'}},{name:'addAffection',args:{id:'cyj',delta:1}},{name:'switchSprite',args:{id:'cyj',expression:'hap',outfit:'cas'}}],
   options:['「谢了。」','慢慢喝'],scene:'放学路上',memo:'常一江请玩家喝了一杯热豆浆'},
  {lines:[{kind:'narrate',speaker:'',text:'雨突然下大了。',done:true},{kind:'speak',speaker:'C',text:'伞给你，我淋雨没事。',done:true}],
@@ -27,12 +29,20 @@ const turns=[
   ending:{endingId:'ai_good',epilogue:'樱花落下来的时候，他终于把那句话说出口了。'}}
 ];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+/* 点舞台空白处推进台词：打字时跳过打字，等点时播下一句。(640,360) 在对话框/输入行/菜单之外，只会点到舞台本身 */
+const stageClick=async p=>{await p.mouse.click(640,360)};
+/* 底栏状态快照：菜单栏/输入行/选项层是否亮着、位置几何、当前台词、▼ 指示 */
+const barState=async p=>await p.evaluate(()=>{const q=s=>{const e=document.querySelector(s);if(!e)return null;const r=e.getBoundingClientRect();const cs=getComputedStyle(e);return {on:e.classList.contains('on'),disp:cs.display,top:r.top,bottom:r.bottom,left:r.left,right:r.right}};
+ return {menu:q('#menu'),free:q('#aiFree'),chs:q('#chs'),tx:document.getElementById('tx').textContent,nx:document.getElementById('nx').style.visibility}});
+/* 一句一句点过去，直到出选项（'chs'）或结局卡片（'end'） */
+const advanceTurn=async p=>{for(let i=0;i<40;i++){const s=await barState(p);if(s.chs&&s.chs.on)return 'chs';if(await p.evaluate(()=>document.getElementById('endc').classList.contains('on')))return 'end';await stageClick(p);await p.waitForTimeout(180)}return 'timeout'};
 (async()=>{
  const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:1280,height:720}});
  await ctx.addInitScript(()=>{localStorage.setItem('xyl_cn','1');localStorage.setItem('xyl_ai_models',JSON.stringify({v:1,models:[{id:'m1',name:'T',type:'both',base:'https://mock.test/v1',apiKey:'sk-test',model:'agnes-3.0-flash',imageModel:'agnes-image-2.5-flash',temperature:0.9,maxTokens:1200,size:'1024x1024',createdAt:1}],activeTextId:'m1',activeImageId:'m1'}))});
  const p=await ctx.newPage();p.on('pageerror',e=>{console.log('PAGEERR',e.message);fails++});
  const bodies=[];let n=0,imgCalls=0;
- await p.route('https://mock.test/v1/chat/completions',async r=>{const body=JSON.parse(r.request().postData()||'{}');bodies.push(body);const t=turns[Math.min(n++,turns.length-1)];
+ await p.route('https://mock.test/v1/chat/completions',async r=>{const body=JSON.parse(r.request().postData()||'{}');bodies.push(body);const idx=n++;if(idx===2)await sleep(1200); /* 第 3 回合故意慢回 1.2 秒：测生成中底栏常驻 */
+  const t=turns[Math.min(idx,turns.length-1)];
   await r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({choices:[{message:{content:JSON.stringify(t)}}]})})});
  await p.route('https://mock.test/v1/images/generations',async r=>{imgCalls++;
   if(imgCalls===1)await r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({data:[{url:'https://mock.test/img-soy.png'}]})});
@@ -58,12 +68,80 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  const vis=await p.evaluate(()=>[...document.querySelectorAll('.scr.on')].map(e=>e.id));console.log('   当前面板',vis);
  if(vis.indexOf('setup')>=0){await p.click('#sGo');await p.waitForTimeout(300)}
  await p.click('#aiStart');
- await p.waitForFunction(()=>window.__dbg&&document.querySelector('#chs.on'),null,{timeout:15000}).catch(()=>{});
+ await p.waitForFunction(()=>window.__dbg&&document.getElementById('tx').textContent.length>0,null,{timeout:15000}).catch(()=>{});
  ok(bodies.length===1,'开局发出 1 次请求');
+ // ---- (a) 台词不等点不往下播：2.5 秒不点，还停在第 1 句 ----
+ await p.waitForTimeout(2500);
+ let s0=await barState(p);
+ ok(s0.tx==='午后的教室很安静。'&&!(s0.chs&&s0.chs.on)&&s0.nx==='visible','不点就不往下播：2.5 秒后还停在第 1 句，▼ 亮着，没出选项');
+ await stageClick(p);await p.waitForTimeout(1200); /* 点一下：播第 2 句 */
+ s0=await barState(p);
+ ok(s0.tx==='……别看我，我没睡。','点一下播第 2 句');
+ // ---- 等点时菜单按钮照常用：点「好感」能打开好感页，关掉后还在等点 ----
+ await p.click('#mAff');await p.waitForTimeout(300);
+ ok(await p.evaluate(()=>document.getElementById('affp').classList.contains('on')),'等点时点「好感」能打开好感页');
+ await p.click('#affp [data-close]');await p.waitForTimeout(200);
+ s0=await barState(p);
+ ok(s0.tx==='……别看我，我没睡。'&&!(s0.chs&&s0.chs.on),'关掉好感页后还停在第 2 句等点，没自己往下播');
+ await stageClick(p);await p.waitForTimeout(300); /* 再点一下：第 2 句播完，出选项 */
+ ok(await p.evaluate(()=>document.getElementById('chs').classList.contains('on')),'点完最后一句才出选项');
+ // ---- (c) 出选项时底栏常驻：菜单栏 + 输入行都在，选项层不盖住它们 ----
+ s0=await barState(p);
+ ok(s0.menu&&s0.menu.on&&s0.menu.disp==='flex','出选项时菜单栏还在');
+ ok(s0.free&&s0.free.on&&s0.free.disp==='flex','出选项时自由输入行还在');
+ ok(s0.chs&&s0.chs.bottom<=s0.free.top+1,'选项层底边在输入行顶边之上，不盖住底栏');
  const m0=bodies[0].messages,sys=m0[0].content,usr=m0[m0.length-1].content;
  ok(sys.indexOf('spr_cyjb_jul_shy')>=0&&sys.indexOf('Healing1')>=0&&sys.indexOf('09_club_room')>=0,'请求的系统提示词含立绘/音乐/背景目录');
  ok(/【玩家】名字“小明”/.test(usr)&&/【开局】/.test(usr)&&/第 1 回合/.test(usr),'上下文含玩家名字、开局、回合');
  ok(await p.evaluate(()=>document.getElementById('chs').classList.contains('on')),'第 1 回合出了选项');
+ // ---- 立绘底部对齐：文件本身底边贴齐 + 舞台上立绘底边贴着对话框顶边（藏 4px 在框后） ----
+ const align=await p.evaluate(async ()=>{
+  const names=['spr_cyjb_sch_nrm','spr_cyjg_sch_nrm','spr_ljy_sch_nrm','spr_ljyx_sch_nrm','spr_zny_sch_nrm','spr_ctr_sch_nrm','spr_cyjb_cas_nrm'];
+  const pads={};
+  for(const n of names){
+   const im=new Image();
+   await new Promise((res2,rej)=>{im.onload=res2;im.onerror=rej;im.src='assets/sprites/'+n+'.webp'});
+   const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;
+   const g=c.getContext('2d');g.drawImage(im,0,0);
+   const d=g.getImageData(0,0,c.width,c.height).data;
+   let last=-1;
+   for(let y=c.height-1;y>=0;y--){let any=false;for(let x=0;x<c.width;x++){if(d[(y*c.width+x)*4+3]>10){any=true;break}}if(any){last=y;break}}
+   pads[n]=c.height-1-last;
+  }
+  const spr=document.getElementById('spr').getBoundingClientRect(),npc=document.getElementById('npc').getBoundingClientRect(),box=document.getElementById('box').getBoundingClientRect();
+  return {pads,sprOverlap:spr.bottom-box.top,npcOverlap:npc.bottom-box.top};
+ });
+ ok(Object.values(align.pads).every(v=>v<=2),'立绘文件底边贴齐画布底（留白 ≤2px）：'+JSON.stringify(align.pads));
+ ok(Math.abs(align.sprOverlap-4)<=2&&Math.abs(align.npcOverlap-4)<=2,'舞台上主角/同学立绘底边贴着对话框顶边（藏进框后约 4px：spr '+Math.round(align.sprOverlap)+' npc '+Math.round(align.npcOverlap)+')');
+ // ---- 药水面板：每个角色独立变性 ----
+ await p.click('#potionBtn');await p.waitForTimeout(300);
+ ok(await p.evaluate(()=>document.getElementById('aiPotion').classList.contains('on')),'点药水按钮打开药水面板');
+ ok(await p.evaluate(()=>document.querySelectorAll('#aiPotionList .rwi').length===7),'药水面板列出 7 个角色（常一江 + 6 位同学）');
+ const potionRow=async nm=>{await p.evaluate(n=>{const rows=[...document.querySelectorAll('#aiPotionList .rwi')];const r=rows.find(x=>x.textContent.indexOf(n)===0);if(!r)throw new Error('no row '+n);r.click()},nm);await p.waitForTimeout(1700)}; /* 1500ms 冷却 */
+ const potionState=async ()=>await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('xyl_ai_save')).state;const V=window.__dbg.V();return {swp:s.swp,sex:s.sex,vswp:V.swp,vsex:V.sex,events:s.events||[],genderLog:s.genderLog||[]}});
+ await potionRow('李佳瑜');
+ let ps=await potionState();
+ ok(ps.swp.ljy===true&&ps.vswp.ljy===true,'点李佳瑜行：她变成男生（存档 + 引擎都记了）');
+ await p.waitForFunction(()=>{const e=document.getElementById('npi');return e&&/spr_ljyx_sch_hap/.test(e.getAttribute('src')||'')},null,{timeout:5000}).catch(()=>{});
+ ok(await p.evaluate(()=>{const e=document.getElementById('npi');return !e||/spr_ljyx_sch_hap/.test(e.getAttribute('src')||'')}),'李佳瑜变性后舞台上立刻换成性转版立绘');
+ ok(await p.evaluate(()=>{const rows=[...document.querySelectorAll('#aiPotionList .rwi')];const r=rows.find(x=>x.textContent.indexOf('李佳瑜')===0);return r&&r.textContent.indexOf('现在：男')>=0}),'李佳瑜行显示现在是男生');
+ await potionRow('李佳瑜');
+ ps=await potionState();
+ ok(ps.swp.ljy===false&&ps.vswp.ljy===false,'再点李佳瑜行：变回女生');
+ await potionRow('张宁远');
+ ps=await potionState();
+ ok(ps.swp.zny===true&&ps.swp.ljy===false,'点张宁远行：他变成女生，李佳瑜不受影响（独立变性）');
+ await potionRow('常一江');
+ ps=await potionState();
+ ok(ps.sex==='g'&&ps.vsex==='g','点常一江行：主角变成女生');
+ await potionRow('常一江');
+ ps=await potionState();
+ ok(ps.sex==='b'&&ps.vsex==='b','再点常一江行：主角变回男生');
+ ok(ps.events.some(e=>/张宁远喝下药水/.test(e.text||''))&&ps.events.some(e=>/常一江喝下药水/.test(e.text||'')),'药水变性记进了近期事件');
+ ok(ps.genderLog.length===5&&ps.genderLog.filter(g=>g.id==='ljy').length===2&&ps.genderLog.filter(g=>g.id==='zny').length===1,'变性记进 genderLog（李佳瑜 2 次、张宁远 1 次、常一江 2 次）');
+ await p.click('#aiPotion [data-close]');await p.waitForTimeout(300);
+ ok(await p.evaluate(()=>!document.getElementById('aiPotion').classList.contains('on')),'关掉药水面板后面板收起');
+ ok(await p.evaluate(()=>{const b=document.getElementById('potionBtn');return b&&getComputedStyle(b).display!=='none'}),'关掉药水面板后药水按钮又出来了');
  // ---- 好感页三页签：常一江 / 张宁远 / 李佳瑜 ----
  await p.evaluate(()=>window.__dbg.openAff());await p.waitForTimeout(300);
  ok(await p.evaluate(()=>document.getElementById('affp').classList.contains('on')),'好感页能打开');
@@ -77,8 +155,13 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  await p.click('#affp [data-close]');await p.waitForTimeout(200);
  const bg1=await p.evaluate(()=>window.XYL_DBG&&window.XYL_DBG.cur().bg);
  console.log('   背景',bg1);
- await p.click('#chs button >> nth=0');await p.waitForFunction(()=>document.querySelector('#chs.on'),null,{timeout:15000});
+ // ---- (b) 自动播放开着时，台词自己往下播，不用点 ----
+ await p.evaluate(()=>window.XYL_AI.toggleAuto(true));
+ await p.click('#chs button >> nth=0');
+ await p.waitForFunction(()=>document.querySelector('#chs.on'),null,{timeout:15000});
  await p.waitForTimeout(300);
+ ok(await p.evaluate(()=>document.getElementById('chs').classList.contains('on')),'自动播放开着：第 2 回合没点也自己播完出了选项');
+ await p.evaluate(()=>window.XYL_AI.toggleAuto(false)); /* 关掉自动，后面回合恢复手动点 */
  const m1=bodies[1].messages;
  ok(m1.length===4,'第 2 回合请求带 1 轮历史（system/user/assistant/user）：'+m1.length);
  const ha=JSON.parse(m1[2].content);
@@ -87,18 +170,36 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  ok(/【故事至今】[\s\S]*第1回合.*常一江嘴硬不承认睡觉/.test(u2),'【故事至今】含第 1 回合 memo');
  ok(/常一江 2 \/ 72/.test(u2)&&/李佳瑜/.test(u2),'好感与出场角色已更新');
  ok(/irr（运动服）/.test(u2),'第 2 回合上下文里主角是 irr（运动服）');
- await p.click('#chs button >> nth=0');await p.waitForFunction(()=>document.querySelector('#chs.on'),null,{timeout:15000});await p.waitForTimeout(300);
+ ok(/张宁远：本来男，现在女，第1回合用药水变性（共变性1次）/.test(u2),'第 2 回合上下文的【性别状态】含张宁远的本来/现在性别与变性回合');
+ ok(/李佳瑜：本来女，现在女/.test(u2),'第 2 回合上下文里李佳瑜变回女生（本来女，现在女）');
+ ok(/近期事件[\s\S]*张宁远喝下药水/.test(u2),'第 2 回合上下文的【近期事件】含药水变性事件');
+ await p.click('#chs button >> nth=0');
+ await p.waitForTimeout(400); /* 第 3 回合接口故意慢 1.2 秒：这会儿正在生成剧情 */
+ let sg=await barState(p);
+ ok(sg.tx==='AI 正在写剧情…'&&sg.menu&&sg.menu.on&&sg.free&&sg.free.on,'生成剧情时底栏常驻：菜单栏 + 输入行都在');
+ // ---- 台词级 actions：第 2 条先换李佳瑜表情再说话，第 3 条先换场景再说旁白 ----
+ await p.waitForFunction(()=>document.getElementById('tx').textContent==='……周六见。',null,{timeout:15000});
+ await stageClick(p); /* 点第 1 句 → 播第 2 句（先执行台词级 switchSprite） */
+ await p.waitForFunction(()=>document.getElementById('tx').textContent==='排练见，别迟到。',null,{timeout:8000});
+ ok(await p.evaluate(()=>{const c=window.__dbg&&window.__dbg.cur();return c&&c.np&&c.np.e==='hap'}),'第 2 条台词播出时，李佳瑜的立绘换成 hap（台词级 switchSprite 已执行）');
+ await p.waitForFunction(()=>{const e=document.getElementById('npi');return e&&/spr_ljyx_sch_hap/.test(e.getAttribute('src')||'')},null,{timeout:5000}).catch(()=>{});
+ ok(await p.evaluate(()=>{const e=document.getElementById('npi');return !e||/spr_ljyx_sch_hap/.test(e.getAttribute('src')||'')}),'画面上显示的是性转版李佳瑜 hap');
+ await stageClick(p); /* 点第 2 句 → 播第 3 句（先执行台词级 switchScene） */
+ await p.waitForFunction(()=>document.getElementById('tx').textContent.indexOf('夕阳把影子拉得很长')>=0,null,{timeout:8000});
+ ok(await p.evaluate(()=>window.__dbg&&window.__dbg.cur().bg)==='04_school_rooftop','第 3 条台词播出时，背景换成天台（台词级 switchScene 已执行）');
+ ok((await advanceTurn(p))==='chs','第 3 回合点完台词出了选项');
+ await p.waitForTimeout(300);
  const st2=await p.evaluate(()=>JSON.parse(localStorage.getItem('xyl_ai_save')).state);
  ok(st2.cy.o==='jul'&&st2.cy.e==='shy','主角换成朱丽叶戏服 shy');
  ok(st2.swp&&st2.swp.ljy===true,'李佳瑜性转状态已记录');
  ok(st2.aff&&st2.aff.cyj===5,'第 3 回合后常一江好感 5（2+3）');
- ok(st2.memos.length===3&&st2.memos[1].m==='玩家答应周六去戏剧社排练'&&/你明明睡了/.test(st2.memos[1].a||''),'memos 已累积 3 条，且记着玩家当时的选择');
+ ok(st2.memos.length===8&&st2.memos.some(function(m){return m.m==='玩家答应周六去戏剧社排练'&&/你明明睡了/.test(m.a||'')}),'memos 已累积 8 条（3 回合 + 5 条药水变性），且记着玩家当时的选择');
  const cyImg=await p.evaluate(()=>{const e=document.querySelector('#spr img.cur');return e?e.getAttribute('src'):null});
  console.log('   主角当前图',cyImg);
  ok(!cyImg||/spr_cyjb_jul_shy/.test(cyImg),'画面上显示的是 jul_shy');
  const npImg=await p.evaluate(()=>{const e=document.getElementById('npi');return e?e.getAttribute('src'):null});
  console.log('   同学当前图',npImg);
- ok(!npImg||/spr_ljyx_sch_nrm/.test(npImg),'画面上显示的是性转版李佳瑜');
+ ok(!npImg||/spr_ljyx_sch_hap/.test(npImg),'画面上显示的是性转版李佳瑜 hap（第 2 条台词的 switchSprite）');
  // ---- 续档：刷新后继续，立绘/性转应恢复，请求应带 memo ----
  await p.reload();await p.waitForTimeout(500);await p.click('#bNew');await p.waitForTimeout(200);
  const v2=await p.evaluate(()=>[...document.querySelectorAll('.scr.on')].map(e=>e.id));if(v2.indexOf('setup')>=0){await p.click('#sGo');await p.waitForTimeout(200)}
@@ -116,20 +217,30 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  const plB=await p.evaluate(()=>JSON.parse(localStorage.getItem('xyl_ai_plot_log')||'null'));
  ok(plB&&plB.turns.some(t=>t.turn===3&&t.undone===true),'剧情记录里第 3 回合标了 undone');
  // ---- 回溯后继续：下一回合上下文不含作废回合，含回溯提示 ----
- await p.click('#chs button >> nth=0');await p.waitForFunction(()=>document.querySelector('#chs.on'),null,{timeout:15000});await p.waitForTimeout(300);
+ ok((await advanceTurn(p))==='chs','回溯后第 2 回合的台词点完出了选项');
+ await p.click('#chs button >> nth=0');
+ ok((await advanceTurn(p))==='chs','回溯后新回合点完台词出了选项');
+ await p.waitForTimeout(300);
  ok(bodies.length===4,'回溯后又发出 1 次请求');
  ok(JSON.stringify(bodies[3]).indexOf('约好周六见')<0,'回溯后新请求的上下文里没有作废的第 3 回合 memo');
  ok(/回溯/.test(bodies[3].messages[bodies[3].messages.length-1].content),'回溯后新请求的上下文含回溯提示');
- // ---- 道具：giveItem 进背包 + 配图，道具面板能看到 ----
+ // ---- 道具：giveItem 进背包 + 配图，道具面板能看到；台词级 giveItem 也进背包 ----
  const stI=await p.evaluate(()=>JSON.parse(localStorage.getItem('xyl_ai_save')).state);
- ok(stI.items&&stI.items.length===1&&stI.items[0].name==='一杯热豆浆','giveItem 的豆浆进了背包');
+ ok(stI.items&&stI.items.length===2&&stI.items[0].name==='一杯热豆浆'&&stI.items[1].name==='一颗水果糖','回合级 giveItem 的豆浆 + 台词级 giveItem 的水果糖都进了背包');
  ok(stI.items[0].imageUrl==='https://mock.test/img-soy.png','道具图用图片 API 生成并记在道具上');
+ ok(stI.items[1].givenAt===3,'台词级给的道具记在正在打的回合（第 3 回合，不是第 4 回合）');
+ const plI=await p.evaluate(()=>JSON.parse(localStorage.getItem('xyl_ai_plot_log')||'null'));
+ const lastPl=plI.turns[plI.turns.length-1];
+ ok(lastPl.changes.join(' ').indexOf('获得道具：一杯热豆浆')>=0&&lastPl.changes.join(' ').indexOf('获得道具：一颗水果糖')>=0,'剧情记录里回合级和台词级的给道具都有');
+ ok(lastPl.changes.join(' ').indexOf('立绘：常一江（hap）')>=0,'剧情记录里立绘变化有名字和表情（不是 undefined）');
  await p.evaluate(()=>document.getElementById('aiItemsBtn').click());await p.waitForTimeout(300);
  ok(await p.evaluate(()=>document.getElementById('aiItems').classList.contains('on')&&document.getElementById('aiItemsList').textContent.indexOf('一杯热豆浆')>=0),'道具面板打开并显示豆浆');
  await p.click('#aiItems [data-close]');await p.waitForTimeout(200);
  // ---- 下一回合上下文列出已有道具；CG 生成失败不卡回合 ----
- await p.click('#chs button >> nth=0');await p.waitForFunction(()=>document.querySelector('#chs.on'),null,{timeout:15000});await p.waitForTimeout(300);
- ok(/一杯热豆浆/.test(bodies[4].messages[bodies[4].messages.length-1].content),'下一回合上下文列出背包里的豆浆');
+ await p.click('#chs button >> nth=0');
+ ok((await advanceTurn(p))==='chs','第 5 回合点完台词出了选项');
+ await p.waitForTimeout(300);
+ ok(/一杯热豆浆/.test(bodies[4].messages[bodies[4].messages.length-1].content)&&/一颗水果糖/.test(bodies[4].messages[bodies[4].messages.length-1].content),'下一回合上下文列出背包里的两件道具（豆浆 + 水果糖）');
  ok(imgCalls===2,'图片接口被调了 2 次（道具图成功 + CG 失败）');
  const plC=await p.evaluate(()=>JSON.parse(localStorage.getItem('xyl_ai_plot_log')||'null'));
  const lastTurn=plC.turns[plC.turns.length-1];
@@ -150,14 +261,31 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  await p.waitForFunction(()=>{const s=JSON.parse(localStorage.getItem('xyl_ai_save')||'null');return s&&s.state.turn===2},{timeout:5000}).catch(()=>{});
  const stB2=await p.evaluate(()=>JSON.parse(localStorage.getItem('xyl_ai_save')).state);
  ok(stB2.turn===2&&(!stB2.items||stB2.items.length===0),'回溯到道具出现之前，背包空了');
- await p.click('#chs button >> nth=0');await p.waitForFunction(()=>document.querySelector('#chs.on')||document.querySelector('#endc.on'),null,{timeout:15000});await p.waitForTimeout(300);
+ ok((await advanceTurn(p))==='chs','跳回第 2 回合的台词点完出了选项');
+ await p.click('#chs button >> nth=0');
+ const advEnd=await advanceTurn(p);
+ ok(advEnd==='chs'||advEnd==='end','回溯后新回合播完（出了选项或结局卡片）');
+ await p.waitForTimeout(300);
  ok(bodies.length===6,'回溯后又发出 1 次请求');
- ok(bodies[5].messages[bodies[5].messages.length-1].content.indexOf('一杯热豆浆')<0,'回溯后新请求的上下文里没有已作废的豆浆');
+ ok(bodies[5].messages[bodies[5].messages.length-1].content.indexOf('一杯热豆浆')<0&&bodies[5].messages[bodies[5].messages.length-1].content.indexOf('一颗水果糖')<0,'回溯后新请求的上下文里没有已作废的豆浆和水果糖');
  // ---- 结局 + 继续这个故事 ----
  ok(await p.evaluate(()=>document.getElementById('endc').classList.contains('on')),'打出 AI 结局，结局卡片出现');
  await p.click('#eCont');await sleep(1500);
  ok(bodies.length===7,'点「继续这个故事」后又发出 1 次请求');
  ok(/已打过结局/.test(bodies[6].messages[bodies[6].messages.length-1].content),'后日谈请求的上下文含“已打过结局”');
+ // ---- 16 句上限与提示词内容（浏览器里直接调 AI_ENGINE） ----
+ const parseRes=await p.evaluate(()=>{
+  const mk=n=>{const a=[];for(let i=1;i<=n;i++)a.push({kind:'speak',speaker:'C',text:'第'+i+'句。',done:true});return a};
+  const p7=AI_ENGINE.parseTurn(JSON.stringify({lines:mk(7),actions:[],options:[],scene:'x',memo:'m'}));
+  const p17=AI_ENGINE.parseTurn(JSON.stringify({lines:mk(17),actions:[],options:[],scene:'x',memo:'m'}));
+  const sys=AI_ENGINE.buildSystemPrompt();
+  return {n7:p7.turn.lines.length,n17:p17.turn.lines.length,last17:p17.turn.lines[15].text,warns:(p17.warns||[]).join('|'),
+   sysHas16:/一回合最多 16 句台词/.test(sys),sysHasLineAct:/台词里也可以插 actions/.test(sys),
+   sysHasGender:/变性不是换皮/.test(sys)&&/变性次数越多越习惯/.test(sys),sysHasGiveItem:/giveItem 随时能用/.test(sys)};
+ });
+ ok(parseRes.n7===7,'浏览器里 7 句不截断');
+ ok(parseRes.n17===16&&parseRes.last17==='第17句。'&&/超过 16 句/.test(parseRes.warns),'浏览器里 17 句截断到 16 句且保留最后一句');
+ ok(parseRes.sysHas16&&parseRes.sysHasLineAct&&parseRes.sysHasGender&&parseRes.sysHasGiveItem,'系统提示词含 16 句上限、台词级 actions、性别差异/次数、giveItem 随时用');
  // ---- 全部 AI 工具在浏览器里可用 ----
  const toolRes=await p.evaluate(()=>{
   const calls=[];

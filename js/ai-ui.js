@@ -43,7 +43,7 @@ return {v:1,pn:pn,pg:pg,sex:'b',aff:{cyj:0},bg:'07_school_gate_sakura',bgm:'Upbe
 cy:{on:false,o:'sch',e:'nrm'},np:{on:false,id:'',e:'nrm',side:'l'},
 scene:'开场',turn:0,seed:opening.id+'-'+Date.now(),opening:opening.id,
 openingText:aiOpeningText(opening),history:[],summary:'',memos:[],swp:{},met:{},ended:false,cgCount:0,endings:[],epiFrom:null,
-events:[],items:[],snaps:[],backtrackNote:null /* 喂给 AI 的近期事件：变性/场景/好感/CG/结局，按时间顺序；buildAiContext 每回合取最近 5 条 */};
+events:[],items:[],snaps:[],genderLog:[],backtrackNote:null /* 喂给 AI 的近期事件：变性/场景/好感/CG/结局，按时间顺序；buildAiContext 每回合取最近 5 条 */};
 }
 function aiSave(){
 if(!AIS)return;
@@ -64,6 +64,7 @@ if(!Array.isArray(s.endings))s.endings=[];
 if(s.epiFrom===undefined)s.epiFrom=null;
 if(!Array.isArray(s.items))s.items=[];
 if(!Array.isArray(s.snaps))s.snaps=[];
+if(!Array.isArray(s.genderLog))s.genderLog=[]; /* 旧存档没有变性记录时补上 */
 s.busy=false; /* 读档永远从“不在回合中”开始 */
 return s}catch(e){return null}
 }
@@ -71,13 +72,31 @@ return s}catch(e){return null}
    回调必须存起来（aiDoneCb）：点舞台跳过打字时 aiDoneTyping() 是无参调用的，
    以前回调直接丢了，选项永远出不来、故事就卡住了。现在跳过也会跑完回调。 */
 var aiTyping=false,aiTmr=null,aiFull='',aiCi=0,aiDoneCb=null;
+/* 点一下推进一句：每句打完字先停住等玩家点（aiWaiting），点舞台/按空格回车才播下一句；
+   只有自动播放（aiAuto）开着时才按句长自动往下播，快进（aiSkipTurn / fast）则整回合直接播完。
+   aiWaitCb 存的是“播完这句后要做的事”（下一句 / 出选项），和 aiDoneCb 一样不能丢。 */
+var aiWaiting=false,aiWaitCb=null,aiWaitTmr=null,aiFastLine=false;
+function aiAutoDelay(len){var B=aiBridge(),st=B.getSettings?B.getSettings():{};return 500+len*(120-(st.aut==null?60:st.aut))}
+function aiAdvance(){
+if(!aiWaiting)return;
+aiWaiting=false;if(aiWaitTmr){clearTimeout(aiWaitTmr);aiWaitTmr=null}
+aiEl('nx').style.visibility='hidden';
+var cb=aiWaitCb;aiWaitCb=null;
+if(cb)cb();
+}
+function aiSetAuto(on){
+aiAuto=!!on;var a=aiEl('mAuto');if(a)a.classList.toggle('act',aiAuto);
+if(aiAuto){if(aiWaiting&&!aiWaitTmr)aiWaitTmr=setTimeout(aiAdvance,aiAutoDelay(aiFull.length))}
+else if(aiWaitTmr){clearTimeout(aiWaitTmr);aiWaitTmr=null}
+}
 function aiType(text,name,done,fast){
 var B=aiBridge(), st=B.getSettings?B.getSettings():{};
+fast=fast||aiSkipTurn;aiFastLine=!!fast; /* 快进是按本回合算的：中途按了快进，后面的句也直接播完 */
 var sp=(st.spd>=100||aiAuto||fast)?0:Math.max(8,70-(st.spd||60)*.62);
 aiEl('nm').textContent=name||'';aiEl('nm').className=name?'':'none';
 aiEl('tx').className=name?'':'nar';aiEl('tx').textContent='';
-aiEl('box').classList.add('on');aiEl('menu').classList.remove('on');
-aiFull=text||'';aiCi=0;aiTyping=true;aiDoneCb=(typeof done==='function')?done:null;aiEl('nx').style.visibility='hidden';
+aiEl('box').classList.add('on');aiShowMenu(); /* 底栏常驻：打字时菜单栏也留着，不再收起来 */
+aiFull=text||'';aiCi=0;aiTyping=true;aiWaiting=false;if(aiWaitTmr){clearTimeout(aiWaitTmr);aiWaitTmr=null}aiDoneCb=(typeof done==='function')?done:null;aiEl('nx').style.visibility='hidden';
 clearInterval(aiTmr);
 if(sp===0){aiDoneTyping();return}
 aiTmr=setInterval(function(){
@@ -90,11 +109,16 @@ clearInterval(aiTmr);
 if(!aiTyping&&!aiDoneCb)return;
 aiTyping=false;aiEl('tx').textContent=aiFull;aiEl('nx').style.visibility='visible';
 var cb=aiDoneCb;aiDoneCb=null;
-if(cb)cb();
+if(!cb)return;
+if(aiSkipTurn||aiFastLine){aiFastLine=false;cb();return} /* 快进：不等点，直接播下一句 */
+aiWaitCb=cb;aiWaiting=true;
+if(aiAuto)aiWaitTmr=setTimeout(aiAdvance,aiAutoDelay(aiFull.length)); /* 自动播放：按句长停一会儿再自己往下播 */
 }
 /* ---- 逐句播放一回合：lines 一条一条来，每条换说话人/旁白 ----
-   done=false 的下一条是同一个人接着说（一条长话被拆成两条），播完当前条就接下一条；
-   只有最后一条 done=true 时整回合才算讲完（解析器已保证），播完才出选项。 */
+   每句打完字先停住（nx ▼ 亮着），等玩家点一下舞台/按空格回车才播下一句；
+   自动播放开着时按句长自己往下播，快进时整回合直接播完。
+   done=false 的下一条是同一个人接着说（一条长话被拆成两条）；
+   只有最后一条 done=true 时整回合才算讲完（解析器已保证），点完它才出选项。 */
 function aiLineName(sp){
 if(!sp)return '';
 if(sp==='C'||sp==='cyj')return '常一江';
@@ -108,7 +132,7 @@ if(turn&&turn.narration)lines.push({kind:'narrate',speaker:'',text:turn.narratio
 if(turn&&turn.dialogue)lines.push({kind:'speak',speaker:turn.speaker||'',text:turn.dialogue,done:true});
 return lines;
 }
-function aiShowTurn(turn,done){
+function aiShowTurn(turn,done,ctx){
 var lines=aiTurnLines(turn);
 if(!lines.length){if(done)done();return}
 var chs=aiEl('chs');if(chs)chs.classList.remove('on');
@@ -120,30 +144,45 @@ var i=0;
 (function next(){
 if(i>=lines.length){if(done)done();return}
 var ln=lines[i++];
-/* 渲染兜底：万一某条还是超长（旧存档/解析前），按句拆成多页播，不让对话框溢出 */
+/* 台词级 actions：播到这句先执行它的 actions 再打字（换场景/立绘/音乐/给道具立即生效，
+   CG 生成失败只记、不弹窗不卡回合——runActions 内部已经 catch 成 {ok:false}）。
+   没有 ctx 时（回溯/续档重播）不执行：状态已经在快照/存档里，别重复加好感、重复给道具。
+   结果进 turn._plotResults（映射后，不带图 url）和 turn._lineResults（只含台词级那份，
+   播完给剧情记录打补丁用）。 */
+function playLine(){
 var pages=(typeof aiSplitLineText==='function'&&ln.text.length>50)?aiSplitLineText(ln.text,50):[ln.text];
 var pi=0;
 (function nextPage(){
 if(pi>=pages.length){next();return}
 aiType(pages[pi++],aiLineName(ln.speaker),nextPage,fast);
 })();
+}
+if(ln.actions&&ln.actions.length&&ctx&&typeof AI_ENGINE!=='undefined'&&AI_ENGINE.runActions){
+AI_ENGINE.runActions({actions:ln.actions},ctx).then(function(results){
+if(!turn._lineResults)turn._lineResults=[];
+if(!turn._plotResults)turn._plotResults=[];
+(results||[]).forEach(function(r){var m=aiMapPlotResult(r);turn._lineResults.push(m);turn._plotResults.push(m)});
+if((results||[]).some(function(r){return r.tool==='generateCG'&&!r.ok}))turn._cgFail=true;
+playLine();
+}).catch(function(){playLine()});
+}else playLine();
 })();
 }
 /* ---- 选项 ---- */
-/* 选项出现时必须把自由输入行藏起来：输入行 z-index 14 高于选项层，
-   不藏的话它会压在居中的选项上面，选项看起来像在输入框和按钮下面。
-   选项里的「自由输入…」会把输入行再请回来。 */
+/* 底栏常驻：出选项时菜单栏（#menu）和自由输入行（#aiFree）不再收起来，
+   选项层 #chs 在 CSS 里只占舞台上半部分（bottom 留出底栏 + 对话框的高度），
+   所以选项不会压住底栏；z-index 上 #qm 也提到了 #chs 之上，☰ 快捷菜单照常用。
+   选项里的「自由输入…」会把输入框聚焦，方便直接打字。 */
 function aiShowOptions(options){
 var box=aiEl('chs');box.innerHTML='';
 /* 图层兜底：把选项层移到舞台的最后一个子元素。舞台本身有 transform（缩放/横置），
-   会新建层叠上下文，z-index 只在舞台内部比大小；同层里后出现的元素天然压住先出现的，
-   #chs 原来排在 #aiFree/#menu 前面，光靠 z-index 不够稳，移到最后才彻底盖住它们。
-   再配合 CSS 里 #chs z-index 36 + 近乎不透明的底（.92），对话框和输入行都透不出来了。 */
+   会新建层叠上下文，z-index 只在舞台内部比大小；同层里后出现的元素天然压住先出现的。
+   再配合 CSS 里 #chs z-index 36 + 近乎不透明的底（.92），对话框透不出来；
+   底栏（#menu/#aiFree）在 #chs 的 bottom 留白之外，不会被盖住。 */
 var stage=aiEl('stage');if(stage&&box)stage.appendChild(box);
 box.classList.toggle('many',options.length>=4); /* m3：4 个选项 + 自由输入共 5 个按钮时用两列网格，之前只 remove、永远加不上 */
-var free=aiEl('aiFree');if(free)free.classList.remove('on');
-var menu=aiEl('menu');if(menu)menu.classList.remove('on');
-aiSyncPotionBtn(); /* m13：出选项时输入行/菜单藏起来了，药水按钮也同步一次 */
+aiShowMenu(); /* 底栏常驻：出选项时菜单栏和输入行都留着，不再收起来 */
+aiSyncPotionBtn(); /* m13：状态变了，同步一次药水按钮 */
 options.forEach(function(t,i){
 var b=document.createElement('button');b.className='ch';b.textContent=t;b.dataset.n=i+1;
 b.onclick=function(e){e.stopPropagation();box.classList.remove('on');aiChoose(t)};
@@ -158,7 +197,8 @@ box.classList.add('on');
    之前 AI 模式从来没给 #menu 加过 .on（剧本推进在 AI 模式下停用，ai-ui 又
    没接过它），12 个正常按钮——好感/日志/自动/快进/回溯/存档/读档/成就/
    设置/隐藏/标题/☰——在 AI 模式里全都不见了，只剩 aiFree 那一排。
-   修法：台词出现时把菜单栏点亮（和剧本模式一样），出选项时照常收起；
+   修法：进 AI 模式就把菜单栏点亮，生成剧情、播台词、出选项时都留着（底栏常驻），
+   和剧本模式一样；
    剧本那套接线里能在 AI 模式用的（好感/设置/标题/☰）原样留着，
    不能用的（日志/存档/读档/成就/回溯/自动/快进/隐藏）换成 AI 版行为，
    快捷菜单里的快存/快读/备份也一样。回标题、打结局时把接线还给剧本模式，
@@ -185,10 +225,11 @@ var save=function(id){var e=aiEl(id);if(e&&!(id in aiMenuOrig))aiMenuOrig[id]=e.
 var set=function(id,fn){var e=aiEl(id);if(!e)return;save(id);e.onclick=function(ev){if(ev)ev.stopPropagation();fn.call(e,ev)}};
 /* 日志：剧本的对话日志在 AI 模式里是空的，AI 版是剧情记录 */
 set('mLog',function(){aiPlotOpen()});
-/* 自动：打字机自动播完每句（选项还是玩家自己选，不替玩家选） */
-set('mAuto',function(){aiAuto=!aiAuto;this.classList.toggle('act',aiAuto);aiToast(aiAuto?'自动播放：开（台词自动播完，选项还是你选）':'自动播放：关')});
-/* 快进：本回合直接播完（只管本回合） */
-set('mSkip',function(){aiSkipTurn=true;if(aiTyping)aiDoneTyping();aiToast('快进：本回合直接播完')});
+/* 自动：打字机自动播完每句（选项还是玩家自己选，不替玩家选）；
+   开着时正在等的这句也按句长自动往下播，关掉就停住等点。 */
+set('mAuto',function(){aiSetAuto(!aiAuto);aiToast(aiAuto?'自动播放：开（台词自动往下播，选项还是你选）':'自动播放：关（每句等你点一下再往下播）')});
+/* 快进：本回合直接播完（只管本回合）；正在等点时也直接往下冲 */
+set('mSkip',function(){aiSkipTurn=true;if(aiTyping)aiDoneTyping();else if(aiWaiting)aiAdvance();aiToast('快进：本回合直接播完')});
 /* 回溯：真回退到之前某回合，好感/场景/立绘/音乐/道具都还原，未来的剧情作废，AI 也不再记得 */
 set('mRw',function(){aiBacktrackOpen()});
 /* 存档/读档：走 AI 存档，不走剧本的存档槽 */
@@ -238,9 +279,11 @@ aiSnapTake(); /* 每回合开局前留快照，回溯就靠它还原 */
 var gen=++aiTurnGen; /* M1：本回合的代号；超时/成功/失败回调先核对代号，过期直接丢弃 */
 var prevState={scene:AIS.scene,bg:AIS.bg,bgm:AIS.bgm}; /* 剧情记录用：回合前后场景/背景/音乐变了没有 */
 var affDeltas=[],cgList=[]; /* 剧情记录用：本回合的好感变化和生成的 CG（整个 aiDoTurn 共用） */
+var ctx=null; /* 回合上下文：第一个 .then 里建（runActions 用），第二个 .then 里传给 aiShowTurn（台词级 actions 用），必须在 aiDoTurn 这一层声明 */
 var chs=aiEl('chs');if(chs)chs.classList.remove('on');
 aiEl('tx').textContent='AI 正在写剧情…';aiEl('nm').textContent='';aiEl('box').classList.add('on');
 aiShowMenu(); /* 写剧情时菜单栏也留着，和剧本模式一样 */
+var _fr=aiEl('aiFree');if(_fr)_fr.classList.add('on'); /* 底栏常驻：生成时输入行也留着 */
 aiClearTurnTimer();
 aiTurnTimer=setTimeout(function(){
 if(gen!==aiTurnGen||!AIS||!AIS.busy)return; /* M1：已经开了新回合（点了重试），这个超时不算数 */
@@ -287,7 +330,8 @@ if(gen!==aiTurnGen)return; /* M1：旧回合的解析结果来了，新回合已
 aiClearTurnTimer();
 var turn=parsed.turn;
 if(parsed.warns&&parsed.warns.length)aiToast(parsed.warns[0],1);
-var ctx={bridge:aiBridge(),state:AIS,
+ctx={bridge:aiBridge(),state:AIS,
+turnNo:(AIS.turn||0)+1, /* 正在打的回合号：runActions 跑在 AIS.turn+1 之前，播台词时 AIS.turn 已+1，giveItem/变性记录都按这个号算，不按 state.turn */
 onAffection:function(id,d,nv){
 affDeltas.push({id:id,delta:d,now:nv});
 if(d>0)aiToast('♥ '+(CHARACTERS[id]?CHARACTERS[id].name:id)+'的好感度 +'+d);
@@ -310,9 +354,9 @@ endGame:function(eid,ep){aiEndGame(eid,ep)}
 return AI_ENGINE.runActions(turn,ctx).then(function(results){
 var imgFail=results.some(function(r){return r.tool==='generateCG'&&!r.ok});
 turn._cgFail=imgFail; /* CG 失败只记进剧情记录，不弹窗、不卡回合 */
-/* M2：_plotResults 只留工具名/成功/时刻，CG 的 url（可能是 1~2MB 的 base64）
+/* M2：_plotResults 只留小字段（aiMapPlotResult），CG 的 url（可能是 1~2MB 的 base64）
    绝不能进 history——否则下一回合会把它当上下文发给文字 API，还会撑爆存档 */
-turn._plotResults=results.map(function(r){return {tool:r.tool||'',ok:!!r.ok,moment:r.moment||'',error:r.error||''}});
+turn._plotResults=results.map(aiMapPlotResult);
 return turn;
 });
 }).then(function(turn){
@@ -359,12 +403,14 @@ AIS.options=(turn.options&&turn.options.length)?turn.options.slice():AIS.options
    不能既不出选项也不出结局地晾在那。endGame 已由工具调过时再调一次也无害。 */
 if(turn.ending){aiEndGame(turn.ending.endingId,turn.ending.epilogue||'');return}
 aiShowTurn(turn,function(){
+aiPatchPlotAfterLineActions(turn,prevState); /* 台词级 actions 播完了，把它们的变化补进剧情记录 */
+aiSave(); /* 台词级 actions 改了画面/好感/背包，播完再存一次，不然重进会丢 */
 if(AIS.turn===1)aiAchUnlock('ai_first');
 if(AIS.turn>=10)aiAchUnlock('ai_10');
 if(AIS.turn>=30)aiAchUnlock('ai_30');
 var opts=(turn.options&&turn.options.length)?turn.options:['继续','（自由输入）'];
 aiShowOptions(opts);
-});
+},ctx);
 }).catch(function(e){
 if(e&&e.message==='__stale__')return; /* M1：作废的旧响应，静默丢弃，别清新回合的 busy、别出重试 */
 aiClearTurnTimer();
@@ -479,6 +525,20 @@ if(entry.cg&&entry.cg.length)evs.push({turn:entry.turn||0,time:entry.time||Date.
 if(entry.ending)evs.push({turn:entry.turn||0,time:entry.time||Date.now(),kind:'ending',text:'打出了结局：'+(AI_ENDINGS[entry.ending.id]?AI_ENDINGS[entry.ending.id].n:entry.ending.id)});
 return evs;
 }
+/* _plotResults 只留小字段：工具名/成功/时刻/错误 + 变化文本要用的 id/表情/道具名/背景/音乐/好感。
+   CG 的 url（可能是 1~2MB 的 base64）和道具图的 url 绝不能进——turn 会进 history 和存档。 */
+function aiMapPlotResult(r){
+if(!r)return {tool:'',ok:false};
+var m={tool:r.tool||'',ok:!!r.ok,moment:r.moment||'',error:r.error||''};
+if(r.id!==undefined)m.id=r.id;
+if(r.expression!==undefined)m.expression=r.expression;
+if(r.background!==undefined)m.background=r.background;
+if(r.bgm!==undefined)m.bgm=r.bgm;
+if(r.delta!==undefined)m.delta=r.delta;
+if(r.now!==undefined)m.now=r.now;
+if(r.item&&r.item.name)m.item={name:r.item.name};
+return m;
+}
 function aiPlotRecord(entry){
 if(!AIS)return;
 var l=aiPlotEnsureStory();
@@ -492,6 +552,47 @@ if(!Array.isArray(AIS.events))AIS.events=[];
 aiPlotEntryEvents(entry).forEach(function(e){AIS.events.push(e)});
 while(AIS.events.length>20)AIS.events.shift();
 aiSave();
+}
+/* 台词级 actions 是在播台词时才执行的（剧情记录写在播之前），播完要把它们补进记录：
+   立绘/背景/音乐/好感/道具/CG 的变化按执行顺序重算一遍，替换掉记录里只有回合级的那份；
+   AIS.events 只补新增的那份事件（回合级在写记录时已经推过了，别重复）。
+   没有台词级 actions 时直接返回，不动记录。 */
+function aiPatchPlotAfterLineActions(turn,prevState){
+if(!turn||!turn._lineResults||!turn._lineResults.length||!AIS)return;
+var log=aiPlotGet(),entry=null;
+for(var i=log.turns.length-1;i>=0;i--){var t=log.turns[i];if(t.turn===AIS.turn&&(t.lines||[]).length){entry=t;break}}
+if(!entry)return;
+var oldBg=entry.bg,oldBgm=entry.bgm;
+var changes=[],affs=[],cgs=[],cgFail=false;
+if(AIS.scene!==prevState.scene)changes.push('场景：'+prevState.scene+' → '+AIS.scene);
+if(AIS.bg!==prevState.bg)changes.push('背景：'+AIS.bg);
+if(AIS.bgm!==prevState.bgm)changes.push('音乐：'+AIS.bgm);
+(turn._plotResults||[]).forEach(function(r){
+if(!r||!r.ok)return;
+if(r.tool==='switchSprite')changes.push('立绘：'+aiLineName(r.id)+'（'+r.expression+'）');
+if(r.tool==='hideSprite')changes.push('立绘撤下：'+aiLineName(r.id));
+if(r.tool==='giveItem'&&r.item)changes.push('获得道具：'+r.item.name);
+if(r.tool==='addAffection'&&r.id!==undefined)affs.push({id:r.id,delta:r.delta,now:r.now});
+if(r.tool==='generateCG')cgs.push({moment:r.moment||''});
+});
+(turn._plotResults||[]).forEach(function(r){if(r&&r.tool==='generateCG'&&!r.ok)cgFail=true});
+entry.changes=changes;entry.aff=affs;entry.cg=cgs;entry.cgFail=cgFail;
+entry.bg=AIS.bg;entry.bgm=AIS.bgm;
+var lineChanges=[],lineAffs=[],lineCgs=[];
+if(AIS.bg!==oldBg)lineChanges.push('背景：'+AIS.bg);
+if(AIS.bgm!==oldBgm)lineChanges.push('音乐：'+AIS.bgm);
+(turn._lineResults||[]).forEach(function(r){
+if(!r||!r.ok)return;
+if(r.tool==='switchSprite')lineChanges.push('立绘：'+aiLineName(r.id)+'（'+r.expression+'）');
+if(r.tool==='hideSprite')lineChanges.push('立绘撤下：'+aiLineName(r.id));
+if(r.tool==='giveItem'&&r.item)lineChanges.push('获得道具：'+r.item.name);
+if(r.tool==='addAffection'&&r.id!==undefined)lineAffs.push({id:r.id,delta:r.delta,now:r.now});
+if(r.tool==='generateCG')lineCgs.push({moment:r.moment||''});
+});
+if(!Array.isArray(AIS.events))AIS.events=[];
+aiPlotEntryEvents({turn:AIS.turn,time:Date.now(),aff:lineAffs,changes:lineChanges,cg:lineCgs}).forEach(function(e){AIS.events.push(e)});
+while(AIS.events.length>20)AIS.events.shift();
+aiPlotSet(log);
 }
 function aiPlotTurns(){
 var l=aiPlotGet();
@@ -686,6 +787,7 @@ if(!AIS)return;
 var sn={turn:AIS.turn,aff:JSON.parse(JSON.stringify(AIS.aff||{})),bg:AIS.bg,bgm:AIS.bgm,scene:AIS.scene,
 cy:JSON.parse(JSON.stringify(AIS.cy||{})),np:JSON.parse(JSON.stringify(AIS.np||{})),sex:AIS.sex||'b',
 swp:JSON.parse(JSON.stringify(AIS.swp||{})),met:JSON.parse(JSON.stringify(AIS.met||{})),
+genderLog:JSON.parse(JSON.stringify(AIS.genderLog||[])),
 summary:AIS.summary||'',epiFrom:(AIS.epiFrom===undefined?null:AIS.epiFrom),cgCount:AIS.cgCount||0,
 options:(AIS.options||[]).slice(),lastAction:AIS.lastAction||''};
 if(!Array.isArray(AIS.snaps))AIS.snaps=[];
@@ -732,6 +834,7 @@ var undone=AIS.turn-targetTurn;
 AIS.turn=sn.turn;AIS.aff=JSON.parse(JSON.stringify(sn.aff));AIS.bg=sn.bg;AIS.bgm=sn.bgm;AIS.scene=sn.scene;
 AIS.cy=JSON.parse(JSON.stringify(sn.cy));AIS.np=JSON.parse(JSON.stringify(sn.np));AIS.sex=sn.sex;
 AIS.swp=JSON.parse(JSON.stringify(sn.swp));AIS.met=JSON.parse(JSON.stringify(sn.met));
+AIS.genderLog=JSON.parse(JSON.stringify(sn.genderLog||[])).filter(function(g){return (g.turn||0)<=targetTurn});
 AIS.summary=sn.summary;AIS.epiFrom=sn.epiFrom;AIS.cgCount=sn.cgCount;
 AIS.options=sn.options.slice();AIS.lastAction=sn.lastAction;
 AIS.history=(AIS.history||[]).filter(function(h){return h.turn<=targetTurn});
@@ -847,6 +950,19 @@ aiEl('box').classList.remove('on');aiEl('menu').classList.remove('on');aiEl('chs
 aiEl('endc').classList.remove('on');
 }
 }
+/* ---- 变性记录 genderLog：每次变性记一条 {id, from, to, turn, via} ----
+   存进 AIS（跟存档走）+ 快照（跟回溯走）；buildAiContext 每回合用它拼【性别状态】。
+   turn 取“正在打的回合号”：生成中 AIS.turn 还是上一回合（busy=true 时 +1），
+   播完/等点时 AIS.turn 已经是本回合。调用方必须在改 AIS.sex/AIS.swp 之前记，
+   from 是改之前的性别。 */
+function aiGenderTurnNo(){var t=(AIS?(AIS.turn||0):0)+((AIS&&AIS.busy)?1:0);return t<1?1:t}
+function aiRecordGender(id,to,via){
+if(!AIS)return;
+var from=(typeof AI_ENGINE!=='undefined'&&AI_ENGINE.genderNow)?AI_ENGINE.genderNow(AIS,id):'男';
+if(from===to)return;
+if(!Array.isArray(AIS.genderLog))AIS.genderLog=[];
+AIS.genderLog.push({id:id,from:from,to:to,turn:aiGenderTurnNo(),via:via||'药水'});
+}
 /* ---- 药水按钮：常一江喝药水变性（AI 模式 + 剧本模式都可用）---- */
 var aiPotionCd=0;
 function aiPotion(){
@@ -858,15 +974,17 @@ var isGirl=sex==='g';
 aiToast(isGirl?'⚠ 常一江喝下药水，变成了女生……！':'⚠ 常一江喝下药水，变回男生了！',1);
 var btn=aiEl('potionBtn');if(btn)btn.textContent=isGirl?'🧪 药水（女）':'🧪 药水（男）';
 if(window.XYL_AI_MODE&&AIS){
+aiRecordGender('cyj',isGirl?'女':'男','药水'); /* 先记（读的是改之前的 AIS.sex），再改 */
 AIS.sex=sex;
 AIS.summary=((AIS.summary?AIS.summary+' ':'')+'（常一江喝下药水，变成了'+(isGirl?'女生':'男生')+'。）').slice(-900);
 if(!Array.isArray(AIS.memos))AIS.memos=[];
-AIS.memos.push({t:AIS.turn,m:'玩家让常一江喝下药水，他/她变成了'+(isGirl?'女生':'男生'),a:''});
+AIS.memos.push({t:aiGenderTurnNo(),m:'玩家让常一江喝下药水，他/她变成了'+(isGirl?'女生':'男生'),a:''});
 /* M7：药水事件只记剧情记录 + 故事摘要 + AIS.events（buildAiContext 会喂给 AI），
    不再往 AIS.history 里推一条——之前那条和上一回合 turn 号重复，
    还会变成一条空 assistant 消息发给 API（有的接口直接 400）。 */
-aiPlotRecord({turn:AIS.turn,time:Date.now(),playerAction:'',scene:AIS.scene,event:'🧪 常一江喝下药水，变成了'+(isGirl?'女生':'男生')+'。',lines:[],options:[],aff:[],cg:[],changes:[]});
+aiPlotRecord({turn:aiGenderTurnNo(),time:Date.now(),playerAction:'',scene:AIS.scene,event:'🧪 常一江喝下药水，变成了'+(isGirl?'女生':'男生')+'。',lines:[],options:[],aff:[],cg:[],changes:[]});
 aiSave();
+aiRenderPotion(); /* 药水面板开着时，行里的性别也要跟着变 */
 }
 }
 function aiSyncPotionBtn(){
@@ -879,6 +997,58 @@ if(inGame){
 var V=B.getV?B.getV():{};
 btn.textContent=(V&&V.sex==='g')?'🧪 药水（女）':'🧪 药水（男）';
 }
+}
+/* ---- 药水面板：每个可变性角色各一行，点一下变一个，互不影响 ----
+   行：主角常一江 + 有性转版立绘的同学（AI_SWAPPABLE）。每行显示名字、现在性别/
+   本来性别、已变性次数，点一下切性别：主角走 aiPotion（引擎 swapGender），
+   同学直接改 V.swp + AIS.swp 并重画在场立绘；都记 genderLog + 事件 + memo + 剧情记录，
+   下回合 buildAiContext 的【性别状态】会告诉 AI。 */
+function aiRenderPotion(){
+var list=aiEl('aiPotionList');if(!list||!AIS)return;
+list.innerHTML='';
+var rows=[{id:'cyj',name:'常一江',sub:'主角'}];
+(AI_SWAPPABLE||[]).forEach(function(id){rows.push({id:id,name:CHARACTERS[id]?CHARACTERS[id].name:id,sub:CHARACTERS[id]?CHARACTERS[id].role:''})});
+rows.forEach(function(rw){
+var cur=(typeof AI_ENGINE!=='undefined'&&AI_ENGINE.genderNow)?AI_ENGINE.genderNow(AIS,rw.id):'男';
+var orig=rw.id==='cyj'?'男':((CHARACTERS[rw.id]&&CHARACTERS[rw.id].gender)||'男');
+var cnt=((AIS.genderLog||[]).filter(function(g){return g.id===rw.id})).length;
+var b=document.createElement('button');b.className='rwi';
+var t=document.createElement('b');t.textContent=rw.name+(rw.sub?'（'+rw.sub+'）':'');
+var s=document.createElement('span');s.textContent='现在：'+cur+'　本来：'+orig+(cnt?'　已变性 '+cnt+' 次':'');
+var m=document.createElement('em');m.textContent=cur===orig?('点一下变成'+(orig==='女'?'男':'女')):('点一下变回'+orig);
+b.appendChild(t);b.appendChild(s);b.appendChild(m);
+b.onclick=function(e){e.stopPropagation();if(rw.id==='cyj')aiPotion();else aiPotionSwap(rw.id)};
+list.appendChild(b);
+});
+}
+function aiPotionOpen(){
+if(!AIS)return;
+aiRenderPotion();
+var B=aiBridge();
+if(B.openScr)B.openScr('aiPotion');
+else{var p=aiEl('aiPotion');if(p)p.classList.add('on')}
+}
+function aiPotionSwap(id){
+var now=Date.now();if(now<aiPotionCd)return;aiPotionCd=now+1500;
+if(!AIS||!window.XYL_AI_MODE)return;
+if((AI_SWAPPABLE||[]).indexOf(id)<0)return;
+var B=aiBridge(), V=B.getV?B.getV():null;
+var curSw=!!(AIS.swp&&AIS.swp[id]), toSw=!curSw;
+var orig=(CHARACTERS[id]&&CHARACTERS[id].gender)||'男';
+var toGender=toSw?(orig==='女'?'男':'女'):orig;
+var nm=CHARACTERS[id]?CHARACTERS[id].name:id;
+aiRecordGender(id,toGender,'药水'); /* 先记（读的是改之前的 AIS.swp），再改 */
+if(V){V.swp=V.swp||{};V.swp[id]=toSw}
+AIS.swp=AIS.swp||{};AIS.swp[id]=toSw;
+if(AIS.np&&AIS.np.on&&AIS.np.id===id&&B.setNPC)B.setNPC(id,AIS.np.e||'nrm',AIS.np.side||'l');
+if(B.fx)B.fx('flash');if(B.sfx)B.sfx('magic');
+aiToast('🧪 '+nm+'喝下药水，变成了'+toGender+'。',1);
+var evTxt='🧪 '+nm+'喝下药水，变成了'+toGender+'。';
+AIS.summary=((AIS.summary?AIS.summary+' ':'')+'（'+evTxt+'）').slice(-900);
+if(!Array.isArray(AIS.memos))AIS.memos=[];
+AIS.memos.push({t:aiGenderTurnNo(),m:'玩家让'+nm+'喝下药水，他/她变成了'+toGender,a:''});
+aiPlotRecord({turn:aiGenderTurnNo(),time:Date.now(),playerAction:'',scene:AIS.scene,event:evTxt,lines:[],options:[],aff:[],cg:[],changes:[]});
+aiSave();aiRenderPotion();
 }
 /* ---- AI 模式入口 ---- */
 function aiBegin(){
@@ -1174,9 +1344,9 @@ window.XYL_AI.continueFromTitle=function(){aiContinueSaved()};
 window.XYL_AI.renderAch=aiRenderAch;
 window.XYL_AI.getItems=function(){return AIS?AIS.items||[]:[]};
 window.XYL_AI.openPlotLog=aiPlotOpen;
-window.XYL_AI.toggleAuto=function(on){aiAuto=!!on;var a=aiEl('mAuto');if(a)a.classList.toggle('act',aiAuto)};
-window.XYL_AI.toggleSkip=function(on){if(on){aiSkipTurn=true;if(aiTyping)aiDoneTyping()}};
-window.XYL_AI.advance=function(){if(aiTyping)aiDoneTyping()};
+window.XYL_AI.toggleAuto=function(on){aiSetAuto(on)};
+window.XYL_AI.toggleSkip=function(on){if(on){aiSkipTurn=true;if(aiTyping)aiDoneTyping();else if(aiWaiting)aiAdvance()}};
+window.XYL_AI.advance=function(){if(aiTyping)aiDoneTyping();else if(aiWaiting)aiAdvance()};
 window.XYL_AI.backtrackOne=aiBacktrackOne;
 window.XYL_AI.backtrackTo=aiBacktrackTo;
 window.openRw=aiBacktrackOpen;
@@ -1244,7 +1414,10 @@ if(tb)tb.onclick=function(e){e.stopPropagation();aiToTitle()};
 var cg=aiEl('cgv');
 if(cg)cg.addEventListener('click',function(){cg.classList.remove('on')});
 var pb=aiEl('potionBtn');
-if(pb)pb.addEventListener('click',function(e){e.stopPropagation();aiPotion()});
+if(pb)pb.addEventListener('click',function(e){e.stopPropagation();aiPotionOpen()});
+/* 药水面板关掉后把入口按钮同步回来（生成剧情时面板开着也会藏按钮，关掉要请回来） */
+var pp=aiEl('aiPotion');
+if(pp){var pcb=pp.querySelector('[data-close]');if(pcb)pcb.addEventListener('click',function(){setTimeout(aiSyncPotionBtn,0)})}
 /* m13：药水按钮不再每 500ms 轮询（剧本模式也在跑）。只在状态变化时同步一次：
    进 AI 模式 / 续档 / 台词出现 / 出选项 / 回标题 / 打结局时各调一次。 */
 /* 文字/图片两栏没有 Base / Key 输入框了（都在模型库里改），这里只剩测试按钮 */
@@ -1318,12 +1491,16 @@ else{var ba=aiEl('bAch');if(ba)ba.click();setTimeout(function(){document.querySe
 ['bAch','mAch'].forEach(function(id){var e=aiEl(id);if(e)e.addEventListener('click',function(){setTimeout(function(){var t=document.querySelector('#achTabs button[data-t="ai"]');if(t&&t.classList.contains('act'))aiRenderAch()},0)})});
 /* 舞台点击：AI 模式下点一下推进打字机 */
 var stage=aiEl('stage');
-if(stage)stage.addEventListener('click',function(){
+if(stage)stage.addEventListener('click',function(e){
 if(!window.XYL_AI_MODE)return;
 /* 隐藏后点画面恢复：剧本模式这一步在 engine 里做，但 engine 的舞台点击
    在 AI 模式下直接 return，所以 AI 模式要自己处理（H 键隐藏的也一样能恢复）。 */
 if(aiHidden||(aiEl('box')&&aiEl('box').style.visibility==='hidden')){aiUnhide();return}
-if(aiTyping)aiDoneTyping(); /* 无参跳过也安全：回调存在 aiDoneCb 里，跳过后选项照常出现 */
+/* 点到底栏（菜单/输入行/选项/面板/徽章/药水）不推进台词：那些控件自己处理点击，
+   否则点输入框想打字也会把台词翻过去。点对话框/背景/立绘才推进。 */
+if(e.target&&e.target.closest&&e.target.closest('#menu,#aiFree,#chs,#hud,#qm,.scr,#cfm,#cap,#cgv,#aiBadge,#potionBtn,#toast'))return;
+if(aiTyping)aiDoneTyping(); /* 正在打字：点一下跳过打字，停在这句等再点一下 */
+else if(aiWaiting)aiAdvance(); /* 打完字在等点：点一下播下一句 */
 });
 aiRenderGal();
 })();

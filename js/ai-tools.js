@@ -99,6 +99,17 @@ function callTool(name,args,ctx){
           swp=(swp===true||swp==='true');
           var V1=B.getV?B.getV():null;
           if(AI_SWAPPABLE.indexOf(id)>=0){
+            /* 性转是性别变化：记进 genderLog（本来性别/现在性别/回合/方式），
+               下回合 buildAiContext 的【性别状态】会告诉 AI。只在真的变了时记，
+               AI 每回合重复传 swapped:true 不会重复记。 */
+            if(ctx.state){
+              var _oldSw=!!(ctx.state.swp&&ctx.state.swp[id]);
+              if(_oldSw!==swp){
+                var _orig=(typeof CHARACTERS!=='undefined'&&CHARACTERS[id])?CHARACTERS[id].gender:'男';
+                if(!Array.isArray(ctx.state.genderLog))ctx.state.genderLog=[];
+                ctx.state.genderLog.push({id:id,from:_oldSw?(_orig==='女'?'男':'女'):_orig,to:swp?(_orig==='女'?'男':'女'):_orig,turn:ctx.turnNo||((ctx.state.turn||0)+1),via:'汽水'});
+              }
+            }
             if(V1){V1.swp=V1.swp||{};V1.swp[id]=swp}
             if(ctx.state){ctx.state.swp=ctx.state.swp||{};ctx.state.swp[id]=swp}
           }
@@ -153,7 +164,7 @@ function callTool(name,args,ctx){
         if(!gname)return fail('缺少 name');
         var gto=args.to||'player';
         if(gto==='C')gto='cyj';if(gto==='P')gto='player';
-        var it={id:'it_'+Date.now()+'_'+Math.floor(Math.random()*1000),name:gname,desc:String(args.desc||'').slice(0,80),to:gto,givenAt:ctx.state?((ctx.state.turn||0)+1):0}; /* runActions 跑在 AIS.turn+1 之前，这里是正在打的回合号 */
+        var it={id:'it_'+Date.now()+'_'+Math.floor(Math.random()*1000),name:gname,desc:String(args.desc||'').slice(0,80),to:gto,givenAt:ctx.turnNo||((ctx.state.turn||0)+1)}; /* turnNo 是正在打的回合号（播台词时 state.turn 已+1，不能再+1） */
         if(ctx.state){ctx.state.items=ctx.state.items||[];ctx.state.items.push(it)}
         if(ctx.onItem)ctx.onItem(it);
         if(args.imagePrompt&&ctx.requestItemImage)ctx.requestItemImage(it,String(args.imagePrompt));

@@ -23,8 +23,10 @@ body{background:#0c0a1a;color:var(--paper);font-family:var(--f-ui);overflow:hidd
 .bg.on{opacity:1}
 
 /* 立绘：头肩像。整体落在对话框上方，肩部贴着对话框上沿；只柔化顶部与左右切边，下缘不再淡出 */
+/* #spr 与 #npc 同宽（都是 880×800 的图，宽高比 1.1）：之前 #spr 按旧 560×743 图的
+   0.7537 算，主角在画面里比同学小一圈；现在和同学同比例，立绘文件本身已按底部对齐重切 */
 #spr{--sb:calc(var(--fs)*4.86 + 82px);--sh:min(500px,calc(720px - var(--sb) - 10px));
-  position:absolute;left:50%;bottom:var(--sb);height:var(--sh);width:calc(var(--sh)*.7537);margin-left:calc(var(--sh)*-.37685);opacity:0;transition:opacity .35s;pointer-events:none}
+  position:absolute;left:50%;bottom:var(--sb);height:var(--sh);width:calc(var(--sh)*1.1);margin-left:calc(var(--sh)*-.55);opacity:0;transition:opacity .35s;pointer-events:none}
 #spr.on{opacity:1}
 /* 全身立绘（朱丽叶 jul / 女仆装 mad）：整张图放大，头顶到对话框上沿，腰以下被对话框遮住 */
 #spr.full{top:0;height:auto;width:760px;margin-left:-380px;overflow:hidden}
@@ -87,8 +89,11 @@ body{background:#0c0a1a;color:var(--paper);font-family:var(--f-ui);overflow:hidd
 /* 选项：舞台有 transform（缩放/横置）会新建层叠上下文，z-index 只在舞台内部比大小；
    光靠 z-index 不够——#chs 原来在 DOM 里排在 #aiFree/#menu 前面，同层后出现的会压住它。
    所以 z-index 提到 36（高于 #ph/#mg 的 30，低于 .scr 面板的 40）、底改成近乎不透明
-   （.92，对话框和输入行透不出来），再加上 js 里 aiShowOptions 把 #chs 移到舞台最后。 */
-#chs{position:absolute;left:0;right:0;top:0;bottom:0;display:none;flex-direction:column;justify-content:flex-start;align-items:center;gap:18px;padding:24px 0;background:rgba(12,10,26,.92);z-index:36;overflow-y:auto;overscroll-behavior:contain}
+   （.92，对话框和输入行透不出来），再加上 js 里 aiShowOptions 把 #chs 移到舞台最后。
+   底栏常驻：#chs 不再铺满全屏，bottom 留出对话框 + 菜单栏 + 输入行的高度，
+   出选项时底栏和最后一句台词都还看得见、点得到；手机上输入行会换行变两排，留白更大。 */
+#chs{position:absolute;left:0;right:0;top:0;bottom:calc(var(--fs)*4.86 + 180px);display:none;flex-direction:column;justify-content:flex-start;align-items:center;gap:18px;padding:24px 0;background:rgba(12,10,26,.92);z-index:36;overflow-y:auto;overscroll-behavior:contain}
+#stage.mob #chs{bottom:calc(var(--fs)*4.86 + 245px)}
 #chs .ch{position:relative}
 #chs.on{display:flex}
 #chs>.ch:first-child{margin-top:auto}#chs>.ch:last-child{margin-bottom:auto}
@@ -245,7 +250,7 @@ body{background:#0c0a1a;color:var(--paper);font-family:var(--f-ui);overflow:hidd
 #cfm .row{justify-content:center}
 
 /* 手机快捷菜单 */
-#qm{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(12,10,26,.72);z-index:35}
+#qm{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(12,10,26,.72);z-index:38} /* 38：高于选项层 #chs 的 36（底栏常驻后出选项时也能点 ☰），低于 .scr 面板的 40 */
 #qm.on{display:flex}
 #qm .g{display:grid;grid-template-columns:repeat(5,200px);gap:18px}
 #qm button{font:600 30px var(--f-ui);letter-spacing:.14em;padding:26px 0;border-radius:18px;border:2px solid rgba(185,169,255,.8);background:rgba(43,35,84,.92);color:var(--paper);cursor:pointer}
@@ -443,9 +448,9 @@ body{background:#0c0a1a;color:var(--paper);font-family:var(--f-ui);overflow:hidd
 #affbar.neg{box-shadow:0 0 0 1px rgba(255,90,114,.35)}
 
 /* ---------- AI 模式 ---------- */
-#aiBadge{position:absolute;right:26px;top:22px;display:none;padding:7px 16px;border-radius:999px;background:rgba(28,22,56,.85);border:1.5px solid rgba(255,216,138,.8);color:var(--gold);font:600 17px var(--f-ui);z-index:15}
+#aiBadge{position:absolute;right:26px;top:22px;display:none;padding:7px 16px;border-radius:999px;background:rgba(28,22,56,.85);border:1.5px solid rgba(255,216,138,.8);color:var(--gold);font:600 17px var(--f-ui);z-index:38} /* 38：高于选项层 #chs 的 36，出选项时徽章和药水按钮也看得见、点得到，低于 .scr 面板的 40 */
 #aiBadge.on{display:block}
-#potionBtn{position:absolute;left:26px;top:86px;z-index:15;font:600 18px var(--f-ui);padding:8px 16px;border-radius:999px;border:1.5px solid rgba(255,159,189,.75);background:rgba(28,22,56,.85);color:#ffd7e4;cursor:pointer}
+#potionBtn{position:absolute;left:26px;top:86px;z-index:38;font:600 18px var(--f-ui);padding:8px 16px;border-radius:999px;border:1.5px solid rgba(255,159,189,.75);background:rgba(28,22,56,.85);color:#ffd7e4;cursor:pointer}
 #potionBtn:hover{background:rgba(120,60,110,.9)}
 #aiFree{position:absolute;left:50px;right:50px;bottom:calc(var(--fs)*4.86 + 132px);display:none;gap:10px;z-index:14}
 #aiFree.on{display:flex}

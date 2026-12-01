@@ -378,7 +378,7 @@ function adv(){}
 
 /* ---------- 引擎 ---------- */
 /* ---------- 面板 ---------- */
-var PANELS=['set','setup','affp','achp','rw','aiPlotLog','aiGal','aiSetup','aiItems'];
+var PANELS=['set','setup','affp','achp','rw','aiPlotLog','aiGal','aiSetup','aiItems','aiPotion'];
 function anyOpen(){return PANELS.some(function(i){return $(i).classList.contains('on')})||$('qm').classList.contains('on')||$('cfm').classList.contains('on')}
 var scrBack={};
 function openScr(id){

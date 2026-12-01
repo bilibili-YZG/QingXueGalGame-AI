@@ -31,10 +31,12 @@ return Promise.reject(aiEngineFriendlyError(e));
    下一条是同一个人接着说（只在一条话被拆成两条时用）；最后一条的 done 必须是 true，
    渲染器只靠它（不靠标点）判断这回合讲完了、可以出选项。
    每条 text 不超过 50 字（对话框装得下），超长按句号/分号/逗号拆成多条。 */
-var AI_LINE_MAX=50, AI_LINES_MAX=6;
+var AI_LINE_MAX=50, AI_LINES_MAX=16;
 function aiSplitLineText(text,max){
 var t=String(text||'').trim();if(!t)return[];
-var segs=t.match(/[^。！？；…\n]+[。！？；…\n]?/g)||[t];
+/* '…' 是正文（省略号开头很常见，如“……别看我”），不能当分隔符吃掉：旧正则把它排在
+   句号类之外，开头的 '……' 和连续的 '……' 会被 match 直接跳过丢掉。只按 。！？；\n 分句。 */
+var segs=t.match(/[^。！？；\n]+[。！？；\n]?/g)||[t];
 var out=[];
 segs.forEach(function(s){
 s=s.trim();if(!s)return;
@@ -75,7 +77,35 @@ var warns=[],raw=null;
 if(Array.isArray(obj.lines)&&obj.lines.length)raw=obj.lines;
 else if(Array.isArray(obj.beats)&&obj.beats.length)raw=obj.beats;
 var lines=[];
-function pushLine(kind,speaker,text,done){
+/* ---- 台词级 actions：每条 line 可自带 actions（播到这句时先执行再打字）----
+   只接受 actions 数组里的工具（speak/narrate/giveOptions/endGame 是输出字段，不许出现）；
+   每条最多 4 个；名字不在工具表里、参数缺必填项的记 warns 并跳过那一个，绝不让整回合失败。
+   校验通过的 actions 挂在拆分后的第一片上（同一句话拆成两片时只执行一次）。 */
+var AI_LINE_ACTION_MAX=4;
+var AI_LINE_ACTION_FORBIDDEN={speak:1,narrate:1,giveOptions:1,endGame:1};
+var AI_LINE_ACTION_NEED={switchScene:['background'],switchMusic:['bgm'],switchSprite:['id'],hideSprite:['id'],addAffection:['id','delta'],giveItem:['name'],showItem:[],generateCG:['prompt'],showCG:['nameOrUrl']};
+function aiValidateLineActions(rawActs){
+var out=[];
+if(!Array.isArray(rawActs))return out;
+rawActs.slice(0,AI_LINE_ACTION_MAX).forEach(function(a){
+if(!a||typeof a!=='object'||typeof a.name!=='string'){warns.push('台词的 actions 里有一项格式不对，已跳过');return}
+var name=a.name;
+if(AI_LINE_ACTION_FORBIDDEN[name]){warns.push('台词的 actions 里不能写 '+name+'，已跳过');return}
+var known=false;
+if(typeof AI_TOOLS!=='undefined')AI_TOOLS.forEach(function(t){if(t.name===name)known=true});
+if(!known){warns.push('台词的 actions 里有不支持的工具，已跳过：'+name);return}
+var args=(a.args&&typeof a.args==='object')?a.args:{};
+var need=AI_LINE_ACTION_NEED[name]||[],missing=null;
+need.forEach(function(k){if(args[k]===undefined||args[k]===null||args[k]==='')missing=missing||k});
+if(name==='showItem'&&!args.id&&!args.name)missing='id/name';
+if(missing){warns.push('台词的 '+name+' 缺参数 '+missing+'，已跳过');return}
+out.push({name:name,args:JSON.parse(JSON.stringify(args))});
+});
+if(rawActs.length>AI_LINE_ACTION_MAX)warns.push('一条台词的 actions 超过 '+AI_LINE_ACTION_MAX+' 个，只留前 '+AI_LINE_ACTION_MAX+' 个');
+return out;
+}
+function pushLine(kind,speaker,text,done,actions){
+var attached=false;
 String(text||'').split(/\n+/).forEach(function(piece){
 var st=aiStripNamePrefix(piece),sp=speaker,kd=kind;
 if(st.prefix){sp=st.prefix;kd='speak';piece=st.text}
@@ -83,7 +113,9 @@ piece=String(piece||'').trim();if(!piece)return;
 if(kd==='speak'&&!sp){warns.push('台词没有说话人，已按旁白处理');kd='narrate'}
 if(kd==='narrate')sp='';
 aiSplitLineText(piece,AI_LINE_MAX).forEach(function(chunk,ci,arr){
-lines.push({kind:kd,speaker:kd==='narrate'?'':sp,text:chunk,done:(ci===arr.length-1)?!!done:false});
+var ln={kind:kd,speaker:kd==='narrate'?'':sp,text:chunk,done:(ci===arr.length-1)?!!done:false};
+if(!attached&&actions&&actions.length){ln.actions=actions;attached=true}
+lines.push(ln);
 });
 });
 }
@@ -97,19 +129,28 @@ if(kind==='speak'&&sp===null){warns.push('说话人代号不合法，已按旁�
 if(kind==='speak'&&!sp){warns.push('台词没有说话人，已按旁白处理');kind='narrate'}
 if(kind==='narrate')sp='';
 var done=(r.done===undefined&&r.end===undefined)?true:!!(r.done||r.end);
-pushLine(kind,sp,text,done);
+pushLine(kind,sp,text,done,aiValidateLineActions(r.actions));
 });
 }else{
 if(typeof obj.narration==='string'&&obj.narration.trim())pushLine('narrate','',obj.narration,true);
 if(typeof obj.dialogue==='string'&&obj.dialogue.trim())pushLine('speak',aiLineSpeaker(obj.speaker)||'',obj.dialogue,true);
 }
-/* m8：拆分后可能变 12 条，截断时保留最后一句（常是给选项做铺垫的那句），
+/* m8：拆分后可能变 32 条，截断时保留最后一句（常是给选项做铺垫的那句），
    而不是从前往后一刀切掉尾巴 */
 if(lines.length>AI_LINES_MAX){var tail=lines[lines.length-1];lines=lines.slice(0,AI_LINES_MAX-1);lines.push(tail);warns.push('一回合超过 '+AI_LINES_MAX+' 句，已截断（保留了最后一句）')}
 if(lines.length)lines[lines.length-1].done=true;
 return{lines:lines,warns:warns};
 }
 
+/* actions 进历史消息前先清洗：深拷贝参数，generateCG 的 prompt 截短（不然 base64/长 prompt 会跟着历史发给 API） */
+function aiSanitizeActions(acts){
+return (acts||[]).filter(function(a){return a&&a.name}).map(function(a){
+var args={};
+try{args=JSON.parse(JSON.stringify(a.args||{}))}catch(e){args={}}
+if(a.name==='generateCG'&&args.prompt)args.prompt=String(args.prompt).slice(0,24)+'…';
+return {name:a.name,args:args};
+});
+}
 var AI_ENGINE={
 /* ---- 小工具 ---- */
 nameOf:function(id){
@@ -175,27 +216,32 @@ L.push('- '+c.name+'（代号 '+id+'，'+c.role+'，'+c.gender+'）：'+c.person
 });
 L.push('主角常一江出场最多：每回合尽量让他在场或有台词，并按情绪换表情——他的立绘最全（'+AI_SPRITES.cyj.files.length+' 张），表情最能带出情绪。');
 L.push('常一江的性别只由玩家的“药水”按钮切换，你没有切换工具，也不要自己宣布他变身；当前性别和代词看每回合的【主角状态】。想写汽水/药水桥段时只做铺垫（冒泡的饮料、“别喝”的标签），等【近期事件】里出现“喝下药水”再按新性别写，之后绝不能擅自变回去。');
+L.push('玩家点药水面板也能给有性转版的同学变性（李佳瑜、杨小焜、刘馨桐、陈天睿、张宁远、赵鸣远），变了之后看每回合的【性别状态】和【近期事件】，按新性别写。');
+L.push('变性不是换皮：写剧情时要区分性别带来的差异——说话方式、语气词、举止神态、别人对他/她的反应都要跟着现在的性别走；变性后一律按新性别称呼和描写，绝不要再用旧性别、旧代词、旧称呼（比如变性成女生后就不要再叫他“兄弟”“哥们儿”）。刚变性时角色要有情绪反应：惊讶、害羞、好奇、不自在、手足无措都可以，别写得像什么都没发生；但变性次数越多越习惯：第一次大惊小怪，第二次还能吐槽两句，第三次以后就平常心了，甚至拿来开玩笑。【性别状态】里会告诉你每个人变性过几次、最近一次是哪回合、用什么变的，按次数拿捏反应的大小。');
 L.push('');
 L.push('【四、你每回合会收到什么（都在最后一条 user 消息里，按这些标签）】');
-L.push('【玩家】名字与性别。【开局】本局开场事件，永远有效。【回合与节奏】现在第几回合、该做什么。【好感度】每个已出场角色对玩家的好感（0~72，可为负）。【当前画面】现在的场景、背景、音乐、谁在场、什么表情。【主角状态】常一江的性别/服装。【近期事件】最近 5 条画面与好感变化记录。【故事至今】你自己每回合写的 memo 汇总，是你的长期记忆，旧情节、承诺、伏笔都以它为准。【尚未登场】还没露过面的角色，适时引入。【最近两回合】刚发生的台词。【玩家行动】玩家这一回合选了什么或自己输入了什么——你必须直接回应它。');
+L.push('【玩家】名字与性别。【开局】本局开场事件，永远有效。【回合与节奏】现在第几回合、该做什么。【好感度】每个已出场角色对玩家的好感（0~72，可为负）。【当前画面】现在的场景、背景、音乐、谁在场、什么表情。【主角状态】常一江的性别/服装。【性别状态】每个角色的本来性别、现在性别、变性回合与次数（变性后按现在性别称呼和描写）。【近期事件】最近 5 条画面与好感变化记录。【故事至今】你自己每回合写的 memo 汇总，是你的长期记忆，旧情节、承诺、伏笔都以它为准。【尚未登场】还没露过面的角色，适时引入。【最近两回合】刚发生的台词。【玩家行动】玩家这一回合选了什么或自己输入了什么——你必须直接回应它。');
 L.push('更早的回合以 user/assistant 消息的形式附在前面（最近 6 回合）。不要重复它们已经说过的话和用过的梗。');
 L.push('');
 L.push('【五、输出格式】');
 L.push('只输出一个严格 JSON 对象，不要 markdown 代码块，不要任何多余文字。键：lines（必填）、actions、options、scene、memo、ending。');
-L.push('lines：本回合的全部台词，1~6 条，每条只能是一个人的一句话或一段旁白，绝不把两个人的话、台词和旁白塞进同一条。格式 {"kind":"speak"|"narrate","speaker":"代号","text":"这句话本身","done":true|false}。');
+L.push('lines：本回合的全部台词，1~16 条，每条只能是一个人的一句话或一段旁白，绝不把两个人的话、台词和旁白塞进同一条。格式 {"kind":"speak"|"narrate","speaker":"代号","text":"这句话本身","done":true|false}。');
 L.push('  kind="speak"：speaker 必须是代号（C=常一江，P=玩家，ljy/yxk/lxt/ctr/zny/zmy/wym/zzy/gp/hu/dean），text 是原话，开头不要写“李佳瑜：”。kind="narrate"：speaker 必须是 ""，text 是旁白（场景、动作、心理、时间流逝），台词不许写进旁白里。');
 L.push('  done：这句话说没说完。true=说完了（下一条换人或换句）；false=没说完，下一条是同一个人接着说（仅在一句话太长被拆成两条时用）。最后一条必须 done=true，否则程序不知道回合结束、不会出选项。每条 text（含旁白）不超过 50 字。');
+L.push('  注意台词数量：一回合最多 16 句台词，每句不超过 50 字，你自己数好数量，别超了——超过 16 句会被截断（只保留最后一句），超长的句子会被拆成多条；一回合写 3~8 句比较合适，太少会让剧情太碎。');
 L.push('actions：本回合要执行的工具调用数组，每个 {"name":工具名,"args":{…}}，按顺序执行，每回合不超过 8 个（见第六节）。画面有变化就必须在这里写，没变化可以留空数组。');
+L.push('  台词里也可以插 actions：lines 里每条台词能自带一个 actions 数组（和上面同名同参的工具，每条最多 4 个），播到那条台词时先执行它的 actions 再打字。不用等到下一回合——说到去操场就先换场景再说台词（switchScene）、某人情绪变了先换表情再说话（switchSprite）、递东西时先给道具再开口（giveItem）、气氛变了先换音乐（switchMusic）。没有 line 级 actions 时只用回合级 actions，行为不变。');
 L.push('options：2~4 个选项（字符串），从玩家视角写，彼此方向不同（温柔/搞笑/毒舌/回避/主动），不要写选项后果，不要出现“什么都不做”。故事收尾那一回合 options 留空数组。');
 L.push('scene：一句话说明现在的剧情情境（20 字内，例如“放学后空教室里补检讨书”）。注意它不是背景名，背景要用 switchScene 切。');
 L.push('memo：不超过 40 字，只记本回合新增的“事实”：谁答应了什么、发生了什么转折、埋了什么伏笔、玩家表了什么态。不要写气氛和形容词。它会进入下回合起的【故事至今】，是你唯一的长期记忆，所以每回合必须写。');
 L.push('ending：平时是 null；故事该收尾时填 {"endingId":"ai_...","epilogue":"结局尾声（80 字内）"}，同时 lines 写最后一幕，options 为空。结局见第七节末尾和第八节。');
-L.push('完整示例：'+JSON.stringify({lines:[{kind:'speak',speaker:'ljy',text:'喂，后排的，你又在睡觉？',done:true},{kind:'speak',speaker:'C',text:'……没有，我在思考人生。',done:true},{kind:'narrate',speaker:'',text:'她把一杯冰豆浆推到他面前。',done:true},{kind:'speak',speaker:'yxk',text:'哇——班长又请客？',done:true}],actions:[{name:'switchScene',args:{background:'01_classroom_day'}},{name:'switchSprite',args:{id:'ljy',expression:'hap',position:'left'}},{name:'switchSprite',args:{id:'cyj',expression:'irr'}},{name:'addAffection',args:{id:'ljy',delta:1}}],options:['「谢了，班长。」','「我没睡，我在充电。」','把豆浆推给常一江'],scene:'白天教室，班长来催作业',memo:'李佳瑜请常一江喝冰豆浆，杨小焜起哄；玩家还没表态',ending:null}));
+L.push('完整示例：'+JSON.stringify({lines:[{kind:'speak',speaker:'ljy',text:'喂，后排的，你又在睡觉？',done:true},{kind:'speak',speaker:'C',text:'……没有，我在思考人生。',done:true,actions:[{name:'switchSprite',args:{id:'cyj',expression:'shy'}}]},{kind:'narrate',speaker:'',text:'她把一杯冰豆浆推到他面前。',done:true,actions:[{name:'giveItem',args:{name:'一杯冰豆浆',desc:'李佳瑜请的冰豆浆',to:'cyj'}}]},{kind:'speak',speaker:'yxk',text:'哇——班长又请客？',done:true}],actions:[{name:'switchScene',args:{background:'01_classroom_day'}},{name:'switchSprite',args:{id:'ljy',expression:'hap',position:'left'}},{name:'switchSprite',args:{id:'cyj',expression:'irr'}},{name:'addAffection',args:{id:'ljy',delta:1}}],options:['「谢了，班长。」','「我没睡，我在充电。」','把豆浆推给常一江'],scene:'白天教室，班长来催作业',memo:'李佳瑜请常一江喝冰豆浆，杨小焜起哄；玩家还没表态',ending:null}));
 L.push('反例（错）：一条里写 "李佳瑜：喂…… 常一江：没有……"（两个人）、旁白里写 "常一江说：……"、speaker 写成自编的代号、最后一条 done=false。');
 L.push('');
 L.push('【六、你能调用的工具（只放进 actions 数组，名字和参数必须完全一致）】');
 L.push('台词（lines）、选项（options）、结局（ending）是输出字段，不是工具；不要在 actions 里写 speak / narrate / giveOptions / endGame。');
 L.push(AI_ENGINE.toolCatalogText());
+L.push('giveItem 随时能用：对话中间递东西、送礼物、掏道具都可以——写进某条台词的 actions 里（先给道具再说台词），也可以放在回合级 actions 里。背包里已有的道具见每回合的【随身道具】，你也可以也应当在剧情里用它们：拿出来用、送人、弄丢都行，用了就按剧情处理（比如 showItem 展示出来、台词里提到、或用 addAffection 体现它带来的影响）。');
 L.push('参数不合法时程序会静默回退（背景/音乐回退为保持不变，表情回退 nrm），但画面就不会按你想的变，所以名字要抄下面的目录，不要自己编。');
 L.push('你做不到的事：播放音效、改天气/时间、同屏显示两位以上的同学、改玩家名字、直接切换常一江性别、改好感以外的数值。');
 L.push('');
@@ -258,13 +304,38 @@ lines=[];
 if(h.narration)lines.push({kind:'narrate',speaker:'',text:h.narration,done:true});
 if(h.dialogue)lines.push({kind:'speak',speaker:h.speaker||'C',text:h.dialogue,done:true});
 }
-lines=lines.map(function(l){return {kind:l.kind,speaker:l.speaker==='cyj'?'C':l.speaker==='player'?'P':(l.speaker||''),text:l.text,done:l.done!==false}});
-var acts=(t.actions||[]).filter(function(a){return a&&a.name}).map(function(a){
-var args=JSON.parse(JSON.stringify(a.args||{}));
-if(a.name==='generateCG'&&args.prompt)args.prompt=String(args.prompt).slice(0,24)+'…';
-return {name:a.name,args:args};
-});
+lines=lines.map(function(l){var o={kind:l.kind,speaker:l.speaker==='cyj'?'C':l.speaker==='player'?'P':(l.speaker||''),text:l.text,done:l.done!==false};if(l.actions&&l.actions.length)o.actions=aiSanitizeActions(l.actions);return o});
+var acts=aiSanitizeActions(t.actions||[]);
 return JSON.stringify({lines:lines,actions:acts,options:t.options||[],scene:h.scene||t.scene||'',memo:t.memo||h.memo||'',ending:t.ending||null});
+},
+/* ---- 性别状态：每回合告诉 AI 每个角色的本来性别、现在性别、变性回合/方式/次数 ----
+   常一江本来男；同学的本来性别在 CHARACTERS 里。变性记录在 state.genderLog
+   （药水面板 / AI 的 switchSprite swapped 都会记）；旧存档没有 genderLog 时，
+   只按 swp/sex 推出现在性别，不写回合。 */
+genderNow:function(state,id){
+if(id==='cyj')return (state.sex==='g')?'女':'男';
+var orig=(typeof CHARACTERS!=='undefined'&&CHARACTERS[id])?CHARACTERS[id].gender:'男';
+if(state.swp&&state.swp[id])return orig==='女'?'男':'女';
+return orig;
+},
+genderStatusText:function(state){
+var order=['cyj','ljy','yxk','lxt','ctr','zny','zmy','wym','zzy','gp','hu','dean'];
+var logs={};
+(state.genderLog||[]).forEach(function(g){if(!g||!g.id)return;(logs[g.id]=logs[g.id]||[]).push(g)});
+var parts=order.map(function(id){
+var name=AI_ENGINE.nameOf(id);
+var orig=id==='cyj'?'男':((typeof CHARACTERS!=='undefined'&&CHARACTERS[id])?CHARACTERS[id].gender:'男');
+var now=AI_ENGINE.genderNow(state,id);
+var ls=logs[id]||[];
+if(!ls.length){
+/* 旧存档没有 genderLog：只按 swp/sex 推出现在性别（变了就写“本来/现在”，不写回合） */
+if(now!==orig)return name+'：本来'+orig+'，现在'+now;
+return name+'：'+orig;
+}
+var last=ls[ls.length-1];
+return name+'：本来'+orig+'，现在'+now+'，第'+last.turn+'回合用'+(last.via||'药水')+'变性（共变性'+ls.length+'次）';
+});
+return '【性别状态】'+parts.join('；')+'。写剧情时按每个角色的“现在性别”称呼和描写，变性后绝不要再用旧性别、旧代词。';
 },
 /* ---- 每回合发给 AI 的当前状态 ---- */
 buildAiContext:function(state,playerAction){
@@ -298,6 +369,7 @@ L.push('【当前画面】场景“'+(state.scene||'未定')+'”；背景 '+(st
 var _girl=(state.sex||'b')==='g';
 var swpIds=Object.keys(state.swp||{}).filter(function(k){return state.swp[k]});
 L.push('【主角状态】常一江当前是'+(_girl?'女生（玩家喝药水变的）':'男生')+'，代词用“'+(_girl?'她':'他')+'”，别人也要用'+(_girl?'“她/小姐姐/女生”':'“他/男生”')+'称呼；立绘由程序按性别选'+(_girl?'女版':'男版')+'。除非【近期事件】里出现新的“喝下药水”，否则绝不能变回'+(_girl?'男生':'女生')+'。'+(swpIds.length?'当前性转中的同学：'+swpIds.map(nm).join('、')+'。':''));
+L.push(AI_ENGINE.genderStatusText(state));
 var _evs=(state.events||[]).slice(-5);
 L.push('【近期事件】（程序记录的画面与数值变化，按时间顺序，以它为准）：\n'+(_evs.length?_evs.map(function(e){return '第'+(e.turn||'?')+'回合：'+(e.text||'')}).join('\n'):'（无）'));
 var mt=AI_ENGINE.memoText(state);
@@ -314,10 +386,10 @@ else{txt=(h.speaker?nm(h.speaker):'旁白')+'：'+(h.dialogue||'')}
 return '第'+h.turn+'回合：'+txt+(h.playerAction?'（玩家：'+h.playerAction+'）':'')}).join('\n');
 L.push('【最近两回合】\n'+(recent||'（无）'));
 var _items=(state.items||[]).filter(function(x){return x&&x.name});
-L.push('【随身道具】'+(_items.length?_items.map(function(x){return x.name+'（'+String(x.desc||'').slice(0,30)+'，第'+(x.givenAt||'?')+'回合获得'+(x.to&&x.to!=='player'?'，给了'+AI_ENGINE.nameOf(x.to):'')+'）'}).join('；')+'。AI 可以让角色使用、提到这些道具；想给新道具时调 giveItem（可顺带生成一张道具小图），想让道具产生好感变化时再调 addAffection。':'（无）。'));
+L.push('【随身道具】'+(_items.length?_items.map(function(x){return x.name+'（'+String(x.desc||'').slice(0,30)+'，第'+(x.givenAt||'?')+'回合获得'+(x.to&&x.to!=='player'?'，给了'+AI_ENGINE.nameOf(x.to):'')+'）'}).join('；')+'。AI 可以也应当在剧情里使用背包里的已有道具（拿出来用、送人、弄丢都行，用了就按剧情处理：showItem 展示、台词里提到、或用 addAffection 体现影响）；想给新道具时调 giveItem（可顺带生成一张道具小图，也可以在某条台词的 actions 里给），想让道具产生好感变化时再调 addAffection。':'（无）。'));
 if(state.backtrackNote)L.push('【回溯提示】'+state.backtrackNote);
 L.push('【玩家行动】'+(playerAction||'（开局）'));
-L.push('请直接回应【玩家行动】，按系统提示词的 JSON 格式续写本回合：先用 actions 把画面/音乐/好感变到位，lines 写台词（1~6 条），options 给 2~4 个不同方向的选项，scene 与 memo 必须填。保持人设一致，剧情要有新发展，不要重复。');
+L.push('请直接回应【玩家行动】，按系统提示词的 JSON 格式续写本回合：先用 actions 把画面/音乐/好感变到位，lines 写台词（1~16 条，每句不超过 50 字，自己数好数量别超了；某条台词也可以自带 actions，对话中间换场景/立绘/音乐/给道具），options 给 2~4 个不同方向的选项，scene 与 memo 必须填。保持人设一致，剧情要有新发展，不要重复。');
 return L.join('\n');
 },
 /* ---- 文字生成 API（OpenAI 兼容 /v1/chat/completions）---- */
