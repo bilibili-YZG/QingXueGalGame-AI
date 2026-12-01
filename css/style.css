@@ -85,7 +85,7 @@ body{background:#0c0a1a;color:var(--paper);font-family:var(--f-ui);overflow:hidd
 @keyframes beat{30%{transform:scale(1.45)}}
 
 /* 选项 */
-#chs{position:absolute;left:0;right:0;top:0;bottom:0;display:none;flex-direction:column;justify-content:flex-start;align-items:center;gap:18px;padding:24px 0;background:rgba(12,10,26,.6);z-index:12;overflow-y:auto;overscroll-behavior:contain}
+#chs{position:absolute;left:0;right:0;top:0;bottom:0;display:none;flex-direction:column;justify-content:flex-start;align-items:center;gap:18px;padding:24px 0;background:rgba(12,10,26,.6);z-index:18;overflow-y:auto;overscroll-behavior:contain}
 #chs.on{display:flex}
 #chs>.ch:first-child{margin-top:auto}#chs>.ch:last-child{margin-bottom:auto}
 #chs.on.many{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px;align-content:center;justify-items:stretch;padding:28px 64px}
@@ -454,6 +454,7 @@ body{background:#0c0a1a;color:var(--paper);font-family:var(--f-ui);overflow:hidd
 .aifield input{flex:1;min-width:0;padding:9px 12px;border-radius:10px;border:1.5px solid rgba(185,169,255,.7);background:rgba(28,22,56,.72);color:#fff;font:15px var(--f-ui)}
 .aifield input::placeholder{color:rgba(233,227,255,.45)}
 .ai-stat{font-size:15px;color:rgba(233,227,255,.75);margin-left:10px}
+.ai-cur{font-size:17px;color:var(--paper);line-height:1.6;word-break:break-all}
 .ai-lib-card{border:1.5px solid rgba(185,169,255,.5);border-radius:12px;padding:10px 12px;margin:8px 0;background:rgba(28,22,56,.5)}
 .ai-lib-card.on{border-color:#b9a9ff;box-shadow:0 0 0 1px #b9a9ff inset}
 .ai-lib-card b{font-size:17px}
