@@ -268,6 +268,37 @@ function toast(t,c){var nw=Date.now();if(tLast[t]&&nw-tLast[t]<3000)return;tLast
 var CAPFX={'第八章·旧相册':'bw','第六章·第一夜':'bars','第七章·第二夜':'bars','第八章·第三夜':'bars','第九章·梦的对照':'bars','终章·同一个梦':'bars'};
 function capFx(t){var m=CAPFX[t];cur.fxbw=m==='bw'?1:0;cur.fxbars=m==='bars'?1:0;stage.classList.toggle('fxbw',!!cur.fxbw);stage.classList.toggle('fxbars',!!cur.fxbars)}
 window.XYL_DBG={capFx:capFx,setBg:setBg,showCy:showCy,showNp:showNp,onCg:onCg,cur:function(){return cur}};   // 仅供 tools/e2e-v26.js 调用
+/* ---------- AI 模式桥接（js/ai-ui.js、js/ai-tools.js 只调这里，剧本模式不动）----------
+   剧本存档/成就/结局一律不碰：AI 好感只写 V.aff（常一江）和 AIS 自己的 aff 表，
+   不调 checkStat（不解锁剧本成就），不写 xyl_auto/xyl_s*。 */
+var AIAFF={};
+window.XYL_AI={
+  setBg:setBg,playBgm:playBgm,sfx:sfx,toast:toast,fx:fx,
+  getV:function(){return V},
+  getCur:function(){return cur},
+  getSettings:function(){return settings},
+  getInGame:function(){return inGame},
+  setInGame:function(v){inGame=!!v},
+  openScr:openScr,closeScr:closeScr,hideScr:hideScr,
+  /* 常一江好感设为 nv（-16..72），带提示/音效/HUD；其他角色好感只记 AIAFF，不进剧本 V */
+  setAff:function(nv){
+    var old=V.aff||0;V.aff=Math.max(-16,Math.min(AFF_MAX,nv));
+    if(settings.afft==1){if(V.aff>old)toast('♥ 常一江的好感度 +'+(V.aff-old));else if(V.aff<old)toast('♥ 常一江的好感度 '+(V.aff-old))}
+    if(V.aff>old)sfx('heart');else if(V.aff<old)sfx('down');
+    updHud();
+  },
+  setAffOther:function(id,nv){AIAFF[id]=Math.max(-16,Math.min(72,nv))},
+  getAff:function(id){return id==='cyj'?(V.aff||0):(AIAFF[id]||0)},
+  initV:function(o){V=Object.assign({},o);updHud()},
+  setProtagonist:function(e,o){cur.cy.on=true;if(o)cur.cy.o=o;cur.cy.e=e||'nrm';showCy()},
+  hideProtagonist:function(){cur.cy.on=false;showCy()},
+  setNPC:function(id,e,side){cur.np={on:true,id:id,e:e||'nrm',side:side||'l'};showNp()},
+  hideNPC:function(){cur.np.on=false;showNp()},
+  /* 药水：常一江喝药水变性，男 ↔ 女来回切换，返回新性别 'b'/'g' */
+  swapGender:function(){V.sex=V.sex==='g'?'b':'g';showCy();updHud();return V.sex},
+  refreshTitle:function(){refreshTitle()},
+  toTitle:function(){toTitle()}
+};
 function fx(n){
   if(n==='shake')sfx('thump');if(n==='flash')sfx('flash');
   if(n==='shake'&&settings.shake==1){stage.classList.remove('shake');void stage.offsetWidth;stage.classList.add('shake');setTimeout(function(){stage.classList.remove('shake')},520)}
@@ -446,6 +477,7 @@ function schedule(){
 }
 function adv(){
   clearTimeout(autoT);
+  if(window.XYL_AI_MODE)return;   // AI 模式下剧本推进停用，回合由 ai-ui.js 接管
   if(busy)return;
   if(typing){doneTyping();return}
   if(waiting==='say'){waiting=null;run()}
@@ -804,9 +836,11 @@ function refreshTitleSprite(){$('tsp').src=img(sprName('b','rst','hap'))}
 function refreshTitle(){
   var got=endsGot(),ag=achGot();
   $('tft').textContent='结局 '+Object.keys(got).length+' / '+Object.keys(ENDINGS).length+'　成就 '+Object.keys(ag).length+' / '+ACHS.length;
+  if(window.XYL_AI&&window.XYL_AI.achCount)$('tft').textContent+='　AI 成就 '+window.XYL_AI.achCount()+' / '+(window.XYL_AI.achTotal||8);
   $('bCont').disabled=!validSave(lget('xyl_auto'));
 }
 function toTitle(){
+  if(window.XYL_AI_MODE){window.XYL_AI_MODE=false;window.XYL_AI_START=false;['aiSetup','aiGal','aiFree','aiBadge'].forEach(function(i){var el=$(i);if(el)el.classList.remove('on')});var pb=$('potionBtn');if(pb)pb.style.display='none'}
   stage.classList.remove('fxbw','fxbars');hist=[];lineHist=[];replay=null;inGame=false;waiting=null;busy=false;stopSkip();auto=false;$('mAuto').classList.remove('act');clearTimeout(autoT);clearInterval(tmr);
   hidden=false;$('box').style.visibility='';$('menu').style.visibility='';
   clearInterval(mgT);$('mg').classList.remove('on');hideScr();$('ph').classList.remove('on');$('endc').classList.remove('on');$('box').classList.remove('on');$('menu').classList.remove('on');$('chs').classList.remove('on');$('cap').classList.remove('on');$('spr').classList.remove('on');npHide();$('hud').classList.remove('on');
@@ -839,6 +873,7 @@ $('sGo').onclick=function(){
   hideScr();$('title').classList.remove('on');
   cur={i:L.start,bg:'',bgm:0,cy:{on:false,o:'sch',e:'nrm'},np:{on:false,id:'',e:'nrm',side:'l'},lbl:'序章'};stage.classList.remove('fxbw','fxbars');inGame=true;logs=[];hist=[];hidden=false;
   $('spr').classList.remove('on');npHide();$('chs').classList.remove('on');
+  if(window.XYL_AI_START){window.XYL_AI_START=false;if(window.XYL_AI&&window.XYL_AI.begin){window.XYL_AI.begin();return}}   // AI 模式入口：不走剧本 run()
   run();
 };
 $('bCont').onclick=function(){var r=lget('xyl_auto');if(r)restore(r)};
@@ -1241,6 +1276,7 @@ $('imUndo').onclick=stop(undoImport);
 
 /* ---------- 输入 ---------- */
 stage.addEventListener('click',function(){
+  if(window.XYL_AI_MODE)return;   // AI 模式下点舞台由 ai-ui.js 处理（推进打字机）
   if(anyOpen())return;
   if(hidden){setHidden(false);return}
   if(!inGame||$('title').classList.contains('on'))return;
@@ -1252,8 +1288,8 @@ stage.addEventListener('wheel',function(e){
   else if(e.deltaY>20&&(waiting==='say'||typing))adv();
 },{passive:true});
 document.addEventListener('keydown',function(e){
-  if(e.key==='F5'&&inGame&&!$('title').classList.contains('on')){e.preventDefault();if(!anyOpen())quickSave();return}
-  if(e.key==='F9'&&!anyOpen()&&(inGame||$('title').classList.contains('on'))){e.preventDefault();quickLoad();return}
+  if(e.key==='F5'&&inGame&&!window.XYL_AI_MODE&&!$('title').classList.contains('on')){e.preventDefault();if(!anyOpen())quickSave();return}
+  if(e.key==='F9'&&!window.XYL_AI_MODE&&!anyOpen()&&(inGame||$('title').classList.contains('on'))){e.preventDefault();quickLoad();return}
   if(e.key.length===1||e.key.indexOf('Arrow')===0||e.key==='Enter'||e.key==='Tab')document.body.classList.add('kbd');
   if(e.target&&e.target.tagName==='INPUT'&&e.target.type!=='range')return;
   if(e.key==='Escape'){
@@ -1276,7 +1312,7 @@ document.addEventListener('keydown',function(e){
   if((e.key==='h'||e.key==='H')&&inGame)setHidden(!hidden);
   if((e.key==='a'||e.key==='A')&&inGame)$('mAuto').click();
   if((e.key==='l'||e.key==='L')&&inGame)$('mLog').click();
-  if((e.key==='r'||e.key==='R')&&inGame&&!busy)openRw();
+  if((e.key==='r'||e.key==='R')&&inGame&&!window.XYL_AI_MODE&&!busy)openRw();
 });
 document.addEventListener('pointerdown',function(){document.body.classList.remove('kbd')},true);
 document.addEventListener('keyup',function(e){if(e.key==='Control'&&!$('mSkip').classList.contains('act'))skip=false});
