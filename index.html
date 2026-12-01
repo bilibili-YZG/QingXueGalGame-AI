@@ -29,6 +29,9 @@
     <button class="mb" id="mAff">好感</button><button class="mb mx" id="mLog">日志</button><button class="mb" id="mAuto">自动</button><button class="mb" id="mSkip">快进</button><button class="mb mx" id="mRw">回溯</button><button class="mb mx" id="mSave">存档</button><button class="mb mx" id="mLoad">读档</button><button class="mb mx" id="mAch">成就</button><button class="mb mx" id="mSet">设置</button><button class="mb mx" id="mHide">隐藏</button><button class="mb mx" id="mTitle">标题</button><button class="mb" id="mMore">☰ 菜单</button>
   </div>
   <div id="chs"></div>
+  <div id="aiBadge">🤖 AI 模式</div>
+  <button id="potionBtn" style="display:none">🧪 药水（男）</button>
+  <div id="aiFree"><input id="aiInput" maxlength="120" autocomplete="off" placeholder="自由输入一句话…（回车发送）"><button class="mb" id="aiSend">发送</button><button class="mb" id="aiSaveBtn">💾 存档</button><button class="mb" id="aiGalBtn">🖼 CG</button><button class="mb" id="aiTitleBtn">标题</button></div>
   <div id="cap"><small id="cA"></small><b id="cB"></b><i></i></div>
   <div id="big"><span id="bigt"></span></div>
 
@@ -43,6 +46,7 @@
     <div class="ttl"><small>清华附中学院路学校 · 高二(4)班</small><h1>学院路<br>物语</h1><p>我的同桌，是常一江</p></div>
     <div class="tm">
       <button class="btn" id="bNew">开始游戏</button>
+      <button class="btn" id="bAI">🤖 AI 模式</button>
       <button class="btn" id="bCont">继续游戏</button>
       <button class="btn" id="bLoad">读取存档</button>
       <button class="btn" id="bEnd">结局一览</button>
@@ -62,13 +66,23 @@
     <div class="row"><button class="btn" id="sGo" style="width:260px">进入学院路</button><button class="btn" id="sBack" style="width:200px">返回</button></div>
   </div></div>
 
+  <div class="scr" id="aiSetup"><div class="panel"><button class="mb x" data-close="aiSetup">关闭 ✕</button><h2>AI 模式 · 随机开局</h2>
+    <div class="hint">AI 会现编一个全新的随机故事（不走原剧本）。下面是本次的随机开局，不喜欢可以重抽；也可以继续上次没讲完的 AI 故事。</div>
+    <div id="aiOpenTxt" class="ai-open"></div>
+    <div class="row"><button class="btn" id="aiReRoll" style="width:260px">🎲 随机开局（重抽）</button><button class="btn" id="aiStart" style="width:260px">开始 AI 故事</button></div>
+    <div class="row"><button class="btn" id="aiContinue" style="width:260px;display:none">继续上次的 AI 故事</button><button class="btn" id="aiSetupBack" style="width:200px">返回</button></div>
+  </div></div>
+  <div class="scr" id="aiGal"><div class="panel"><button class="mb x" data-close="aiGal">关闭 ✕</button><h2>AI CG 鉴赏</h2>
+    <div class="hint">AI 按剧情生成的 CG，只属于 AI 模式（与剧本鉴赏分开）。点一张可以全屏看。</div>
+    <div id="aiGalGrid" class="gal"></div>
+  </div></div>
   <div class="scr" id="log"><div class="panel"><div class="lhead"><h2>对话日志</h2><button class="mb x" data-close="log">关闭 ✕</button></div><div class="hint" style="margin-bottom:12px">点击带 ↶ 的句子，可以回到那一句重新读（只保留最近 40 句）。</div><div id="logl"></div></div></div>
   <div class="scr" id="rw"><div class="panel"><button class="mb x" data-close="rw">关闭 ✕</button><h2>回溯</h2><div class="hint" id="rwh" style="margin-bottom:16px"></div><div id="rwl"></div></div></div>
   <div class="scr" id="sl"><div class="panel"><button class="mb x" data-close="sl">关闭 ✕</button><h2 id="slh">存档</h2><div class="slpg" id="slpg"></div><div class="slots" id="slots"></div><div class="slbar"><button class="mb" id="slEx">导出存档</button><button class="mb" id="slIm">导入存档</button></div></div></div>
   <div class="scr" id="gal"><div class="panel"><button class="mb x" data-close="gal">关闭 ✕</button><h2>结局一览</h2><div class="hint" id="galc" style="margin-bottom:10px"></div><div class="galbar"><span>未解锁结局的提示：</span><span class="seg" id="galTip"><button data-v="0">隐藏</button><button data-v="1">模糊</button><button data-v="2">完整</button></span></div><div class="vmap" id="galv"></div><div class="gal" id="galg"></div></div></div>
   <div class="scr" id="mem"><div class="panel"><button class="mb x" data-close="mem">关闭 ✕</button><h2>鉴赏</h2><div class="slpg" id="memTabs"><button class="mb" data-t="1">CG</button><button class="mb" data-t="2">音乐</button><button class="mb" data-t="3">回想</button><button class="mb" data-t="4">流程图</button></div><div class="hint" id="memc" style="margin-bottom:14px"></div><div id="memg"></div></div></div>
   <div id="cgv" role="dialog" aria-label="CG 大图"></div>
-  <div class="scr" id="achp"><div class="panel"><button class="mb x" data-close="achp">关闭 ✕</button><h2>成就</h2><div class="hint" id="achc"></div><div class="prog"><i id="achb"></i></div><div class="ach" id="achg"></div></div></div>
+  <div class="scr" id="achp"><div class="panel"><button class="mb x" data-close="achp">关闭 ✕</button><h2>成就</h2><div class="slpg" id="achTabs"><button class="mb act" data-t="script">剧本</button><button class="mb" data-t="ai">AI 模式</button></div><div class="hint" id="achc"></div><div class="prog"><i id="achb"></i></div><div class="ach" id="achg"></div></div></div>
 
   <div class="scr" id="affp"><div class="panel">
     <button class="mb x" data-close="affp">关闭 ✕</button>
@@ -99,6 +113,7 @@
       <button class="tab" data-t="pV">画面</button>
       <button class="tab" data-t="pP">游玩</button>
       <button class="tab" data-t="pD">数据</button>
+      <button class="tab" data-t="pAI">AI 设置</button>
     </div>
     <div>
       <div class="pane on" id="pS">
@@ -146,6 +161,21 @@
         <input type="file" id="imInp" accept=".json,.txt,text/plain,application/json" style="display:none">
         <div class="hint">存档默认保存在这台设备的浏览器里。想换设备或防止丢失，请先「导出」，再到新设备「导入」。导入只覆盖文件里有的存档位，结局、成就、剧情版本记录会与现有的合并；导入前会自动备份，可以撤销一次。</div>
       </div>
+      <div class="pane" id="pAI">
+        <div class="opt"><span>预设</span><div><select id="aiPreset" style="padding:8px 12px;border-radius:10px;border:1.5px solid rgba(185,169,255,.7);background:rgba(28,22,56,.72);color:#fff;font:16px var(--f-ui)"><option value="">选择预设…</option><option value="openai">OpenAI</option><option value="deepseek">DeepSeek（文字）</option><option value="custom">自定义 / 其他兼容服务</option></select></div></div>
+        <h3 class="ai-sec">文字生成 API（对话 / 剧情 / 选项 / 好感）</h3>
+        <div class="hint">走 OpenAI 兼容的 /v1/chat/completions。Key 只存在这台设备的浏览器里，不会提交到网上。</div>
+        <div class="opt"><label for="aiTKey">API Key</label><div class="aifield"><input type="password" id="aiTKey" autocomplete="off" placeholder="sk-…"><button class="dbtn" id="aiTShow">显示</button><button class="dbtn" id="aiTClear">清除</button></div></div>
+        <div class="opt"><label for="aiTBase">API Base</label><div class="aifield"><input type="text" id="aiTBase" autocomplete="off" placeholder="https://api.openai.com/v1"></div></div>
+        <div class="opt"><label for="aiTModel">模型</label><div class="aifield"><input type="text" id="aiTModel" autocomplete="off" placeholder="gpt-4o-mini"></div></div>
+        <div class="opt"><span>测试</span><div><button class="dbtn" id="aiTTest">测试文字连接</button><span id="aiTStat" class="ai-stat"></span></div></div>
+        <h3 class="ai-sec">图片生成 API（AI 按剧情生成 CG，可选）</h3>
+        <div class="hint">走 OpenAI 兼容的 /v1/images/generations。不填也能玩，AI 只用现有背景和 CG；填了之后 AI 会在关键剧情时刻现画 CG。</div>
+        <div class="opt"><label for="aiIKey">API Key</label><div class="aifield"><input type="password" id="aiIKey" autocomplete="off" placeholder="sk-…"><button class="dbtn" id="aiIShow">显示</button><button class="dbtn" id="aiIClear">清除</button></div></div>
+        <div class="opt"><label for="aiIBase">API Base</label><div class="aifield"><input type="text" id="aiIBase" autocomplete="off" placeholder="https://api.openai.com/v1"></div></div>
+        <div class="opt"><label for="aiIModel">模型</label><div class="aifield"><input type="text" id="aiIModel" autocomplete="off" placeholder="dall-e-3"></div></div>
+        <div class="opt"><span>测试</span><div><button class="dbtn" id="aiITest">测试图片连接</button><span id="aiIStat" class="ai-stat"></span></div></div>
+      </div>
     </div>
   </div></div>
 
@@ -185,5 +215,12 @@
 <script src="js/story/90-affinity.js"></script>
 <script src="js/story/95-gender.js"></script>
 <script src="js/engine.js"></script>
+<script src="js/data/characters.js"></script>
+<script src="js/data/story-bible.js"></script>
+<script src="js/data/ai-assets.js"></script>
+<script src="js/ai-config.js"></script>
+<script src="js/ai-tools.js"></script>
+<script src="js/ai-engine.js"></script>
+<script src="js/ai-ui.js"></script>
 </body>
 </html>
