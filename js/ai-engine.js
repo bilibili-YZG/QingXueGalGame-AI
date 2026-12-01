@@ -75,6 +75,23 @@ if(d&&d.b64_json)return {url:'data:image/png;base64,'+d.b64_json};
 throw new Error('图片 API 没有返回图片');
 });
 },
+/* ---- 拉取模型列表：GET /v1/models，返回去重后的模型 id 数组 ---- */
+fetchModels:function(cfg,fetchFn){
+var fetchImpl=fetchFn||(typeof fetch!=='undefined'?fetch:null);
+if(!fetchImpl)return Promise.reject(new Error('当前环境不支持 fetch'));
+if(!cfg||!cfg.base)return Promise.reject(new Error('先填 API Base'));
+if(!cfg.apiKey)return Promise.reject(new Error('先填 API Key'));
+var url=String(cfg.base).replace(/\/$/,'')+'/models';
+return fetchImpl(url,{method:'GET',headers:{'Authorization':'Bearer '+cfg.apiKey}}).then(function(r){
+if(!r.ok)return r.text().then(function(t){throw new Error('返回 '+r.status+'：'+String(t||'').slice(0,160))});
+return r.json();
+}).then(function(j){
+var ids=[];
+(j&&j.data||[]).forEach(function(d){var id=d&&d.id?String(d.id):'';if(id&&ids.indexOf(id)<0)ids.push(id)});
+ids.sort();
+return {ok:true,models:ids};
+});
+},
 /* ---- 测试连接：用 /v1/models 验证 key + base（不花图片/对话费用）---- */
 testConnection:function(cfg,fetchFn){
 var fetchImpl=fetchFn||(typeof fetch!=='undefined'?fetch:null);

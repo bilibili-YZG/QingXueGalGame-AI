@@ -326,6 +326,181 @@ var t=aiCfgGet('text'), im=aiCfgGet('img');
 var set=function(id,v){var e=aiEl(id);if(e)e.value=v||''};
 set('aiTKey',t.apiKey);set('aiTBase',t.base);set('aiTModel',t.model);
 set('aiIKey',im.apiKey);set('aiIBase',im.base);set('aiIModel',im.model);
+if(typeof aiRenderLib==='function')aiRenderLib();
+if(typeof aiRenderModelSelects==='function')aiRenderModelSelects();
+}
+/* ---- 文字/图片设置里的「从模型库选择」下拉框 ---- */
+function aiRenderModelSelects(){
+if(typeof aiModelsFor!=='function')return;
+[['text','aiTSelect'],['img','aiISelect']].forEach(function(pair){
+var kind=pair[0], sel=aiEl(pair[1]);if(!sel)return;
+var list=aiModelsFor(kind), active=aiModelActive(kind);
+sel.innerHTML='';
+if(!list.length){
+var o=document.createElement('option');o.value='';o.textContent='模型库是空的，去上面点「＋ 新增模型」';
+sel.appendChild(o);sel.disabled=true;return;
+}
+sel.disabled=false;
+list.forEach(function(m){
+var op=document.createElement('option');op.value=m.id;
+op.textContent=m.name+'（'+(kind==='img'?(m.imageModel||'—'):(m.model||'—'))+'）'+(m.apiKey?'':' · 未填 Key');
+sel.appendChild(op);
+});
+if(active)sel.value=active.id;
+});
+}
+/* ---- 从 API 拉取模型列表（GET /v1/models），带内存 + localStorage 缓存（只按 Base 存，不存 Key）---- */
+var aiFetchedCache={};
+var AI_MODEL_CACHE_KEY='xyl_ai_model_list_cache';
+function aiModelCacheGet(base){
+if(aiFetchedCache[base])return aiFetchedCache[base];
+try{var c=JSON.parse(localStorage.getItem(AI_MODEL_CACHE_KEY)||'{}');var e=c[base];if(e&&Array.isArray(e.models)&&(Date.now()-e.time)<3600000){aiFetchedCache[base]=e.models;return e.models}}catch(err){}
+return null;
+}
+function aiModelCacheSet(base,models){
+aiFetchedCache[base]=models;
+try{var c=JSON.parse(localStorage.getItem(AI_MODEL_CACHE_KEY)||'{}');c[base]={time:Date.now(),models:models};localStorage.setItem(AI_MODEL_CACHE_KEY,JSON.stringify(c))}catch(err){}
+}
+function aiFillModelPick(pickEl,models,kind){
+if(!pickEl)return;
+pickEl.innerHTML='';
+var seen={};
+models.forEach(function(name){
+var k=aiModelKindOf(name);
+if(kind==='img'&&k!=='image')return; /* 图片栏只列图片模型 */
+if(kind==='text'&&k!=='text')return; /* 文字栏只列文字模型（视频也不列） */
+if(seen[name])return;seen[name]=1;
+var op=document.createElement('option');op.value=name;
+op.textContent=name+(k==='image'?'（图片）':k==='video'?'（视频）':'');
+pickEl.appendChild(op);
+});
+if(!pickEl.options.length){
+var o=document.createElement('option');o.value='';o.textContent=kind==='img'?'没有找到图片模型':'没有找到文字模型';
+pickEl.appendChild(o);
+}
+pickEl.style.display='';
+}
+function aiFetchModels(kind,opts){
+opts=opts||{};
+var cfg=opts.cfg||aiCfgGet(kind);
+var stat=opts.statEl||null, pick=opts.pickEl||null;
+var setStat=function(t){if(stat)stat.textContent=t};
+if(!cfg.base||!cfg.apiKey){setStat('先填 API Base 和 API Key');return Promise.resolve(null)}
+var cached=aiModelCacheGet(cfg.base);
+if(cached&&!opts.force){
+aiFillModelPick(pick,cached,kind);
+setStat('已用缓存的模型列表（'+cached.length+' 个），点「从 API 拉取」可刷新');
+return Promise.resolve(cached);
+}
+if(cached){
+/* 点了拉取：先用缓存秒填下拉框，再在后台刷新一次 */
+aiFillModelPick(pick,cached,kind);
+setStat('已用缓存先填好，正在后台刷新…');
+}
+else setStat('拉取中…');
+return AI_ENGINE.fetchModels(cfg).then(function(r){
+var models=r.models||[];
+aiModelCacheSet(cfg.base,models);
+aiFillModelPick(pick,models,kind);
+setStat('拉到 '+models.length+' 个模型，选一个填进模型栏');
+return models;
+}).catch(function(e){
+if(!cached)setStat('拉取失败：'+String(e&&e.message||e)+'，可继续手动填写');
+return cached||null;
+});
+}
+function aiFetchModelsForLib(){
+var get=function(i){var e=aiEl(i);return e?e.value.trim():''};
+var type=get('aiLibType')||'both';
+var cfg={base:get('aiLibBase'),apiKey:get('aiLibKey')};
+var pick=aiEl('aiLibModelPick'), stat=aiEl('aiLibFetchStat');
+if(!cfg.base||!cfg.apiKey){if(stat)stat.textContent='先填 API Base 和 API Key';return}
+var cached=aiModelCacheGet(cfg.base);
+function fill(models){
+if(!pick)return;
+pick.innerHTML='';
+var shown=0;
+models.forEach(function(name){
+var k=aiModelKindOf(name);
+if(type==='text'&&k!=='text')return;
+if(type==='image'&&k!=='image')return;
+var op=document.createElement('option');op.value=name;
+op.textContent=name+(k==='image'?'（图片）':k==='video'?'（视频）':'');
+pick.appendChild(op);shown++;
+});
+if(!shown){var o=document.createElement('option');o.value='';o.textContent='没有找到该类型的模型';pick.appendChild(o)}
+pick.style.display='';
+if(stat)stat.textContent='拉到 '+models.length+' 个模型，选一个填进模型栏';
+}
+if(cached)fill(cached);
+if(stat)stat.textContent=cached?'已用缓存先填好，正在后台刷新…':'拉取中…';
+AI_ENGINE.fetchModels(cfg).then(function(r){
+aiModelCacheSet(cfg.base,r.models||[]);fill(r.models||[]);
+}).catch(function(e){if(!cached&&stat)stat.textContent='拉取失败：'+String(e&&e.message||e)+'，可继续手动填写'});
+}
+/* ---- AI 模型库：列表 / 新增 / 编辑 / 删除 / 设为生效 / 单条测试 ---- */
+var aiLibEditingId=null;
+function aiLibTypeLabel(t){return t==='text'?'只文字':t==='image'?'只图片':'文字 + 图片'}
+function aiRenderLib(){
+var box=aiEl('aiLibList');if(!box||typeof aiModelsList!=='function')return;
+var lib=aiModelsEnsure(), list=lib.models;
+box.innerHTML='';
+if(!list.length){box.innerHTML='<p class="hint">模型库是空的，点「＋ 新增模型」加一个。</p>';return}
+list.forEach(function(m){
+var card=document.createElement('div');
+card.className='ai-lib-card'+((lib.activeTextId===m.id||lib.activeImageId===m.id)?' on':'');
+var tags='<span class="ai-lib-tag">'+aiLibTypeLabel(m.type)+'</span>'
++(lib.activeTextId===m.id?'<span class="ai-lib-tag act">★ 文字生效中</span>':'')
++(lib.activeImageId===m.id?'<span class="ai-lib-tag act">★ 图片生效中</span>':'');
+var models=m.type==='text'?('模型：'+m.model):m.type==='image'?('模型：'+(m.imageModel||'—')):('文字：'+m.model+'　图片：'+(m.imageModel||'—'));
+card.innerHTML='<div><b></b>'+tags+'</div><div class="ai-lib-meta"></div><div class="ai-lib-btns"></div><span class="ai-stat" id="aiLibStat-'+m.id+'"></span>';
+card.querySelector('b').textContent=m.name;
+card.querySelector('.ai-lib-meta').textContent='Base：'+(m.base||'—')+'　｜　'+models+'　｜　Key：'+(m.apiKey?'● 已填':'○ 未填');
+var btns=card.querySelector('.ai-lib-btns');
+function mk(label,fn,dis){
+var b=document.createElement('button');b.className='dbtn';b.textContent=label;b.disabled=!!dis;
+b.onclick=function(e){e.stopPropagation();fn()};
+btns.appendChild(b);return b;
+}
+if((m.type==='text'||m.type==='both')&&lib.activeTextId!==m.id)mk('设为文字',function(){aiModelSetActive('text',m.id);aiSyncSettings();aiToast('文字模型已切换为'+m.name)});
+if((m.type==='image'||m.type==='both')&&lib.activeImageId!==m.id)mk('设为图片',function(){aiModelSetActive('img',m.id);aiSyncSettings();aiToast('图片模型已切换为'+m.name)});
+mk('测试',function(){aiTestModel(m.id)});
+mk('编辑',function(){aiLibOpenForm(m.id)});
+mk('删除',function(){
+if(aiModelsList().length<=1){aiToast('至少要留一个模型',1);return}
+aiModelDelete(m.id);aiSyncSettings();aiToast('已删除'+m.name);
+});
+box.appendChild(card);
+});
+}
+function aiLibOpenForm(id){
+aiLibEditingId=id||null;
+var m=id?aiModelGet(id):null;
+var set=function(i,v){var e=aiEl(i);if(e)e.value=v===undefined||v===null?'':v};
+set('aiLibName',m?m.name:'');set('aiLibType',m?m.type:'both');set('aiLibBase',m?m.base:'https://apihub.agnes-ai.com/v1');
+set('aiLibKey',m?m.apiKey:'');set('aiLibModel',m?m.model:'agnes-3.0-flash');set('aiLibImageModel',m?m.imageModel:'agnes-image-2.5-flash');
+set('aiLibTemp',m?m.temperature:0.9);set('aiLibMaxTokens',m?m.maxTokens:1200);set('aiLibSize',m?m.size:'1024x1024');
+var f=aiEl('aiLibForm');if(f)f.style.display='flex';
+if(f)f.scrollIntoView({block:'nearest'});
+}
+function aiLibSaveForm(){
+var get=function(i){var e=aiEl(i);return e?e.value.trim():''};
+var entry={name:get('aiLibName')||'未命名模型',type:get('aiLibType')||'both',base:get('aiLibBase'),apiKey:get('aiLibKey'),model:get('aiLibModel')||'gpt-4o-mini',imageModel:get('aiLibImageModel'),temperature:parseFloat(get('aiLibTemp'))||0.9,maxTokens:parseInt(get('aiLibMaxTokens'),10)||1200,size:get('aiLibSize')||'1024x1024'};
+if(!entry.base){aiToast('请先填 API Base',1);return}
+if(aiLibEditingId){aiModelUpdate(aiLibEditingId,entry);aiToast('已保存'+entry.name)}
+else{var m=aiModelAdd(entry);aiToast('已新增模型'+m.name)}
+aiLibEditingId=null;
+var f=aiEl('aiLibForm');if(f)f.style.display='none';
+aiSyncSettings();
+}
+function aiTestModel(id){
+var m=aiModelGet(id);if(!m)return;
+var st=aiEl('aiLibStat-'+id);
+if(st)st.textContent='测试中…';
+if(!m.apiKey||!m.base){if(st)st.textContent='请先填 API Key 和 API Base';return}
+AI_ENGINE.testConnection({base:m.base,apiKey:m.apiKey}).then(function(r){
+if(st)st.textContent='连接成功（'+(r.models||0)+' 个模型可用）';
+}).catch(function(e){if(st)st.textContent='连接失败：'+String(e&&e.message||e)});
 }
 function aiOpenSettingsAI(){
 var B=aiBridge();if(B.openScr)B.openScr('set');
@@ -416,6 +591,60 @@ if(ic)ic.onclick=function(){aiCfgClear('img');aiSyncSettings();aiToast('已清�
 var tt=aiEl('aiTTest'),it=aiEl('aiITest');
 if(tt)tt.onclick=function(){aiTest('text')};
 if(it)it.onclick=function(){aiTest('img')};
+/* 模型库接线 */
+var la=aiEl('aiLibAdd');
+if(la)la.onclick=function(){aiLibOpenForm(null)};
+var ls=aiEl('aiLibSave');
+if(ls)ls.onclick=function(){aiLibSaveForm()};
+var lc=aiEl('aiLibCancel');
+if(lc)lc.onclick=function(){aiLibEditingId=null;var f=aiEl('aiLibForm');if(f)f.style.display='none'};
+var lk=aiEl('aiLibKey');
+if(lk)lk.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();aiLibSaveForm()}});
+/* 文字/图片设置里的「从模型库选择」下拉框 + 编辑跳转 */
+var tSel=aiEl('aiTSelect'), iSel=aiEl('aiISelect');
+if(tSel)tSel.onchange=function(){
+if(!tSel.value)return;
+if(aiModelSetActive('text',tSel.value)){aiSyncSettings();var m=aiModelGet(tSel.value);aiToast('文字模型已切换为'+(m?m.name:''))}
+};
+if(iSel)iSel.onchange=function(){
+if(!iSel.value)return;
+if(aiModelSetActive('img',iSel.value)){aiSyncSettings();var m2=aiModelGet(iSel.value);aiToast('图片模型已切换为'+(m2?m2.name:''))}
+};
+var tEd=aiEl('aiTEdit'), iEd=aiEl('aiIEdit');
+if(tEd)tEd.onclick=function(){var m=aiModelActive('text');if(m)aiLibOpenForm(m.id);else aiToast('模型库是空的，先新增一个模型',1)};
+if(iEd)iEd.onclick=function(){var m=aiModelActive('img');if(m)aiLibOpenForm(m.id);else aiToast('模型库是空的，先新增一个模型',1)};
+/* 从 API 拉取模型列表：文字/图片栏 */
+var tFetch=aiEl('aiTFetch'), iFetch=aiEl('aiIFetch');
+if(tFetch)tFetch.onclick=function(){
+aiLibFetchForce=false;
+aiFetchModels('text',{pickEl:aiEl('aiTModelPick'),statEl:aiEl('aiTFetchStat'),force:true});
+};
+if(iFetch)iFetch.onclick=function(){
+aiFetchModels('img',{pickEl:aiEl('aiIModelPick'),statEl:aiEl('aiIFetchStat'),force:true});
+};
+var tPick=aiEl('aiTModelPick'), iPick=aiEl('aiIModelPick');
+if(tPick)tPick.onchange=function(){
+if(!tPick.value)return;
+aiCfgSet('text',{model:tPick.value});aiSyncSettings();aiToast('文字模型已填为 '+tPick.value);
+};
+if(iPick)iPick.onchange=function(){
+if(!iPick.value)return;
+aiCfgSet('img',{model:iPick.value});aiSyncSettings();aiToast('图片模型已填为 '+iPick.value);
+};
+/* 模型库表单里的「从 API 拉取」 */
+var libFetch=aiEl('aiLibFetch');
+if(libFetch)libFetch.onclick=function(){
+var get=function(i){var e=aiEl(i);return e?e.value.trim():''};
+if(!get('aiLibBase')||!get('aiLibKey')){var s=aiEl('aiLibFetchStat');if(s)s.textContent='先填 API Base 和 API Key';return}
+aiFetchModelsForLib();
+};
+var libPick=aiEl('aiLibModelPick');
+if(libPick)libPick.onchange=function(){
+if(!libPick.value)return;
+var type=(aiEl('aiLibType')||{}).value||'both';
+if(type==='image'){var im=aiEl('aiLibImageModel');if(im)im.value=libPick.value}
+else{var tm=aiEl('aiLibModel');if(tm)tm.value=libPick.value}
+};
 var ps=aiEl('aiPreset');
 if(ps)ps.onchange=function(){
 var p=AI_PRESETS[ps.value];if(!p)return;
