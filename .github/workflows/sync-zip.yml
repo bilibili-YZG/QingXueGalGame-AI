@@ -1,0 +1,52 @@
+name: Sync zip to repo root
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download zip from temporary pre-release
+        run: |
+          set -e
+          curl -L -o /tmp/project.zip "https://github.com/bilibili-YZG/QingXueGalGame-AI/releases/download/temp-sync-step2-20261202/QingXueGalGame-AI-step2-new.zip"
+          ls -lh /tmp/project.zip
+      - name: Unzip and verify
+        run: |
+          set -e
+          rm -rf /tmp/project
+          mkdir -p /tmp/project
+          unzip -q /tmp/project.zip -d /tmp/project
+          echo "文件数量："
+          find /tmp/project -type f | wc -l
+          test -f /tmp/project/index.html
+          test -f /tmp/project/precache.json
+          CNAME_VALUE="$(tr -d '\r\n ' < /tmp/project/CNAME)"
+          echo "CNAME=$CNAME_VALUE"
+          test "$CNAME_VALUE" = "aigal.slpd.club"
+          echo "检查 API 密钥（仅允许 sk-test 占位符）..."
+          if grep -RInE 'sk-[A-Za-z0-9]' /tmp/project | grep -v 'sk-test'; then
+            echo "发现疑似真实 sk- API 密钥，已中止"
+            exit 1
+          fi
+          echo "校验通过"
+      - name: Sync to repo root
+        run: |
+          set -e
+          rsync -av --delete --exclude '.git/' --exclude '.github/' /tmp/project/ "$GITHUB_WORKSPACE/"
+          git -C "$GITHUB_WORKSPACE" status --short | head -n 100
+      - name: Commit and push
+        run: |
+          set -e
+          cd "$GITHUB_WORKSPACE"
+          git config user.name "bilibili-YZG"
+          git config user.email "bilibili-YZG@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "没有需要提交的更改"
+            exit 0
+          fi
+          git commit -m "Update: gallery renamed to 鉴赏阁 + fixes and new tools (weather, usable items, endingPlan)"
+          git push
