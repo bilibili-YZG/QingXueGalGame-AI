@@ -27,17 +27,17 @@
   <div id="box"><div id="nm" aria-hidden="true"></div><div id="tx" aria-hidden="true"></div><div id="nx">▼</div></div>
   <div id="menu">
     <button class="mb" id="mAff">好感</button><button class="mb" id="mPlot">剧情记录</button><button class="mb" id="mItems">道具</button><button class="mb" id="mRw">回溯</button><button class="mb" id="mAuto">自动</button><button class="mb" id="mSkip">快进</button><button class="mb" id="mMore">☰ 菜单</button>
-    <button class="mb mx" id="mLog">日志</button><button class="mb mx" id="mSave">存档</button><button class="mb mx" id="mLoad">读档</button><button class="mb mx" id="mAch">成就</button><button class="mb mx" id="mCG">CG</button><button class="mb mx" id="mSet">设置</button><button class="mb mx" id="mHide">隐藏</button><button class="mb mx" id="mTitle">标题</button>
+    <button class="mb mx" id="mLog">日志</button><button class="mb mx" id="mSave">存档</button><button class="mb mx" id="mLoad">读档</button><button class="mb mx" id="mAch">成就</button><button class="mb mx" id="mCG">CG</button><button class="mb mx" id="mSpr">立绘</button><button class="mb mx" id="mSet">设置</button><button class="mb mx" id="mHide">隐藏</button><button class="mb mx" id="mTitle">标题</button>
   </div>
   <div id="chs"></div>
   <div id="aiBadge">🤖 AI 模式</div>
   <button id="potionBtn" style="display:none">🧪 药水（男）</button>
-  <div id="aiFree"><input id="aiInput" maxlength="120" autocomplete="off" placeholder="想说点别的？在这里自由输入…（回车发送）"><button class="mb" id="aiSend">发送</button><button class="mb dup" id="aiSaveBtn">💾 存档</button><button class="mb dup" id="aiGalBtn">🖼 CG</button><button class="mb dup" id="aiPlotBtn">📖 剧情记录</button><button class="mb dup" id="aiItemsBtn">🎒 道具</button><button class="mb dup" id="aiBackBtn">↶ 回溯</button><button class="mb dup" id="aiTitleBtn">标题</button></div>
+  <div id="aiFree"><input id="aiInput" maxlength="120" autocomplete="off" placeholder="想说点别的？在这里自由输入…（回车发送）"><button class="mb" id="aiSend">发送</button><button class="mb dup" id="aiSaveBtn">💾 存档</button><button class="mb dup" id="aiGalBtn">🖼 CG</button><button class="mb dup" id="aiSprBtn">🎨 立绘</button><button class="mb dup" id="aiPlotBtn">📖 剧情记录</button><button class="mb dup" id="aiItemsBtn">🎒 道具</button><button class="mb dup" id="aiBackBtn">↶ 回溯</button><button class="mb dup" id="aiTitleBtn">标题</button></div>
   <div id="cap"><small id="cA"></small><b id="cB"></b><i></i></div>
   <div id="big"><span id="bigt"></span></div>
 
   <div id="qm"><div class="g">
-    <button data-q="mSave">存档</button><button data-q="mLoad">读档</button><button data-q="mAch">成就</button><button data-q="mCG">CG</button><button data-q="mSet">设置</button>
+    <button data-q="mSave">存档</button><button data-q="mLoad">读档</button><button data-q="mAch">成就</button><button data-q="mCG">CG</button><button data-q="mSpr">立绘</button><button data-q="mSet">设置</button>
     <button data-q="exFile">备份</button><button data-q="mHide">隐藏</button><button data-q="mTitle">标题</button><button data-q="">返回</button>
   </div></div>
 
@@ -50,6 +50,7 @@
       <button class="btn" id="bCont">继续游戏</button>
       <button class="btn" id="bPlotLog">📖 剧情记录</button>
       <button class="btn" id="bAiGal">🖼 AI CG 鉴赏</button>
+      <button class="btn" id="bSprGal">🎨 立绘鉴赏</button>
       <button class="btn" id="bAch">成就</button>
       <button class="btn" id="bSet">设置</button>
     </div>
@@ -82,6 +83,16 @@
   <div class="scr" id="aiGal"><div class="panel"><button class="mb x" data-close="aiGal">关闭 ✕</button><h2>AI CG 鉴赏</h2>
     <div class="hint">AI 按剧情生成的 CG，只属于 AI 模式（与剧本鉴赏分开）。点一张可以全屏看。</div>
     <div id="aiGalGrid" class="gal"></div>
+  </div></div>
+  <div class="scr" id="aiSprGal"><div class="panel"><button class="mb x" data-close="aiSprGal">关闭 ✕</button><h2>🎨 立绘鉴赏</h2>
+    <div class="hint">全部角色的立绘都在这里：按角色分组，性转版单独成组。点一张看大图，还能换表情；没有的表情是灰的。</div>
+    <div id="aiSprTabs" class="spr-tabs"></div>
+    <div id="aiSprList"></div>
+    <div id="aiSprView" style="display:none">
+      <div class="row" style="align-items:center"><button class="dbtn" id="aiSprBack">← 返回列表</button><b id="aiSprCap" class="spr-cap"></b></div>
+      <div class="spr-view-img"><img id="aiSprImg" alt=""></div>
+      <div id="aiSprExprs" class="spr-exprs"></div>
+    </div>
   </div></div>
   <div class="scr" id="aiItems"><div class="panel"><button class="mb x" data-close="aiItems">关闭 ✕</button><h2>🎒 道具</h2>
     <div class="hint" style="margin-bottom:12px">AI 给你的道具都在这里：点一张看大图。道具会跟着 AI 存档保存；回溯到更早的回合时，之后才得到的道具会消失。</div>

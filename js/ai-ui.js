@@ -514,6 +514,110 @@ d.onclick=function(e){e.stopPropagation();aiShowCG(c.url,c.moment||'')};
 g.appendChild(d);
 });
 }
+/* ---- 立绘鉴赏 ----
+   分组从 AI_SPRITES 的实际文件列表现场生成，不手写数量：
+   常一江男女版分开（spr_cyjb_* / spr_cyjg_*），六位同学各分原版与性转版
+   （spr_<id>_* / spr_<id>x_*），闻一鸣/赵子一/常爷爷各一组。
+   懒加载：一次只把当前分组的缩略图放进 DOM，缩略图再用 loading="lazy"。 */
+var AI_SPR_EXPR_ORDER=['nrm','hap','shy','sur','ann','irr','dis','cry'];
+var AI_SPR_EXPR_NAMES={nrm:'平常',hap:'开心',shy:'害羞',sur:'惊讶',ann:'生气',irr:'烦躁',dis:'嫌弃',cry:'哭'};
+var AI_SPR_OUTFIT_NAMES={sch:'校服',rst:'运动服',cas:'便服',cas2:'便服·黑',jul:'朱丽叶戏服',mad:'男娘装'};
+var AI_SPR_OUTFIT_ORDER=['sch','rst','cas','cas2','jul','mad'];
+function aiSprGroups(){
+var groups=[];
+var push=function(key,prefix,label){
+var files=(AI_SPRITES[key]&&AI_SPRITES[key].files||[]).filter(function(f){return f.indexOf('spr_'+prefix+'_')===0});
+if(files.length)groups.push({key:key,prefix:prefix,label:label,files:files});
+};
+push('cyj','cyjb','常一江（男）');
+push('cyj','cyjg','常一江（女）');
+['ljy','yxk','lxt','ctr','zny','zmy'].forEach(function(id){
+var nm=(AI_SPRITES[id]&&AI_SPRITES[id].name)||id;
+push(id,id,nm);
+push(id,id+'x',nm+'（性转）');
+});
+['wym','zzy','gp'].forEach(function(id){push(id,id,(AI_SPRITES[id]&&AI_SPRITES[id].name)||id)});
+return groups;
+}
+function aiSprParse(f){var p=f.split('_');return {prefix:p[1],outfit:p[2],expr:p[3]}}
+var aiSprTab=0, aiSprCur=null; /* 当前分组下标；当前大图 {group,outfit,expr,files} */
+function aiSprRender(){
+var tabs=aiEl('aiSprTabs'), list=aiEl('aiSprList'), view=aiEl('aiSprView');
+if(!tabs||!list)return;
+if(view)view.style.display='none';
+if(list)list.style.display='';
+var groups=aiSprGroups();
+if(aiSprTab>=groups.length)aiSprTab=0;
+tabs.innerHTML='';
+groups.forEach(function(g,i){
+var b=document.createElement('button');
+b.textContent=g.label+' ';
+var s=document.createElement('small');s.textContent=g.files.length+' 张';b.appendChild(s);
+if(i===aiSprTab)b.classList.add('on');
+b.onclick=function(e){e.stopPropagation();aiSprTab=i;aiSprRender()};
+tabs.appendChild(b);
+});
+var g=groups[aiSprTab];
+list.innerHTML='';
+if(!g){list.innerHTML='<p class="hint">还没有立绘。</p>';return}
+/* 按服装分组，服装按固定顺序排，表情按 nrm/hap/shy/sur/ann/irr/dis/cry 排 */
+var byOutfit={};
+g.files.forEach(function(f){var p=aiSprParse(f);(byOutfit[p.outfit]=byOutfit[p.outfit]||{})[p.expr]=f});
+AI_SPR_OUTFIT_ORDER.forEach(function(o){
+var m=byOutfit[o];if(!m)return;
+var sec=document.createElement('div');sec.className='spr-outfit';
+var h=document.createElement('h3');h.textContent=AI_SPR_OUTFIT_NAMES[o]||o;
+var sm=document.createElement('small');sm.textContent=Object.keys(m).length+' 个表情';h.appendChild(sm);sec.appendChild(h);
+var grid=document.createElement('div');grid.className='spr-grid';
+AI_SPR_EXPR_ORDER.forEach(function(e){
+var f=m[e];if(!f)return;
+var d=document.createElement('div');d.className='spr-thumb';d.setAttribute('data-f',f);
+var im=document.createElement('img');im.loading='lazy';im.alt=g.label+' '+(AI_SPR_OUTFIT_NAMES[o]||o)+' '+(AI_SPR_EXPR_NAMES[e]||e);im.src='assets/sprites/'+f+'.webp';
+var b=document.createElement('b');b.textContent=AI_SPR_EXPR_NAMES[e]||e;
+d.appendChild(im);d.appendChild(b);
+d.onclick=function(ev){ev.stopPropagation();aiSprOpenView(g,o,e)};
+grid.appendChild(d);
+});
+sec.appendChild(grid);list.appendChild(sec);
+});
+}
+function aiSprOpenView(g,outfit,expr){
+var list=aiEl('aiSprList'), view=aiEl('aiSprView');
+if(!list||!view)return;
+var files={};
+g.files.forEach(function(f){var p=aiSprParse(f);if(p.outfit===outfit)files[p.expr]=f});
+if(!files[expr])return;
+aiSprCur={group:g,outfit:outfit,expr:expr,files:files};
+list.style.display='none';view.style.display='';
+aiSprShowExpr();
+}
+function aiSprShowExpr(){
+var c=aiSprCur;if(!c)return;
+var im=aiEl('aiSprImg'), cap=aiEl('aiSprCap'), box=aiEl('aiSprExprs');
+if(!im||!cap||!box)return;
+im.src='assets/sprites/'+c.files[c.expr]+'.webp';
+im.alt=c.group.label+' '+(AI_SPR_OUTFIT_NAMES[c.outfit]||c.outfit)+' '+(AI_SPR_EXPR_NAMES[c.expr]||c.expr);
+cap.textContent=c.group.label+' · '+(AI_SPR_OUTFIT_NAMES[c.outfit]||c.outfit)+' · '+(AI_SPR_EXPR_NAMES[c.expr]||c.expr);
+box.innerHTML='';
+AI_SPR_EXPR_ORDER.forEach(function(e){
+var b=document.createElement('button');
+b.textContent=AI_SPR_EXPR_NAMES[e]||e;b.setAttribute('data-e',e);
+if(!c.files[e])b.disabled=true; /* 缺的表情灰掉，不可点 */
+if(e===c.expr)b.classList.add('on');
+b.onclick=function(ev){ev.stopPropagation();if(!c.files[e])return;c.expr=e;aiSprShowExpr()};
+box.appendChild(b);
+});
+}
+function aiSprBack(){
+var list=aiEl('aiSprList'), view=aiEl('aiSprView');
+if(list)list.style.display='';if(view)view.style.display='none';
+aiSprCur=null;
+}
+function aiSprOpen(){
+aiSprRender();
+var B=aiBridge();
+if(B.openScr)B.openScr('aiSprGal');else{var p=aiEl('aiSprGal');if(p)p.classList.add('on')}
+}
 /* ---- 剧情记录（AI 模式）----
    每回合记一条：回合号、时间、玩家选了什么、每句台词（逐句，含说话人/旁白/done）、
    场景/背景/音乐变化、好感增减、生成的 CG、结局。剧本模式不动，它有自己的对话日志。
@@ -1560,11 +1664,15 @@ aiDoTurn(AIS.lastAction,false);
 if(send)send.onclick=function(e){e.stopPropagation();sendFree()};
 if(inp)inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();sendFree()}e.stopPropagation()});
 /* 底栏统一菜单里的 CG / 记录 / 道具：转给输入行里隐藏的原按钮（保持原有行为） */
-[['mCG','aiGalBtn'],['mPlot','aiPlotBtn'],['mItems','aiItemsBtn']].forEach(function(p){var m=aiEl(p[0]);if(m)m.onclick=function(e){if(e)e.stopPropagation();var t=aiEl(p[1]);if(t)t.click()}});
+[['mCG','aiGalBtn'],['mSpr','aiSprBtn'],['mPlot','aiPlotBtn'],['mItems','aiItemsBtn']].forEach(function(p){var m=aiEl(p[0]);if(m)m.onclick=function(e){if(e)e.stopPropagation();var t=aiEl(p[1]);if(t)t.click()}});
 var sv=aiEl('aiSaveBtn');
 if(sv)sv.onclick=function(e){e.stopPropagation();aiSave();aiToast('AI 存档已保存')};
 var gb=aiEl('aiGalBtn');
 if(gb)gb.onclick=function(e){e.stopPropagation();aiRenderGal();aiEl('aiGal').classList.add('on')};
+var sb2=aiEl('aiSprBtn');
+if(sb2)sb2.onclick=function(e){e.stopPropagation();aiSprOpen()};
+var bk=aiEl('aiSprBack');
+if(bk)bk.onclick=function(e){e.stopPropagation();aiSprBack()};
 var ib=aiEl('aiItemsBtn');
 if(ib)ib.onclick=function(e){e.stopPropagation();aiRenderItems();var B2=aiBridge();if(B2.openScr)B2.openScr('aiItems');else{var p2=aiEl('aiItems');if(p2)p2.classList.add('on')}};
 var ab=aiEl('aiBackBtn');
@@ -1575,6 +1683,8 @@ var bpl=aiEl('bPlotLog');
 if(bpl)bpl.onclick=function(e){e.stopPropagation();aiPlotOpen()};
 var bag=aiEl('bAiGal');
 if(bag)bag.onclick=function(e){e.stopPropagation();aiRenderGal();var B2=aiBridge();if(B2.openScr)B2.openScr('aiGal');else{var p2=aiEl('aiGal');if(p2)p2.classList.add('on')}};
+var bsg=aiEl('bSprGal');
+if(bsg)bsg.onclick=function(e){e.stopPropagation();aiSprOpen()};
 var pf=aiEl('aiPlotFilter');
 if(pf)pf.addEventListener('input',function(){aiPlotRender()});
 var psc=aiEl('aiPlotScope');

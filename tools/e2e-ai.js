@@ -67,6 +67,21 @@ const advanceTurn=async p=>{for(let i=0;i<40;i++){const s=await barState(p);if(s
  await p.click('#bAiGal');await p.waitForTimeout(300);
  ok(await p.evaluate(()=>document.getElementById('aiGal').classList.contains('on')),'标题「AI CG 鉴赏」能打开');
  await p.click('#aiGal [data-close]');await p.waitForTimeout(200);
+ // ---- 立绘鉴赏：标题入口、分组张数、大图切表情、缺表情灰掉 ----
+ await p.click('#bSprGal');await p.waitForTimeout(300);
+ ok(await p.evaluate(()=>document.getElementById('aiSprGal').classList.contains('on')),'标题「立绘鉴赏」能打开');
+ ok(await p.evaluate(()=>{const g=window.aiSprGroups();const tabs=document.querySelectorAll('#aiSprTabs button');return tabs.length===g.length&&g.length===17&&[...tabs].every((t,i)=>t.textContent.indexOf(String(g[i].files.length))>=0)}),'鉴赏阁 17 个分组，每组张数与 AI_SPRITES 一致');
+ ok(await p.evaluate(()=>{const g=window.aiSprGroups();const total=g.reduce((a,x)=>a+x.files.length,0);const thumbs=document.querySelectorAll('#aiSprList .spr-thumb').length;return total===176&&thumbs===43}),'鉴赏阁总数 176 张，默认第一组（常一江男版）只渲染 43 张缩略图');
+ await p.click('#aiSprList .spr-thumb[data-f="spr_cyjb_sch_nrm"]');await p.waitForTimeout(300);
+ ok(await p.evaluate(()=>document.getElementById('aiSprView').style.display!=='none'&&document.getElementById('aiSprImg').src.indexOf('spr_cyjb_sch_nrm')>=0),'点缩略图打开大图（常一江男·校服·平常）');
+ ok(await p.evaluate(()=>document.querySelectorAll('#aiSprExprs button').length===8),'大图有 8 个表情按钮');
+ await p.click('#aiSprExprs button[data-e="cry"]');await p.waitForTimeout(200);
+ ok(await p.evaluate(()=>document.getElementById('aiSprImg').src.indexOf('spr_cyjb_sch_cry')>=0),'点表情按钮切到哭的大图');
+ await p.click('#aiSprBack');await p.waitForTimeout(200);
+ ok(await p.evaluate(()=>document.getElementById('aiSprView').style.display==='none'&&document.getElementById('aiSprList').style.display!=='none'),'返回列表后大图收起');
+ await p.click('#aiSprList .spr-thumb[data-f="spr_cyjb_jul_nrm"]');await p.waitForTimeout(200);
+ ok(await p.evaluate(()=>[...document.querySelectorAll('#aiSprExprs button:disabled')].map(b=>b.dataset.e).join(',')==='ann,irr,dis'),'朱丽叶缺的 ann/irr/dis 三个表情按钮是灰的');
+ await p.click('#aiSprGal [data-close]');await p.waitForTimeout(200);
  await p.click('#bAch');await p.waitForTimeout(300);
  ok(await p.evaluate(()=>document.getElementById('achp').classList.contains('on')),'标题「成就」能打开');
  await p.click('#achp [data-close]');await p.waitForTimeout(200);
@@ -123,6 +138,13 @@ const advanceTurn=async p=>{for(let i=0;i<40;i++){const s=await barState(p);if(s
  ok(sys.indexOf('spr_cyjb_jul_shy')>=0&&sys.indexOf('Healing1')>=0&&sys.indexOf('09_club_room')>=0,'请求的系统提示词含立绘/音乐/背景目录');
  ok(/【玩家】名字“小明”/.test(usr)&&/【开局】/.test(usr)&&/第 1 回合/.test(usr),'上下文含玩家名字、开局、回合');
  ok(await p.evaluate(()=>document.getElementById('chs').classList.contains('on')),'第 1 回合出了选项');
+ // ---- 游戏内入口：点 ☰ 菜单 → 快捷菜单「立绘」能打开鉴赏阁，关掉后选项还在 ----
+ await p.click('#mMore');await p.waitForTimeout(300);
+ await p.click('#qm [data-q="mSpr"]');await p.waitForTimeout(300);
+ ok(await p.evaluate(()=>document.getElementById('aiSprGal').classList.contains('on')),'游戏内菜单「立绘」能打开鉴赏阁');
+ ok(await p.evaluate(()=>document.querySelectorAll('#aiSprTabs button').length===17),'游戏内打开的鉴赏阁分组也在');
+ await p.click('#aiSprGal [data-close]');await p.waitForTimeout(200);
+ ok(await p.evaluate(()=>document.getElementById('chs').classList.contains('on')),'关掉鉴赏阁后选项还在');
  // ---- 剧情记录记了工具调用：场景/立绘/好感都有名字和参数 ----
  const pl1=await p.evaluate(()=>JSON.parse(localStorage.getItem('xyl_ai_plot_log')||'null'));
  const t1=pl1&&pl1.turns.find(t=>t.turn===1&&(t.lines||[]).length);
