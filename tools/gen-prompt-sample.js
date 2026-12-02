@@ -14,7 +14,7 @@ const turn1={lines:[{kind:'speak',speaker:'ljy',text:'喂，后排的，你又�
  turnObj:{actions:[{name:'switchScene',args:{background:'04_school_rooftop'}},{name:'switchSprite',args:{id:'ljy',expression:'hap',position:'left'}},{name:'addAffection',args:{id:'ljy',delta:2}}],options:['「谢了，班长。」','「我没睡，我在充电。」'],memo:'李佳瑜在天台找到睡觉的常一江，要他回去补作业'}};
 const state={pn:'小明',pg:'m',turn:3,seed:'ro2-1700000000000',openingObj:{chars:['cyj','ljy']},
  openingText:'\n开场事件：李佳瑜在天台找到睡觉的常一江，要他回去补作业。\n在场：常一江、李佳瑜\n李佳瑜手里拿着一张“天台禁止睡觉”的告示。',
- aff:{cyj:12,ljy:8},scene:'天台上被抓包',bg:'04_school_rooftop',bgm:'Upbeat1',cy:{on:true,o:'sch',e:'irr'},np:{on:true,id:'ljy',e:'hap',side:'l'},sex:'b',cgCount:0,swp:{},met:{ljy:1},
+ aff:{cyj:12,ljy:8,yxk:0,lxt:0,ctr:0,zny:0,zmy:0,zzy:0},scene:'天台上被抓包',bg:'04_school_rooftop',bgm:'Upbeat1',weather:'clear',time:'sunset',slots:[{id:'cyj',e:'irr',side:'l',o:'sch'},{id:'ljy',e:'hap',side:'r'}],sex:'b',cgCount:0,swp:{},met:{ljy:1},endingPlan:'ai_good',epiFrom:null,endings:[],
  events:[{turn:2,kind:'aff',text:'好感变化：李佳瑜 +2（现在 8 / 72）'}],
  memos:[{t:1,m:'玩家在天台撞见睡觉的常一江',a:''},{t:2,m:'李佳瑜找来，要常一江回去补作业',a:'「谢了，班长。」'},{t:3,m:'常一江嘴硬说在思考人生',a:'「我没睡，我在充电。」'}],
  history:[Object.assign({turn:3,playerAction:'玩家选了：「我没睡，我在充电。」'},turn1)]};

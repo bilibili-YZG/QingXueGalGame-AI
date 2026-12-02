@@ -7,7 +7,7 @@ const root=path.join(__dirname,'..');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const files=[...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m=>m[1]).filter(f=>f!=='js/engine.js');
 const ctx={console};vm.createContext(ctx);
-vm.runInContext(files.map(f=>fs.readFileSync(path.join(root,f),'utf8')).join('\n')+'\nthis.__x={AI_ENGINE,AI_BG,AI_BGM,AI_SPRITES,AI_ENDINGS,AI_TOOLS,CHARACTERS,callTool,AI_CY_OUTFIT_EXPR,aiSprGroups};',ctx);
+vm.runInContext(files.map(f=>fs.readFileSync(path.join(root,f),'utf8')).join('\n')+'\nthis.__x={AI_ENGINE,AI_BG,AI_BGM,AI_SPRITES,AI_ENDINGS,AI_TOOLS,CHARACTERS,callTool,AI_CY_OUTFIT_EXPR,aiSprGroups,AI_SWAPPABLE,AI_ROMANCE};',ctx);
 const X=ctx.__x;let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++};
 const sys=X.AI_ENGINE.buildSystemPrompt();
 console.log('系统提示词长度',sys.length,'字');
@@ -42,13 +42,13 @@ ok(bgDisk.every(n=>X.AI_BG.some(b=>b.n===n)),'磁盘上的背景/CG 全部收录
 const bgmDisk=fs.readdirSync(path.join(root,'audio')).map(f=>f.replace('.mp3',''));
 ok(bgmDisk.every(n=>X.AI_BGM.some(b=>b.n===n)),'磁盘上的音乐全部收录');
 // 3 callTool
-function mk(sex){const V={sex:sex||'b',cd:'',swp:{}},calls=[];return{V,calls,ctx:{bridge:{getV:()=>V,setProtagonist:(e,o)=>calls.push(['cy',e,o]),setNPC:(i,e,s)=>calls.push(['np',i,e,s]),setBg(){},playBgm(){}},state:{sex:sex||'b',cy:{on:false,o:'sch',e:'nrm'},np:{on:false},aff:{},swp:{}}}}}
+function mk(sex){const V={sex:sex||'b',cd:'',swp:{}},calls=[];return{V,calls,ctx:{bridge:{getV:()=>V,setSprite:(id,e,s,o)=>calls.push(['setSprite',id,e,s,o]),hideSprite:(side)=>calls.push(['hideSprite',side]),dimSpeaker:()=>{},refreshHud:()=>{},setBg(){},playBgm(){}},state:{sex:sex||'b',slots:[],aff:{},swp:{}}}}}
 let m=mk('b'),r=X.callTool('switchSprite',{id:'cyj',expression:'hap',outfit:'rst'},m.ctx);
-ok(r.ok&&r.outfit==='rst'&&m.calls[0][2]==='rst'&&m.V.cd==='','主角换运动服');
+ok(r.ok&&r.outfit==='rst'&&m.calls[0][3]==='l'&&m.calls[0][4]==='rst'&&m.V.cd==='','主角换运动服（不写 position 默认站左槽位）');
 let mc=mk('b');r=X.callTool('switchSprite',{id:'cyj',expression:'hap',outfit:'cas'},mc.ctx);
-ok(r.ok&&r.outfit==='cas'&&mc.calls[0][2]==='cas','主角换便服 cas（米色卫衣）');
+ok(r.ok&&r.outfit==='cas'&&mc.calls[0][4]==='cas','主角换便服 cas（米色卫衣）');
 let gc=mk('g');r=X.callTool('switchSprite',{id:'cyj',expression:'sur',outfit:'cas2'},gc.ctx);
-ok(r.ok&&r.outfit==='cas2'&&gc.calls[0][2]==='cas2','女生版也能换便服 cas2（黑色卫衣）');
+ok(r.ok&&r.outfit==='cas2'&&gc.calls[0][4]==='cas2','女生版也能换便服 cas2（黑色卫衣）');
 r=X.callTool('switchSprite',{id:'cyj',expression:'sur',outfit:'jul'},m.ctx);
 ok(r.ok&&r.expression==='sur'&&m.V.cd==='jul','朱丽叶戏服有 sur，直接用 sur 并设 V.cd=jul');
 r=X.callTool('switchSprite',{id:'cyj',expression:'shy'},m.ctx);
@@ -60,7 +60,7 @@ ok(r.ok&&r.warn,'非法 outfit 回退并给 warn');
 let g=mk('g');r=X.callTool('switchSprite',{id:'cyj',expression:'nrm',outfit:'mad'},g.ctx);
 ok(r.outfit==='sch'&&g.V.cd==='','女生版没有男娘装，回退校服');
 r=X.callTool('switchSprite',{id:'wym',expression:'cry',position:'right'},m.ctx);
-ok(r.expression==='nrm'&&r.position==='right','同学没有的表情回退 nrm，right 生效');
+ok(r.expression==='nrm'&&r.position==='right'&&m.ctx.state.slots.some(function(s){return s.id==='wym'&&s.side==='r'}),'同学没有的表情回退 nrm，right 生效（站右槽位）');
 r=X.callTool('switchSprite',{id:'ljy',expression:'cry'},m.ctx);
 ok(r.expression==='cry','李佳瑜现在 8 个表情全有，cry 不回退');
 r=X.callTool('switchSprite',{id:'ljy',expression:'hap',swapped:true},m.ctx);
@@ -91,6 +91,60 @@ r=X.callTool('showItem',{name:'不存在的东西'},itCtx.ctx);
 ok(!r.ok,'showItem 找不到道具时报错而不崩');
 r=X.callTool('giveItem',{desc:'没名字'},itCtx.ctx);
 ok(!r.ok,'giveItem 缺名字时报错');
+// giveUsableItem：三种 use 各一种；非法 use 报错且不给道具；普通 giveItem 不受影响
+let uu=mk('b');uu.ctx.state.items=[];uu.ctx.onItem=function(){};
+r=X.callTool('giveUsableItem',{name:'一颗定心丸',desc:'吃下去会冷静下来',to:'player',use:{type:'affection',id:'ljy',delta:2}},uu.ctx);
+ok(r.ok&&r.item&&r.item.use&&r.item.use.type==='affection'&&r.item.use.id==='ljy'&&r.item.use.delta===2&&uu.ctx.state.items.length===1,'giveUsableItem affection：给李佳瑜 +2 好感的定心丸进了背包');
+r=X.callTool('giveUsableItem',{name:'一瓶变身汽水',desc:'喝了变性',use:{type:'swap',id:'zmy'}},uu.ctx);
+ok(r.ok&&r.item.use.type==='swap'&&r.item.use.id==='zmy'&&uu.ctx.state.items.length===2,'giveUsableItem swap：给赵鸣远变性的汽水进了背包');
+r=X.callTool('giveUsableItem',{name:'一张小纸条',desc:'悄悄话',use:{type:'text',text:'加油，今天也很棒。'}},uu.ctx);
+ok(r.ok&&r.item.use.type==='text'&&r.item.use.text==='加油，今天也很棒。'&&uu.ctx.state.items.length===3,'giveUsableItem text：只显示一句话的纸条进了背包');
+var _badUses=[{type:'nope'},{type:'affection',id:'wym',delta:2},{type:'affection',id:'ljy',delta:6},{type:'affection',id:'ljy',delta:1.5},{type:'affection',id:'ljy'},{type:'swap',id:'wym'},{type:'swap',id:'gp'},{type:'text',text:'  '},{type:'text'},null,'x'];
+var _badN=0;_badUses.forEach(function(u){var rr=X.callTool('giveUsableItem',{name:'坏道具',desc:'x',use:u},uu.ctx);if(!rr.ok)_badN++});
+ok(_badN===_badUses.length&&uu.ctx.state.items.length===3,'giveUsableItem 非法 use 全部报错且不给道具（坏 type/非攻略对象/超范围 delta/没性转版/空文字/缺 use）');
+r=X.callTool('giveUsableItem',{desc:'没名字',use:{type:'text',text:'hi'}},uu.ctx);
+ok(!r.ok&&uu.ctx.state.items.length===3,'giveUsableItem 缺名字时报错');
+r=X.callTool('giveItem',{name:'普通豆浆',desc:'热的'},uu.ctx);
+ok(r.ok&&!r.item.use&&uu.ctx.state.items.length===4,'普通 giveItem 不带 use 字段，不受影响');
+ok(X.AI_TOOLS.some(function(t){return t.name==='giveUsableItem'})&&X.AI_TOOLS.filter(function(t){return t.name==='giveItem'})[0].desc.indexOf('giveUsableItem')<0,'giveUsableItem 在工具清单里，giveItem 的描述没被改动');
+ok(typeof ctx.aiItemUseText==='function'&&ctx.aiItemUseText({type:'affection',id:'ljy',delta:2}).indexOf('李佳瑜')>=0&&ctx.aiItemUseText({type:'affection',id:'ljy',delta:2}).indexOf('+2 好感')>=0&&ctx.aiItemUseText({type:'swap',id:'zmy'}).indexOf('赵鸣远')>=0&&ctx.aiItemUseText({type:'swap',id:'zmy'}).indexOf('变性')>=0&&ctx.aiItemUseText({type:'text',text:'加油'}).indexOf('加油')>=0,'aiItemUseText 说清三种效果（给谁/加多少/变性/显示什么）');
+// endingPlan：parseTurn 校验 + 上下文提醒 + 提示词
+var _ep=X.AI_ENGINE.parseTurn(JSON.stringify({lines:[{kind:'speak',speaker:'C',text:'x',done:true}],actions:[],options:['a'],scene:'x',memo:'m',endingPlan:'ai_good'}));
+ok(_ep.turn&&_ep.turn.endingPlan==='ai_good','parseTurn 保留合法的 endingPlan（ai_good）');
+var _epBad=X.AI_ENGINE.parseTurn(JSON.stringify({lines:[{kind:'speak',speaker:'C',text:'x',done:true}],actions:[],options:['a'],scene:'x',memo:'m',endingPlan:'ai_nope'}));
+ok(_epBad.turn&&_epBad.turn.endingPlan===null&&_epBad.warns.some(function(w){return /endingPlan 不合法/.test(w)}),'parseTurn 里不合法的 endingPlan 被忽略并记 warns');
+var _epNone=X.AI_ENGINE.parseTurn(JSON.stringify({lines:[{kind:'speak',speaker:'C',text:'x',done:true}],actions:[],options:['a'],scene:'x',memo:'m'}));
+ok(_epNone.turn&&_epNone.turn.endingPlan===null,'不填 endingPlan 就是没定（null）');
+var stPlan={pn:'小明',pg:'m',turn:12,seed:'x',openingText:'开场',aff:{cyj:21,ljy:5},scene:'天台',bg:'04_school_rooftop',bgm:'Healing1',slots:[],sex:'b',cgCount:0,swp:{},met:{},events:[],memos:[],history:[],endingPlan:'ai_good',epiFrom:null,endings:[]};
+ok(/【目标结局】/.test(X.AI_ENGINE.buildAiContext(stPlan,'x'))&&/樱花再会/.test(X.AI_ENGINE.buildAiContext(stPlan,'x')),'上下文提醒当前目标结局：樱花再会（ai_good）');
+var stNoPlan={pn:'小明',pg:'m',turn:10,seed:'x',openingText:'开场',aff:{cyj:21,ljy:5},scene:'天台',bg:'04_school_rooftop',bgm:'Healing1',slots:[],sex:'b',cgCount:0,swp:{},met:{},events:[],memos:[],history:[],endingPlan:null,epiFrom:null,endings:[]};
+ok(/还没定目标结局/.test(X.AI_ENGINE.buildAiContext(stNoPlan,'x')),'没定目标结局时上下文提醒 AI 可以定一个（不按回合数催）');
+var stEpiPlan={pn:'小明',pg:'m',turn:40,seed:'x',openingText:'开场',aff:{cyj:21,ljy:5},scene:'天台',bg:'04_school_rooftop',bgm:'Healing1',slots:[],sex:'b',cgCount:0,swp:{},met:{},events:[],memos:[],history:[],endingPlan:null,epiFrom:38,endings:[{id:'ai_good',n:'樱花再会',turn:38,epilogue:''}]};
+ok(/后日谈还没定新的目标结局/.test(X.AI_ENGINE.buildAiContext(stEpiPlan,'x')),'后日谈没定新目标时上下文另有提醒');
+ok(/endingPlan/.test(sys)&&/好感趋势明朗时就可以定/.test(sys),'提示词说明 endingPlan：好感趋势明朗时就可以定，之后随剧情改');
+ok(/建议约 25~40 回合收尾/.test(sys),'结局节奏按软建议落地：提示词保留“建议约 25~40 回合收尾”，但说明不是硬性规定、按剧情灵活决定');
+ok(/25 回合起/.test(sys)===false&&/35 回合起/.test(sys)===false&&/38 回合/.test(sys)===false&&/必须收尾/.test(sys)===false&&/不要无限拖剧情/.test(sys)===false,'提示词里不再有强制收尾的文字（25/35/38 回合起、必须收尾、无限拖剧情）');
+ok(/giveUsableItem/.test(sys)&&/用的时候才生效/.test(sys),'提示词说明 giveUsableItem：道具本身不加好感、用的时候才生效');
+// setWeather：白名单校验 + 不写保持当前值 + 反复调不叠加 + 上下文 + 提示词
+let wx=mk('b');var wxCalls=[];
+wx.ctx.bridge.setWeather=function(w,t){wxCalls.push([w,t])};
+r=X.callTool('setWeather',{weather:'rain',time:'sunset'},wx.ctx);
+ok(r.ok&&r.weather==='rain'&&r.time==='sunset'&&wx.ctx.state.weather==='rain'&&wx.ctx.state.time==='sunset'&&wxCalls.length===1&&wxCalls[0][0]==='rain'&&wxCalls[0][1]==='sunset','setWeather 下雨·黄昏：存档状态改了，桥接调了一次');
+r=X.callTool('setWeather',{weather:'rain',time:'sunset'},wx.ctx);
+ok(r.ok&&r.unchanged===true&&wxCalls.length===1,'同一回合反复调一样的天气时间：直接返回 unchanged，不重复调桥接、不重建粒子');
+r=X.callTool('setWeather',{weather:'snow'},wx.ctx);
+ok(r.ok&&r.weather==='snow'&&r.time==='sunset'&&wx.ctx.state.time==='sunset'&&wxCalls.length===2,'setWeather 只写 weather 时 time 保持黄昏（不写/keep 都保持）');
+r=X.callTool('setWeather',{weather:'storm',time:'noon'},wx.ctx);
+ok(r.ok&&r.warn&&r.weather==='snow'&&r.time==='noon'&&wx.ctx.state.weather==='snow','setWeather 非法天气：warn + 保持当前天气（下雪），时间照常改成正午');
+r=X.callTool('setWeather',{weather:'none'},wx.ctx);
+ok(r.ok&&r.weather==='none'&&wxCalls[wxCalls.length-1][0]==='none','setWeather none：关掉天气效果，桥接也收到 none');
+var stWx={pn:'小明',pg:'m',turn:5,seed:'x',openingText:'开场',aff:{cyj:0},scene:'雨天校门',bg:'07_school_gate_sakura',bgm:'Upbeat1',slots:[],sex:'b',cgCount:0,swp:{},met:{},events:[],memos:[],history:[],endingPlan:null,epiFrom:null,endings:[],weather:'rain',time:'sunset'};
+var _wxCtx=X.AI_ENGINE.buildAiContext(stWx,'x');
+ok(/【天气时间】/.test(_wxCtx)&&/下雨/.test(_wxCtx)&&/黄昏/.test(_wxCtx),'上下文每回合带【天气时间】下雨·黄昏');
+var stWxDef={pn:'小明',pg:'m',turn:5,seed:'x',openingText:'开场',aff:{cyj:0},scene:'校门',bg:'07_school_gate_sakura',bgm:'Upbeat1',slots:[],sex:'b',cgCount:0,swp:{},met:{},events:[],memos:[],history:[],endingPlan:null,epiFrom:null,endings:[]};
+ok(/【天气时间】天气晴朗，时间正午/.test(X.AI_ENGINE.buildAiContext(stWxDef,'x')),'旧存档没有天气时间字段时上下文默认晴朗·正午');
+ok(/- setWeather\(/.test(sys)&&/天气时间要跟着剧情和场景走/.test(sys)&&/同一回合最多调一次/.test(sys)&&/室内别突然下雨/.test(sys),'提示词说明 setWeather：跟剧情场景走、同一回合最多调一次、室内别突然下雨');
+ok(/你做不到的事：播放音效、同屏显示三位以上的角色、改玩家名字、改好感以外的数值/.test(sys),'提示词的“你做不到的事”里不再有改天气/时间（setWeather 已是正式工具）');
 // 4 memo / 上下文
 const raw=JSON.stringify({lines:[{kind:'speak',speaker:'C',text:'……行。',done:true}],actions:[],options:['a','b'],scene:'教室',memo:'  常一江答应周六帮忙磨豆浆  '});
 const p=X.AI_ENGINE.parseTurn(raw);
@@ -117,7 +171,7 @@ const p7=X.AI_ENGINE.parseTurn(JSON.stringify({lines:mkLines(7),actions:[],optio
 ok(p7.turn&&p7.turn.lines.length===7,'7 句不截断');
 const p17=X.AI_ENGINE.parseTurn(JSON.stringify({lines:mkLines(17),actions:[],options:[],scene:'x',memo:'m'}));
 ok(p17.turn&&p17.turn.lines.length===16&&p17.turn.lines[15].text==='第17句。'&&/超过 16 句/.test((p17.warns||[]).join('')),'17 句截断到 16 句且保留最后一句，并记 warns');
-const st={pn:'小明',pg:'m',turn:30,seed:'ro1-1',openingText:'\n在场：常一江\n杯子',aff:{cyj:21,ljy:5},scene:'天台',bg:'04_school_rooftop',bgm:'Healing1',cy:{on:true,o:'jul',e:'shy'},np:{on:true,id:'ljy',e:'hap',side:'l'},sex:'b',cgCount:2,swp:{ljy:true},met:{ljy:1},events:[],memos:[],history:[]};
+const st={pn:'小明',pg:'m',turn:30,seed:'ro1-1',openingText:'\n在场：常一江\n杯子',aff:{cyj:21,ljy:5},scene:'天台',bg:'04_school_rooftop',bgm:'Healing1',slots:[{id:'cyj',e:'shy',side:'l',o:'jul'},{id:'ljy',e:'hap',side:'r'}],sex:'b',cgCount:2,swp:{ljy:true},met:{ljy:1},events:[],memos:[],history:[]};
 for(let i=1;i<=30;i++)st.memos.push({t:i,m:'第'+i+'回合发生的重要事实：'+'甲'.repeat(30),a:i>1?'选了「选项'+i+'」':''});
 const c=X.AI_ENGINE.buildAiContext(st,'玩家选了：「好」');
 ok(/第30回合/.test(c)&&c.indexOf('第1回合［')<0||/已省略/.test(c)||c.length<5000,'上下文长度合理 '+c.length+' 字');
@@ -125,9 +179,13 @@ const mt=X.AI_ENGINE.memoText(st);
 ok(mt.length<=1800,'memoText 受预算限制（'+mt.length+' 字）且保留最近的：'+/第30回合/.test(mt));
 ok(/名字“小明”/.test(c)&&/第 31 回合/.test(c),'上下文含玩家名字与回合号');
 ok(/朱丽叶戏服/.test(c)&&/性转/.test(c),'上下文含主角服装与性转同学');
+ok(/左常一江 shy（朱丽叶戏服）/.test(c)&&/右李佳瑜 hap（性转）/.test(c),'上下文按左右槽位列出在场立绘（左常一江/右李佳瑜）');
+ok(/常一江 21 \/ 72/.test(c)&&/李佳瑜 5 \/ 72/.test(c)&&/杨小焜 0 \/ 72/.test(c)&&/赵子一 0 \/ 72/.test(c),'上下文列出全部 8 人的好感度（缺失补 0）');
 ok(/尚未登场/.test(c)&&/赵鸣远/.test(c),'上下文列出尚未登场的角色');
-ok(/第 31 回合.*展开|升温|收束/.test(c)||/阶段/.test(c),'上下文带节奏提示');
-st.turn=38;ok(/必须收尾/.test(X.AI_ENGINE.buildAiContext(st,'x')),'第 39 回合提示必须收尾');
+var _paceLine=(X.AI_ENGINE.buildAiContext(st,'x').match(/【回合与节奏】[^\n]*/) || [''])[0];
+ok(/第 31 回合/.test(_paceLine)&&/阶段|收束|收尾|必须/.test(_paceLine)===false,'上下文【回合与节奏】只报回合号，不再按回合数给节奏提示');
+st.turn=34;ok(/必须收尾/.test(X.AI_ENGINE.buildAiContext(st,'x'))===false,'第 35 回合不再提示必须收尾');
+st.turn=38;ok(/必须收尾/.test(X.AI_ENGINE.buildAiContext(st,'x'))===false,'第 39 回合不再提示必须收尾');
 // 【性别状态】：本来/现在/回合/方式/次数；旧存档没有 genderLog 时也按 swp 显示现在性别
 const stG=JSON.parse(JSON.stringify(st));stG.turn=3;stG.swp={ljy:true,zny:false};stG.sex='b';
 stG.genderLog=[{id:'ljy',from:'女',to:'男',turn:3,via:'药水'},{id:'cyj',from:'男',to:'女',turn:1,via:'药水'},{id:'cyj',from:'女',to:'男',turn:2,via:'药水'}];
@@ -169,6 +227,20 @@ ok(!X.AI_ENGINE.parseOpening(JSON.stringify({place:'no_such_bg',event:'x'.repeat
 ok(!X.AI_ENGINE.parseOpening('不是 JSON').opening,'parseOpening 拒绝非 JSON');
 const po2=X.AI_ENGINE.parseOpening(JSON.stringify({place:'01_classroom_day',event:'x'.repeat(20),hook:'h',chars:['cyj','nope','ljy','zny']}));
 ok(po2.opening&&po2.opening.chars.length===3&&po2.opening.chars.indexOf('nope')<0,'parseOpening 过滤非法角色代号、多余角色截到 3 个');
+// 新增断言：不写性别括号 / 结局节奏改软建议（建议 25~40 回合，不强制）/ 药水与好感名单一致 / 双槽位 FIFO / 开局含新外貌
+ok(/名字后面不要加（男）\/（女）括号/.test(sys)&&/绝不准原样写进台词和旁白/.test(sys),'提示词要求：性转角色不加（男）/（女）括号，性别说明不进台词旁白');
+ok(/建议约 25~40 回合收尾/.test(sys)&&/35 回合起/.test(sys)===false&&/不要无限拖剧情/.test(sys)===false,'结局节奏按软建议落地：有“建议约 25~40 回合收尾”，没有 35 回合强制收尾、不要无限拖剧情');
+ok(X.AI_SWAPPABLE.length===7&&X.AI_SWAPPABLE.indexOf('zzy')>=0&&X.AI_SWAPPABLE.indexOf('wym')<0&&X.AI_SWAPPABLE.indexOf('gp')<0,'药水可变性角色 7 位（含赵子一），闻一鸣/常爷爷没有性转版不进名单');
+ok(X.AI_ROMANCE.length===8&&X.AI_ROMANCE.join(',')==='cyj,ljy,yxk,lxt,ctr,zny,zmy,zzy','好感度名单 8 人（常一江+七位同学），闻一鸣/常爷爷不是攻略对象');
+let fifo=mk('b');
+X.callTool('switchSprite',{id:'cyj',expression:'nrm'},fifo.ctx);
+X.callTool('switchSprite',{id:'ljy',expression:'hap'},fifo.ctx);
+var r3=X.callTool('switchSprite',{id:'zny',expression:'nrm'},fifo.ctx);
+ok(r3.ok&&r3.replaced==='cyj'&&fifo.ctx.state.slots.length===2&&fifo.ctx.state.slots[0].id==='ljy'&&fifo.ctx.state.slots[1].id==='zny','双槽位 FIFO：第三个上场顶掉先上的常一江，slots 保持 2 个');
+var rPos=X.callTool('switchSprite',{id:'ctr',expression:'hap',position:'left'},fifo.ctx);
+ok(rPos.ok&&rPos.position==='left'&&rPos.replaced==='zny'&&fifo.ctx.state.slots.some(function(s){return s.id==='ctr'&&s.side==='l'}),'position 能指定站左，左边的旧人被请下场');
+ok(om[1].content.indexOf('银白长卷发双马尾')>=0&&om[1].content.indexOf('紫色猫咪发夹')>=0&&om[1].content.indexOf('蝴蝶结')>=0,'开局请求含更新后的角色外貌（赵鸣远兔耳、赵子一猫咪发夹、刘馨桐蝴蝶结）');
+ok(/正在发生的具体事/.test(om[1].content)&&/小冲突或小悬念/.test(om[1].content)&&/禁止以天气描写、起床、迟到开场/.test(om[1].content)&&/必须有常一江/.test(om[1].content),'开局请求含新要求：具体事、小冲突/悬念、禁天气起床迟到、常一江在场');
 const pAct=X.AI_ENGINE.parseTurn(JSON.stringify({lines:[{kind:'speak',speaker:'C',text:'x',done:true}],actions:[1,2,3,4,5,6,7,8,9].map(function(){return {name:'hideSprite',args:{id:'ljy'}}}),options:['a'],scene:'x',memo:'m'}));
 ok(pAct.turn&&pAct.turn.actions.length===8&&pAct.warns.some(function(w){return /actions 超过 8 个/.test(w)}),'parseTurn 里 actions 超过 8 个只留前 8 个并记 warns');
 const pMemo=X.AI_ENGINE.parseTurn(JSON.stringify({lines:[{kind:'speak',speaker:'C',text:'x',done:true}],actions:[],options:['a'],scene:'x',memo:'一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十'}));
@@ -180,8 +252,9 @@ ok(/同一个场景、同一时刻不要重复生成 CG/.test(sys)&&/已经生�
 ok(/神秘小药水/.test(sys)&&/从背包里给他喝神秘小药水/.test(sys),'提示词说明背包里有神秘小药水、玩家能从背包给常一江喝');
 ok(X.CHARACTERS.yxk.look==='体型偏胖，乱黑发，不戴眼镜，穿校服，胸口有神秘学风格的五角星徽章。','杨小焜 look 定下来：体型偏胖、不戴眼镜，校服胸口五角星徽章');
 ok(X.CHARACTERS.yxk.states&&X.CHARACTERS.yxk.states.indexOf('乱黑发低马尾')>=0,'杨小焜性转版 look：乱黑发低马尾、不戴眼镜');
-ok(X.CHARACTERS.lxt.look&&X.CHARACTERS.lxt.look.indexOf('紫色猫咪发夹')>=0&&X.CHARACTERS.lxt.look.indexOf('红蝴蝶结')<0,'刘馨桐 look 按新立绘：紫色发带+猫咪发夹，没有红蝴蝶结');
-ok(X.CHARACTERS.lxt.states&&X.CHARACTERS.lxt.states.indexOf('紫色蝴蝶结领结')>=0,'刘馨桐性转版：黑色碎短发、猫咪发夹、紫色蝴蝶结领结');
+ok(X.CHARACTERS.lxt.look&&X.CHARACTERS.lxt.look.indexOf('蝴蝶结')>=0&&X.CHARACTERS.lxt.look.indexOf('紫色猫咪发夹')<0,'刘馨桐 look 改回旧造型：黑长高马尾蝴蝶结，没有紫色猫咪发夹');
+ok(X.CHARACTERS.lxt.states&&X.CHARACTERS.lxt.states.indexOf('黑色碎短发')>=0&&X.CHARACTERS.lxt.states.indexOf('红绳')>=0,'刘馨桐性转版：黑色碎短发、手腕红绳');
+ok(X.CHARACTERS.zzy.look.indexOf('紫色猫咪发夹')>=0&&X.CHARACTERS.zzy.look.indexOf('紫色发带')>=0,'赵子一 look 是新造型：紫色发带+猫咪发夹（换名后）');
 ok(X.CHARACTERS.ctr.look&&X.CHARACTERS.ctr.look.indexOf('贝雷帽')>=0&&X.CHARACTERS.ctr.look.indexOf('斗篷')>=0,'陈天睿 look 按新立绘：卷棕发、红贝雷帽、红斗篷');
 ok(X.CHARACTERS.zmy.look&&X.CHARACTERS.zmy.look.indexOf('短黑发')>=0&&X.CHARACTERS.zmy.look.indexOf('圆脸')>=0,'赵鸣远 look 按用户照片：短黑发、圆脸、笑起来眼睛弯弯');
 ok(X.CHARACTERS.zmy.states&&X.CHARACTERS.zmy.states.indexOf('银白长卷发双马尾')>=0&&X.CHARACTERS.zmy.states.indexOf('垂耳兔耳')>=0&&X.CHARACTERS.zmy.states.indexOf('金铃铛')>=0,'赵鸣远性转版按实际贴图：银白长卷发双马尾、垂耳兔耳、铃铛蝴蝶结');
@@ -189,14 +262,16 @@ ok(X.CHARACTERS.wym.look&&X.CHARACTERS.wym.look.indexOf('手机不离手')>=0,'�
 ok(X.CHARACTERS.gp.look&&X.CHARACTERS.gp.look.indexOf('围裙')>=0,'常爷爷 look：灰色短发、围裙、毛巾');
 ok(X.CHARACTERS.cyj.look&&X.CHARACTERS.cyj.look.indexOf('短黑发')>=0,'常一江 look：短黑发、校服、单肩包');
 ok(!X.CHARACTERS.bun&&X.AI_SPRITES.zmy.files.filter(function(f){return f.indexOf('spr_zmyx')===0}).length===8,'赵鸣远性转版 8 张全齐（旧 bun 临时登记已删，兔耳套就是 zmyx）');
-ok(['yxk','lxt','ctr','zmy'].every(function(id){return X.CHARACTERS[id].sprite.expr.length===8}),'yxk/lxt/ctr/zmy 的 sprite.expr 已同步到 8 个表情');
+ok(['yxk','ctr','zmy','zzy'].every(function(id){return X.CHARACTERS[id].sprite.expr.length===8}),'yxk/ctr/zmy/zzy 的 sprite.expr 已同步到 8 个表情');
+ok(X.CHARACTERS.lxt.sprite.expr.length===3&&X.AI_SPRITES.lxt.files.length===4,'刘馨桐恢复旧版：expr 3 个（nrm/hap/ann）、文件 4 个（含性转版 nrm）');
 ok(X.CHARACTERS.zzy.look.indexOf('长发')>=0,'赵子一 look 仍按用户新设定（长发睡神），不因旧立绘改回');
 ok(X.CHARACTERS.zny.look.indexOf('不戴眼镜')>=0&&X.CHARACTERS.zny.look.indexOf('也不拿手机')>=0,'张宁远 look 明写不戴眼镜、不拿手机');
 // 7 性转立绘表情一致：五处（文件、AI_SPRITES、NPC_EXPR、提示词）都按 8 个表情对齐，不再写“只有 nrm”
 ok(sys.indexOf('性转版只有 nrm')<0&&X.AI_TOOLS.filter(function(t){return t.name==='switchSprite'})[0].desc.indexOf('性转版只有 nrm')<0,'提示词和 switchSprite 描述里不再写“性转版只有 nrm”');
-['ljy','yxk','lxt','ctr','zny','zmy'].forEach(function(id){
+['ljy','yxk','ctr','zny','zmy','zzy'].forEach(function(id){
 ok(X.AI_SPRITES[id].files.filter(function(f){return f.indexOf('spr_'+id+'x_sch_')===0}).length===8&&X.CHARACTERS[id].sprite.expr.length===8&&new RegExp(X.CHARACTERS[id].name+'（'+id+'.*性转版表情.*（8 个）').test(sys),id+' 性转版：文件/AI_SPRITES/NPC_EXPR/提示词都是 8 个表情');
 });
+ok(X.AI_SPRITES.lxt.files.filter(function(f){return f.indexOf('spr_lxtx_sch_')===0}).length===1&&new RegExp(X.CHARACTERS.lxt.name+'（lxt.*性转版表情.*（1 个）').test(sys),'刘馨桐性转版只有 1 张（nrm），提示词写（1 个）');
 // 8 兔耳少女能说话：性转版代号按原角色算，说话人/名字/记录都不掉成旁白或原样代号
 ok(ctx.aiLineSpeaker('zmyx')==='zmy'&&ctx.aiLineSpeaker('ljyx')==='ljy'&&ctx.aiLineSpeaker('zmy')==='zmy','aiLineSpeaker 把 zmyx/ljyx 映射回原角色代号');
 ok(X.AI_ENGINE.nameOf('zmyx')==='赵鸣远'&&X.AI_ENGINE.nameOf('ljyx')==='李佳瑜','AI_ENGINE.nameOf 把性转版代号映射回原角色名字');
@@ -238,10 +313,10 @@ ok(fetchN===0&&res2[0].reused===true&&res2[0].url==='https://mock.test/cg-old.pn
 // 11 立绘鉴赏：分组从 AI_SPRITES 现场生成，不手写数量；性转版单独成组
 ok(typeof X.aiSprGroups==='function','立绘鉴赏分组函数 aiSprGroups 存在');
 const sprGroups=X.aiSprGroups();
-ok(sprGroups.length===17,'立绘鉴赏分 17 组（常一江男女版 + 6 人×原版/性转 + 闻一鸣/赵子一/常爷爷）');
+ok(sprGroups.length===18,'立绘鉴赏分 18 组（常一江男女版 + 7 人×原版/性转 + 闻一鸣/常爷爷）');
 ok(sprGroups.reduce(function(a,g){return a+g.files.length},0)===onDisk.length,'鉴赏阁文件总数与磁盘一致（'+onDisk.length+' 张）');
 ok(sprGroups.every(function(g){return g.files.every(function(f){return onDisk.indexOf(f)>=0})}),'鉴赏阁每组文件都在磁盘上');
-ok(sprGroups.filter(function(g){return g.label.indexOf('性转')>=0}).length===6,'性转版单独成组，共 6 组');
+ok(sprGroups.filter(function(g){return g.label.indexOf('性转')>=0}).length===7,'性转版单独成组，共 7 组');
 ok(sprGroups.filter(function(g){return g.label==='常一江（男）'})[0].files.length===43&&sprGroups.filter(function(g){return g.label==='常一江（女）'})[0].files.length===32,'常一江男版 43 张、女版 32 张（朱丽叶 5、男娘 6 含在内）');
 ok(sprGroups.every(function(g){return g.files.length>0}),'鉴赏阁每组至少一张');
 console.log(fails?('FAILED '+fails):'ALL PASS');process.exit(fails?1:0);

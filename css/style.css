@@ -23,37 +23,51 @@ body{background:#0c0a1a;color:var(--paper);font-family:var(--f-ui);overflow:hidd
 .bg.on{opacity:1}
 
 /* 立绘：头肩像。整体落在对话框上方，肩部贴着对话框上沿；只柔化顶部与左右切边，下缘不再淡出 */
-/* #spr 与 #npc 同宽（都是 880×800 的图，宽高比 1.1）：之前 #spr 按旧 560×743 图的
-   0.7537 算，主角在画面里比同学小一圈；现在和同学同比例，立绘文件本身已按底部对齐重切 */
+/* 左右两个一样大的立绘位（都是 880×800 的图，宽高比 1.1）：左槽位 #spr 在 30%，右槽位 #npc 在 70%，
+   尺寸、位置、出现规则全部角色一视同仁，主角不再有中央大位、不再自动占位/让位。右槽位的人朝左看（镜像）。 */
 #spr{--sb:calc(var(--fs)*4.86 + 82px);--sh:min(500px,calc(720px - var(--sb) - 10px));
-  position:absolute;left:50%;bottom:var(--sb);height:var(--sh);width:calc(var(--sh)*1.1);margin-left:calc(var(--sh)*-.55);opacity:0;transition:opacity .35s;pointer-events:none}
+  position:absolute;left:30%;bottom:var(--sb);height:var(--sh);width:calc(var(--sh)*1.1);margin-left:calc(var(--sh)*-.55);opacity:0;transition:opacity .35s,filter .25s;pointer-events:none}
 #spr.on{opacity:1}
-/* 全身立绘（朱丽叶 jul / 女仆装 mad）：整张图放大，头顶到对话框上沿，腰以下被对话框遮住 */
+/* 全身立绘（朱丽叶 jul / 男娘装 mad）：整张图放大，头顶到对话框上沿，腰以下被对话框遮住；框以所在槽位为中心 */
 #spr.full{top:0;height:auto;width:760px;margin-left:-380px;overflow:hidden}
 #spr.full img{inset:auto;left:0;top:34px;width:100%;height:1008px;object-position:center top}
-#spr.full .sh{display:none}
-/* 第二立绘位（同学）：左右同屏 */
+#npc.full{top:0;height:auto;width:760px;margin-left:-380px;overflow:hidden}
+#npc.full img{inset:auto;left:0;top:34px;width:100%;height:1008px;object-position:center top;transform:none}
+#spr.full .sh,#npc.full .sh{display:none}
+/* 右立绘位 */
 #npc{--sb:calc(var(--fs)*4.86 + 82px);--sh:min(500px,calc(720px - var(--sb) - 10px));
-  position:absolute;left:30%;bottom:var(--sb);height:var(--sh);width:calc(var(--sh)*1.1);margin-left:calc(var(--sh)*-.55);opacity:0;transition:opacity .3s,left .3s,filter .25s;pointer-events:none}
+  position:absolute;left:70%;bottom:var(--sb);height:var(--sh);width:calc(var(--sh)*1.1);margin-left:calc(var(--sh)*-.55);opacity:0;transition:opacity .3s,filter .25s;pointer-events:none}
 #npc.on{opacity:1}
-#npc.r{left:70%}
-#npc img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom}
-#npc.r img{transform:scaleX(-1)}
-#stage.dual #spr{left:70%}
-#stage.dualr #spr{left:30%}
-#stage.dual:not(.cyon) #npc,#stage.dualr:not(.cyon) #npc{left:50%}
-#spr{transition:opacity .35s,left .3s,filter .25s}
 #npc.dim,#spr.dim{filter:brightness(.62)}
 #stage.mob #npc{--sb:calc(var(--fs)*4.86 + 76px)}
 
-#spr img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;opacity:0;transition:opacity .22s;
+#spr img,#npc img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;opacity:0;transition:opacity .22s;
   -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 2.5%,#000 100%),linear-gradient(to right,transparent 0,#000 3%,#000 97%,transparent 100%);
   -webkit-mask-composite:source-in;mask-image:linear-gradient(to bottom,transparent 0,#000 2.5%,#000 100%),linear-gradient(to right,transparent 0,#000 3%,#000 97%,transparent 100%);mask-composite:intersect}
-#spr img.cur{opacity:1}
-#spr .sh{position:absolute;left:8%;right:8%;bottom:-2%;height:26%;background:radial-gradient(ellipse at center,rgba(0,0,0,.38),transparent 70%);filter:blur(10px)}
-#spr.pop{animation:pop .35s}
+#spr img.cur,#npc img.cur{opacity:1}
+#npc img{transform:scaleX(-1)}
+#spr .sh,#npc .sh{position:absolute;left:8%;right:8%;bottom:-2%;height:26%;background:radial-gradient(ellipse at center,rgba(0,0,0,.38),transparent 70%);filter:blur(10px)}
+#spr.pop,#npc.pop{animation:pop .35s}
 @keyframes pop{0%{transform:translateY(14px)}100%{transform:none}}
-#stage.nomo #spr.pop{animation:none}
+#stage.nomo #spr.pop,#stage.nomo #npc.pop{animation:none}
+/* 天气粒子层 + 时间滤镜层：盖在背景与立绘之上、对话框之下；不吃点击。
+   粒子只用 transform 动画（不触发重排），数量封顶；动态效果关了（.nomo）或系统要求减少动态时不显示粒子。 */
+#wx{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#wx i{position:absolute;top:-30px;display:block;will-change:transform}
+#wx i.wxr{width:2px;height:90px;background:linear-gradient(to bottom,transparent,rgba(174,194,255,.55));animation:wxrain .9s linear infinite}
+#wx i.wxs{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.92);animation:wxsnow 8s linear infinite}
+#wx i.wxp{width:16px;height:12px;background:var(--sakura);border-radius:80% 0 80% 0;opacity:.85;animation:wxpetal 10s linear infinite}
+@keyframes wxrain{from{transform:translate3d(0,-140px,0)}to{transform:translate3d(-46px,800px,0)}}
+@keyframes wxsnow{0%{transform:translate3d(0,-30px,0)}50%{transform:translate3d(var(--dx,20px),380px,0)}100%{transform:translate3d(0,780px,0)}}
+@keyframes wxpetal{0%{transform:translate3d(0,-30px,0) rotate(0deg)}50%{transform:translate3d(var(--dx,30px),380px,0) rotate(260deg)}100%{transform:translate3d(0,780px,0) rotate(520deg)}}
+#stage.nomo #wx{display:none}
+@media (prefers-reduced-motion:reduce){#wx{display:none}}
+/* 时间滤镜：清晨微亮、正午正常、黄昏暖色、夜晚深蓝；只盖颜色，不换背景图本身 */
+#wt{position:absolute;inset:0;pointer-events:none;background-color:transparent;transition:background-color .8s}
+#wt.wt-morning{background-color:rgba(255,244,214,.12)}
+#wt.wt-noon{background-color:transparent}
+#wt.wt-sunset{background-color:rgba(255,140,60,.18)}
+#wt.wt-night{background-color:rgba(10,20,80,.35)}
 #fl{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
 #fl.go{animation:flash 1s}
 @keyframes flash{0%{opacity:0}25%{opacity:1}100%{opacity:0}}
@@ -83,6 +97,7 @@ body{background:#0c0a1a;color:var(--paper);font-family:var(--f-ui);overflow:hidd
 #hud i{font-style:normal;color:var(--sakura);font-size:22px;line-height:1}
 #hud b{font:400 22px var(--f-disp);min-width:24px}
 #hud span{color:var(--lav2);font-weight:500;font-size:16px}
+#hud span#hudName{color:var(--paper);font-weight:700;font-size:17px}
 #hud.bump i{animation:beat .6s}
 @keyframes beat{30%{transform:scale(1.45)}}
 
@@ -160,6 +175,11 @@ body{background:#0c0a1a;color:var(--paper);font-family:var(--f-ui);overflow:hidd
 .seg{display:flex;gap:12px}
 .seg button{font:600 26px var(--f-ui);width:164px;padding:12px 0;border-radius:12px;border:2px solid rgba(185,169,255,.7);background:rgba(255,255,255,.06);color:var(--paper);cursor:pointer}
 .seg button.on{background:var(--lav);color:var(--ink)}
+/* 好感页签：八个人，换行排；每人一个页签 + 一个钉按钮 */
+#affTabs{flex-wrap:wrap;gap:8px}
+#affTabs .aff-tab{display:inline-flex;align-items:center;gap:2px}
+#affTabs .aff-tab button[data-aff]{width:auto;min-width:0;padding:10px 16px;font-size:22px}
+#affTabs .aff-tab button.pin{width:auto;min-width:0;padding:6px 8px;font-size:18px;border:none;background:none}
 #cp{font:500 23px/1.7 var(--f-ui);color:var(--gold);text-align:center;min-height:80px;max-width:920px}
 
 /* 存档 */
@@ -384,6 +404,18 @@ body{background:#0c0a1a;color:var(--paper);font-family:var(--f-ui);overflow:hidd
 .bgr .mb{min-width:104px}
 #cgv{position:absolute;inset:0;z-index:90;display:none;background:#000 center/contain no-repeat;cursor:zoom-out}
 #cgv.on{display:block}
+/* CG 生成状态：调图片接口期间在画面中央显示，别让用户干等以为卡住了 */
+#cgGen{position:absolute;left:50%;top:36%;transform:translate(-50%,-50%);z-index:85;display:none;flex-direction:column;align-items:center;gap:10px;padding:18px 26px;border-radius:16px;background:rgba(20,14,44,.88);border:1.5px solid rgba(185,169,255,.55);color:#fff;text-align:center;max-width:82%}
+#cgGen.on{display:flex}
+#cgGen .cg-spin{width:34px;height:34px;border-radius:50%;border:4px solid rgba(185,169,255,.35);border-top-color:#fff;animation:cgspin 1s linear infinite}
+#cgGen.fail .cg-spin{display:none}
+@keyframes cgspin{to{transform:rotate(360deg)}}
+#cgGen .cg-gen-t{display:flex;flex-direction:column;gap:4px}
+#cgGen b{font-size:20px}
+#cgGen #cgGenMoment{font-size:16px;color:var(--lav)}
+#cgGen small{font-size:14px;color:#ffb3c1;max-width:420px}
+#cgGen .cg-gen-btns{display:flex;gap:10px}
+#cgGen .cg-gen-btns .btn{width:auto;padding:6px 16px;font-size:16px}
 #stage.mob .cgc b,#stage.mob .bgr{font-size:24px}#stage.mob .cgc .cgi{height:210px}
 #stage.mob .bgr .mb{font-size:21px;padding:8px 14px}
 /* v24：标题菜单增加到 7 个按钮，收紧间距避免溢出 */

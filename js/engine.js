@@ -26,7 +26,7 @@ loadSet();
 function saveSet(){lset('xyl_set',JSON.stringify(settings))}
 
 /* ---------- 状态 ---------- */
-var V={},cur={i:0,bg:'',bgm:0,cy:{on:false,o:'sch',e:'nrm'},np:{on:false,id:'',e:'nrm',side:'l'},lbl:''};
+var V={},cur={i:0,bg:'',bgm:0,slots:{l:null,r:null},lbl:''};
 var typing=false,tmr=null,full='',ci=0,hidden=false,logs=[],inGame=false,autoT=null;
 function tok(t){
   if(typeof t==='function')t=t(V);
@@ -182,7 +182,8 @@ Object.keys(JULMAD).forEach(function(o){JULMAD[o].forEach(function(e){
   i.onload=function(){if(!i.naturalWidth)BAD[n]=1};i.onerror=function(){BAD[n]=1};i.src=img(n);plTrack(i);
 })});
 function isFull(f){return /^spr_cyjb_(jul|mad)_/.test(f)}
-function bad(n){if(BAD[n])return;BAD[n]=1;if(cur.cy.on)showCy();refreshTitleSprite()}
+function bad(n){if(BAD[n])return;BAD[n]=1;if(cyjSlot())showSlots();refreshTitleSprite()}
+function cyjSlot(){return (cur.slots.l&&cur.slots.l.id==='cyj')?cur.slots.l:((cur.slots.r&&cur.slots.r.id==='cyj')?cur.slots.r:null)}
 function sprName(x,o,e,nocd){
   var other=o==='sch'?'rst':'sch';
   if(!nocd&&V&&V.cd&&x==='b'){var pre=[e].concat(FB[e]||[],['nrm']);for(var k=0;k<pre.length;k++){var q='spr_cyjb_'+V.cd+'_'+pre[k];if(!BAD[q])return q}}
@@ -190,72 +191,112 @@ function sprName(x,o,e,nocd){
   for(var i=0;i<c.length;i++){var n='spr_cyj'+x+'_'+c[i][0]+'_'+c[i][1];if(!BAD[n])return n}
   return 'spr_cyj'+x+'_'+o+'_nrm';
 }
-var sl=0;
 /* CG（含全员变身图 tsall）本身已经画了人物：播 CG 时不再叠立绘，剧本里写没写 CY / NP 都一样 */
 function onCg(){var b=cur.bg||'';return b==='tsall'||b.indexOf('cg_')===0}
-function showCy(){
-  var s=$('spr'),hide=!cur.cy.on||onCg();stage.classList.toggle('cyon',!hide);
-  if(hide){s.classList.remove('on');return}
-  var f=sprName(V.sex,cur.cy.o,cur.cy.e);
-  var a=$('si'+sl),b=$('si'+(1-sl));
-  var wasOn=s.classList.contains('on');
+/* ---- 立绘位：左右两个一样大的槽位，所有角色一视同仁 ----
+   cur.slots={l:槽位|null, r:槽位|null}，槽位 {id, e, o?（仅常一江的服装）}。
+   左槽位是 #spr（si0/si1 交叉淡入），右槽位是 #npc（npi0/npi1 交叉淡入），渲染逻辑同一套；
+   常一江按性别/服装/戏服选文件（sprName），同学按 spr_<id>[x]_sch_<表情> 候选链选文件。
+   常一江不再常驻中央、不再自动占位/让位：只有被叫上场才出现，同学上场不挤他。 */
+var SLOT_EL={l:'spr',r:'npc'};
+var SLOT_IMG={l:['si0','si1'],r:['npi0','npi1']};
+var slotTog={l:0,r:0}, slotTok={l:0,r:0};
+function slotFile(slot){
+  if(!slot)return null;
+  if(slot.id==='cyj')return sprName(V.sex,slot.o||'sch',slot.e||'nrm');
+  var tr=[slot.e,'nrm','hap'],ids=(V.swp&&V.swp[slot.id])?[slot.id+'x',slot.id]:[slot.id],cand=[];
+  ids.forEach(function(id){tr.forEach(function(e){var n='spr_'+id+'_sch_'+e;if(cand.indexOf(n)<0&&!NBAD[n])cand.push(n)})});
+  return cand[0]||null;
+}
+function badSlot(side,f){
+  if(!f)return;
+  if(/^spr_cyj/.test(f)){if(BAD[f])return;BAD[f]=1;refreshTitleSprite()}
+  else{if(NBAD[f])return;NBAD[f]=1}
+  if(cur.slots[side])showSlot(side);
+}
+function showSlot(side){
+  var slot=cur.slots[side], el=$(SLOT_EL[side]);
+  if(!slot||onCg()){slotTok[side]++;el.classList.remove('on');return}
+  var f=slotFile(slot);
+  if(!f){slotTok[side]++;el.classList.remove('on');return}
+  var ids=SLOT_IMG[side], tog=slotTog[side];
+  var a=$(ids[tog]), b=$(ids[1-tog]);
+  var wasOn=el.classList.contains('on');
+  el.classList.toggle('full',isFull(f));
   if(a.dataset.k!==f){
+    var tk=++slotTok[side];
     var swap=function(){
+      if(tk!==slotTok[side])return; /* 已被之后的指令取代（例如已撤下），不再显示 */
       b.onload=null;
       if(!wasOn){a.style.transition=b.style.transition='none'}
-      s.classList.toggle('full',isFull(f));
-      b.classList.add('cur');a.classList.remove('cur');sl=1-sl;
+      b.classList.add('cur');a.classList.remove('cur');slotTog[side]=1-tog;
       if(!wasOn){void b.offsetWidth;a.style.transition=b.style.transition=''}
     };
-    b.onerror=function(){b.onerror=null;bad(f)};
+    b.onerror=function(){b.onerror=null;if(tk===slotTok[side])badSlot(side,f)};
     if(b.dataset.k!==f){b.dataset.k=f;b.src=img(f)}
     if(b.complete&&b.naturalWidth)swap();else b.onload=swap;
   }
-  if(!wasOn){s.classList.remove('pop');void s.offsetWidth;s.classList.add('pop')}
-  s.classList.add('on');
+  if(!wasOn){el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop')}
+  el.classList.add('on');
+}
+function showSlots(){showSlot('l');showSlot('r')}
+function hideSlot(side){slotTok[side]++;var el=$(SLOT_EL[side]);if(el)el.classList.remove('on')}
+/* ---- 天气 + 时间（AI 模式 setWeather 用）----
+   #wx 是粒子层（雨丝/雪花/花瓣，只用 transform 动画，数量封顶），#wt 是时间滤镜层
+   （颜色盖在背景与立绘上，不换背景图本身）。当前天气时间记在 cur 上，存档/回溯由 ai-ui.js 管；
+   反复调同一组值不重建粒子层，不叠加。低端机（CPU ≤4 核或内存 ≤4GB）粒子减半；
+   动态效果关了（settings.motion==0）只改滤镜、不建粒子。 */
+var AI_WX_N={rain:60,snow:40,petals:30}; /* 粒子数量上限：雨 60 条、雪 40 片、花瓣 30 片 */
+function wxLowEnd(){try{if(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)return true;if(navigator.deviceMemory&&navigator.deviceMemory<=4)return true}catch(e){}return false}
+function setWeather(weather,time){
+  weather=weather||cur.weather||'clear';
+  if(['clear','rain','snow','petals','none'].indexOf(weather)<0)weather=cur.weather||'clear';
+  if(time===undefined||time===null||time==='keep')time=cur.time||'noon';
+  if(['morning','noon','sunset','night'].indexOf(time)<0)time=cur.time||'noon';
+  if(cur.weather===weather&&cur.time===time)return {weather:weather,time:time,unchanged:true};
+  cur.weather=weather;cur.time=time;
+  var wx=$('wx'),wt=$('wt');
+  if(wx){
+    wx.innerHTML=''; /* 先清掉旧粒子再建新的：反复调也不会叠加 */
+    if((weather==='rain'||weather==='snow'||weather==='petals')&&settings.motion!==0){
+      var n=AI_WX_N[weather]||0;
+      if(wxLowEnd())n=Math.ceil(n/2); /* 低端机减半：雨 30、雪 20、花瓣 15 */
+      var cls=weather==='rain'?'wxr':(weather==='snow'?'wxs':'wxp');
+      for(var i=0;i<n;i++){
+        var p=document.createElement('i');p.className=cls;
+        p.style.left=(Math.random()*100)+'%';
+        if(weather==='rain'){p.style.animationDuration=(0.7+Math.random()*0.5)+'s';p.style.animationDelay=(-Math.random()*1.2)+'s'}
+        else if(weather==='snow'){var sd=6+Math.random()*5;p.style.width=p.style.height=(6+Math.random()*5)+'px';p.style.animationDuration=sd+'s';p.style.animationDelay=(-Math.random()*sd)+'s';p.style.setProperty('--dx',(Math.random()*60-30)+'px')}
+        else{var pd=8+Math.random()*6;p.style.animationDuration=pd+'s';p.style.animationDelay=(-Math.random()*pd)+'s';p.style.setProperty('--dx',(Math.random()*80-40)+'px')}
+        wx.appendChild(p);
+      }
+    }
+  }
+  if(wt)wt.className='wt-'+time;
+  return {weather:weather,time:time};
+}
+/* 说话时把没说话那边的立绘压暗（w 是说话人：'C'=常一江，或中文名）。之前 npDim 没人调 w，现在一样走桥接。 */
+function slotDim(w){
+  if(!w)return;
+  ['l','r'].forEach(function(side){
+    var slot=cur.slots[side];if(!slot)return;
+    var nm=slot.id==='cyj'?'常一江':NPN[slot.id];
+    var sp=(w==='C'&&slot.id==='cyj')||w===nm;
+    $(SLOT_EL[side]).classList.toggle('dim',!sp);
+  });
 }
 
-/* ---- 第二立绘位：同学左右同屏。图缺失时自动不显示，常一江保持居中 ---- */
+/* ---- 立绘预载：缺图的先标记为坏图，之后不再请求 ---- */
 var NPN={ljy:'李佳瑜',yxk:'杨小焜',lxt:'刘馨桐',ctr:'陈天睿',zny:'张宁远',zmy:'赵鸣远',wym:'闻一鸣',zzy:'赵子一',gp:'常爷爷'};
 var NBAD={};
 /* 同学立绘预载：缺图的先标记为坏图，之后不再请求 */
-var NPC_PRELOAD={"ljy": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "ljyx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "yxk": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "yxkx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "lxt": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "lxtx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "ctr": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "ctrx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zny": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "znyx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zmy": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zmyx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "wym": ["nrm", "hap"], "wymx": [], "zzy": ["nrm", "hap"], "zzyx": [], "gp": ["nrm"], "gpx": []};
-var NPC_X=["ljy", "yxk", "lxt", "ctr", "zny", "zmy"];
+var NPC_PRELOAD={"ljy": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "ljyx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "yxk": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "yxkx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "lxt": ["nrm", "hap", "ann"], "lxtx": ["nrm"], "ctr": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "ctrx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zny": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "znyx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zmy": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zmyx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "wym": ["nrm", "hap"], "wymx": [], "zzy": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zzyx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "gp": ["nrm"], "gpx": []};
+var NPC_X=["ljy", "yxk", "lxt", "ctr", "zny", "zmy", "zzy"];
 setTimeout(function(){Object.keys(NPC_PRELOAD).forEach(function(id){NPC_PRELOAD[id].forEach(function(e){
   var n='spr_'+id+'_sch_'+e,i=new Image();i.onerror=function(){NBAD[n]=1};i.src=img(n)})});
   NPC_X.forEach(function(id){var nx='spr_'+id+'x_sch_nrm',im=new Image();im.onerror=function(){NBAD[nx]=1};im.src=img(nx)});},1200);
-function npHide(){npTok++;$('npc').classList.remove('on');stage.classList.remove('dual');stage.classList.remove('dualr')}
-function npShow(){var r=cur.np.side==='r';$('npc').className='on'+(r?' r':'');stage.classList.toggle('dual',!r);stage.classList.toggle('dualr',r);npDim()}
-function npDim(w){
-  var on=cur.np&&cur.np.on&&$('npc').classList.contains('on');
-  $('npc').classList.toggle('dim',!!(on&&w==='C'));
-  $('spr').classList.toggle('dim',!!(on&&w&&w!=='C'&&w===NPN[cur.np.id]));
-}
-var npTok=0;
-function showNp(){
-  var tk=++npTok;
-  if(!cur.np||!cur.np.on||!cur.np.id||onCg()){npHide();return}
-  var tr=[cur.np.e,'nrm','hap'],ids=(V.swp&&V.swp[cur.np.id])?[cur.np.id+'x',cur.np.id]:[cur.np.id],cand=[];
-  ids.forEach(function(id){tr.forEach(function(e){var n='spr_'+id+'_sch_'+e;if(cand.indexOf(n)<0&&!NBAD[n])cand.push(n)})});
-  var im=$('npi');
-  (function tryNext(k){
-    if(tk!==npTok)return;                    // 已被之后的指令取代（例如已经 NPOFF），不再显示
-    if(k>=cand.length){npHide();return}
-    var n=cand[k];
-    if(im.dataset.k===n&&im.complete&&im.naturalWidth){npShow();return}
-    var t=new Image();
-    t.onload=function(){
-      if(tk!==npTok)return;
-      im.onload=function(){im.onload=null;if(tk===npTok&&cur.np&&cur.np.on)npShow()};
-      im.dataset.k=n;im.src=img(n);
-      if(im.complete&&im.naturalWidth){im.onload=null;npShow()}
-    };
-    t.onerror=function(){NBAD[n]=1;tryNext(k+1)};
-    t.src=img(n);
-  })(0);
-}
-function hideSprTemp(){$('spr').classList.remove('on');$('npc').classList.remove('on');stage.classList.remove('dual');stage.classList.remove('dualr')}
-function restoreSpr(){showCy();showNp()}
+function hideSprTemp(){hideSlot('l');hideSlot('r')}
+function restoreSpr(){showSlots()}
 var tLast={};
 function toast(t,c){var nw=Date.now();if(tLast[t]&&nw-tLast[t]<3000)return;tLast[t]=nw;
   var d=document.createElement('div');d.className='tt'+(c?' ch2':'');d.textContent=t;$('toast').appendChild(d);
@@ -281,16 +322,17 @@ window.XYL_AI={
     if(V.aff>old)sfx('heart');else if(V.aff<old)sfx('down');
     updHud();
   },
-  setAffOther:function(id,nv){AIAFF[id]=Math.max(-16,Math.min(72,nv))},
+  setAffOther:function(id,nv){AIAFF[id]=Math.max(-16,Math.min(72,nv));updHud()},
   getAff:function(id){return id==='cyj'?(V.aff||0):(AIAFF[id]||0)},
   initV:function(o){V=Object.assign({},o);updHud()},
-  setProtagonist:function(e,o){cur.cy.on=true;if(o)cur.cy.o=o;cur.cy.e=e||'nrm';showCy()},
-  hideProtagonist:function(){cur.cy.on=false;showCy()},
-  setNPC:function(id,e,side){cur.np={on:true,id:id,e:e||'nrm',side:side||'l'};showNp()},
-  hideNPC:function(){cur.np.on=false;showNp()},
+  setSprite:function(id,e,side,outfit){side=(side==='r')?'r':'l';var s={id:id,e:e||'nrm'};if(id==='cyj'&&outfit)s.o=outfit;cur.slots[side]=s;showSlot(side)},
+  hideSprite:function(a){if(a==='l'||a==='r'){cur.slots[a]=null;hideSlot(a);return}['l','r'].forEach(function(side){if(cur.slots[side]&&cur.slots[side].id===a){cur.slots[side]=null;hideSlot(side)}})},
+  dimSpeaker:function(w){slotDim(w)},
+  setWeather:setWeather, /* 天气粒子 + 时间滤镜（AI 模式 setWeather 工具） */
   /* 药水：常一江喝药水变性，男 ↔ 女来回切换，返回新性别 'b'/'g' */
-  swapGender:function(){V.sex=V.sex==='g'?'b':'g';showCy();updHud();return V.sex},
+  swapGender:function(){V.sex=V.sex==='g'?'b':'g';showSlots();updHud();return V.sex},
   refreshTitle:function(){refreshTitle()},
+  refreshHud:function(){updHud()},
   toTitle:function(){toTitle()}
 };
 function fx(n){
@@ -318,11 +360,20 @@ function updHud(){
   var on=inGame&&settings.hud==1&&!hidden&&V&&V.aff!=null;
   $('hud').classList.toggle('on',!!on);
   if(!on)return;
-  $('hudn').textContent=V.aff;$('hudl').textContent=lvOf(V.aff)[1];
+  /* 左上角只显示被钉的那个人（默认常一江）：名字 + 好感数值 + 档位。钉谁存在 AI 存档里（AIS.hudPin），
+     没进 AI 模式时用本地默认值 'cyj'。 */
+  var pin=hudPinGet(), a=pin==='cyj'?(V.aff||0):(window.XYL_AI&&XYL_AI.getAff?XYL_AI.getAff(pin):0);
+  $('hudName').textContent=pin==='cyj'?'常一江':(NPN[pin]||pin);
+  $('hudn').textContent=a;$('hudl').textContent=pin==='cyj'?lvOf(a)[1]:lvOfSub(a)[1];
 }
-/* 好感页面三页签：常一江（主角）/ 张宁远 / 李佳瑜（副可攻略对象）。
-   副可攻略的好感档位与主角刻度相同（-16~72），描述里 {N} 换成角色名。 */
-var AFF_TABS=['cyj','zny','ljy'],affTab='cyj';
+/* 钉人：AI 存档里的 AIS.hudPin 为准；没存档/没进 AI 模式时用本地值（默认常一江）。 */
+var hudPinLocal='cyj';
+function hudPinGet(){if(window.XYL_AI&&window.XYL_AI.getHudPin){var p=window.XYL_AI.getHudPin();if(p)return p}return hudPinLocal}
+function hudPinSet(id){hudPinLocal=id;if(window.XYL_AI&&window.XYL_AI.setHudPin)window.XYL_AI.setHudPin(id);updHud()}
+/* 好感页面八页签：常一江 + 七位同学（闻一鸣、常爷爷不是攻略对象，没有好感度）。
+   副可攻略的好感档位与主角刻度相同（-16~72），描述里 {N} 换成角色名。
+   每个页签旁边有个钉按钮：点一下把这个人钉到左上角（📌），再点取消回默认（常一江）。 */
+var AFF_TABS=['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy'],affTab='cyj';
 var LV2=[[0,'刚认识','{N}只知道你是班里的新同学。'],[10,'熟悉起来','{N}见到你会主动打招呼了。'],[22,'好朋友','{N}遇到事会第一个想到你。'],[34,'亲近','你们之间已经不需要太多解释。'],[48,'心动','{N}看你的时候，耳尖会悄悄变红。'],[62,'非你不可','这一年里，你是{N}最重要的人。']];
 var LVN2=[[-99,'彻底决裂','{N}看到你就绕开走。'],[-12,'厌恶','{N}对你只剩下冷脸。'],[-7,'互相无视','你们说话的次数，一只手数得过来。'],[-3,'嫌弃','{N}看你的眼神里多了几分不耐烦。']];
 function lvOfSub(a){var r=LV2[0];if(a<0){r=LVN2[0];LVN2.forEach(function(l){if(a>=l[0])r=l});return r}LV2.forEach(function(l){if(a>=l[0])r=l});return r}
@@ -335,13 +386,29 @@ function affSpriteFor(id,a){
   if(!NBAD[fb])return fb;
   return 'spr_'+id+'_sch_nrm';
 }
+/* 好感页签是动态生成的（AFF_TABS 八个人，每人一个页签 + 一个钉按钮）。 */
+function renderAffTabs(){
+  var tabs=$('affTabs');if(!tabs)return;
+  tabs.innerHTML='';
+  var pin=hudPinGet();
+  AFF_TABS.forEach(function(tid){
+    var w=document.createElement('span');w.className='aff-tab';
+    var b=document.createElement('button');b.setAttribute('data-aff',tid);b.textContent=tid==='cyj'?'常一江':(NPN[tid]||tid);
+    if(tid===affTab)b.classList.add('on');
+    b.onclick=stop(function(){affTab=tid;renderAff()});
+    var p=document.createElement('button');p.className='pin';p.setAttribute('data-pin',tid);
+    p.title=tid===pin?'取消钉在左上角（回到默认常一江）':'钉到左上角';
+    p.textContent=tid===pin?'📌':'📍';
+    p.onclick=stop(function(){hudPinSet(tid===pin?'cyj':tid);renderAff()});
+    w.appendChild(b);w.appendChild(p);tabs.appendChild(w);
+  });
+}
 function renderAff(){
   var id=affTab, isMain=id==='cyj';
   var name=isMain?'常一江':NPN[id];
   var a=isMain?(V.aff||0):(window.XYL_AI&&XYL_AI.getAff?XYL_AI.getAff(id):0);
   var l=isMain?lvOf(a):lvOfSub(a);
-  var tabs=$('affTabs');
-  if(tabs){var bs=tabs.querySelectorAll('button');for(var i=0;i<bs.length;i++)bs[i].classList.toggle('on',bs[i].getAttribute('data-aff')===id)}
+  renderAffTabs();
   var sub=$('affSub');if(sub)sub.textContent=name+'的好感度';
   $('affn').textContent=a;$('affm').textContent='/ '+AFF_MAX;
   var bar=$('affbar'),ng=a<0;bar.classList.toggle('neg',ng);$('affp').classList.toggle('neg',ng);
@@ -359,7 +426,7 @@ function renderAff(){
     if(!items.length){var d=document.createElement('span');d.className='chip';d.textContent='暂无道具';it.appendChild(d)}
     else items.forEach(function(x){var c=document.createElement('span');c.className='chip ok';c.textContent=x.name;if(x.desc)c.title=x.desc;it.appendChild(c)})}
   var e2=a<0?'ann':a>=48?'shy':a>=22?'hap':'nrm';
-  $('affi').src=img(isMain?sprName(V.sex||'b',cur.cy.o||'sch',e2,true):affSpriteFor(id,a));
+  $('affi').src=img(isMain?sprName(V.sex||'b',(cyjSlot()&&cyjSlot().o)||'sch',e2,true):affSpriteFor(id,a));
 }
 function openAff(id){
   if(!inGame)return;
@@ -387,7 +454,7 @@ function openScr(id){
 }
 function backFocus(id){var b=scrBack[id];scrBack[id]=null;if(b&&document.body.contains(b)&&b.offsetParent!==null){try{b.focus({preventScroll:true})}catch(e){}}}
 PANELS.forEach(function(id){var el=$(id);if(!el)return;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');var h=el.querySelector('h2');if(h){if(!h.id)h.id='h_'+id;el.setAttribute('aria-labelledby',h.id)}});
-function closeScr(id){var wasOn=$(id).classList.contains('on');$(id).classList.remove('on');if(wasOn)backFocus(id);if(id==='set')stopPreview()}
+function closeScr(id){var wasOn=$(id).classList.contains('on');$(id).classList.remove('on');if(wasOn)backFocus(id);if(id==='set')stopPreview();if(id==='aiSetup'&&wasOn&&window.XYL_AI&&window.XYL_AI.onCloseSetup)window.XYL_AI.onCloseSetup()}
 function hideScr(){PANELS.forEach(function(i){var el=$(i);if(el)el.classList.remove('on')});$('qm').classList.remove('on');stopPreview()}
 document.querySelectorAll('[data-close]').forEach(function(b){b.onclick=function(e){e.stopPropagation();closeScr(b.dataset.close);if(b.dataset.close==='achp'||b.dataset.close==='set')refreshTitle()}});
 $('eB').onclick=function(){toTitle()};
@@ -423,7 +490,8 @@ function toTitle(){
   stage.classList.remove('fxbw','fxbars');inGame=false;clearInterval(tmr);
   $('mAuto').classList.remove('act');$('mSkip').classList.remove('act');
   hidden=false;$('box').style.visibility='';$('menu').style.visibility='';
-  hideScr();$('box').classList.remove('on');$('menu').classList.remove('on');$('chs').classList.remove('on');$('spr').classList.remove('on');npHide();$('hud').classList.remove('on');$('endc').classList.remove('on');
+  hideScr();$('box').classList.remove('on');$('menu').classList.remove('on');$('chs').classList.remove('on');cur.slots={l:null,r:null};hideSlot('l');hideSlot('r');$('hud').classList.remove('on');$('endc').classList.remove('on');
+  setWeather('clear','noon'); /* 回标题：天气粒子与时间滤镜清掉，别留在标题画面上（续档时 aiApplyStateToEngine 会按存档重新盖上） */
   setBg('07_school_gate_sakura');$('title').classList.add('on');refreshTitle();
   if(aud){fadeOut(aud);aud=null;audN=''}
   playBgm('Healing2');
@@ -451,8 +519,8 @@ $('sGo').onclick=function(){
   $('pn').style.outline='';$('pn').blur();
   V={pn:n,pg:pg,sex:'b'};lset('xyl_last',JSON.stringify({pn:n,pg:pg}));
   hideScr();$('title').classList.remove('on');
-  cur={bg:'',bgm:0,cy:{on:false,o:'sch',e:'nrm'},np:{on:false,id:'',e:'nrm',side:'l'}};stage.classList.remove('fxbw','fxbars');inGame=true;logs=[];hidden=false;
-  $('spr').classList.remove('on');npHide();$('chs').classList.remove('on');
+  cur={bg:'',bgm:0,slots:{l:null,r:null}};stage.classList.remove('fxbw','fxbars');inGame=true;logs=[];hidden=false;
+  hideSlot('l');hideSlot('r');$('chs').classList.remove('on');
   if(window.XYL_AI_START){window.XYL_AI_START=false;if(window.XYL_AI&&window.XYL_AI.begin){window.XYL_AI.begin();return}}
   if(window.XYL_AI&&window.XYL_AI.begin)window.XYL_AI.begin();
 };
@@ -470,9 +538,9 @@ $('mRw').onclick=stop(function(){if(inGame&&typeof openRw==='function')openRw()}
 $('mSet').onclick=stop(function(){openSet()});
 $('mAch').onclick=stop(openAch);
 $('mAff').onclick=stop(openAff);
-(function(){var t=$('affTabs');if(!t)return;var bs=t.querySelectorAll('button');for(var i=0;i<bs.length;i++){bs[i].onclick=stop(function(){affTab=this.getAttribute('data-aff');renderAff()})}})();
-$('hud').onclick=stop(openAff);
-$('hud').onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();openAff()}};
+/* 好感页签由 renderAffTabs() 动态生成，这里不用再绑静态按钮。点左上角进好感页时直接打开被钉那个人那一页。 */
+$('hud').onclick=stop(function(){openAff(hudPinGet())});
+$('hud').onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();openAff(hudPinGet())}};
 $('mAuto').onclick=stop(function(){this.classList.toggle('act');if(window.XYL_AI&&window.XYL_AI.toggleAuto)window.XYL_AI.toggleAuto(this.classList.contains('act'))});
 $('mSkip').onclick=stop(function(){this.classList.toggle('act');if(window.XYL_AI&&window.XYL_AI.toggleSkip)window.XYL_AI.toggleSkip(this.classList.contains('act'))});
 $('mHide').onclick=stop(function(){setHidden(true)});
@@ -599,17 +667,27 @@ document.addEventListener('keydown',function(e){
 document.addEventListener('pointerdown',function(){document.body.classList.remove('kbd')},true);
 
 applyLook();fit();
-/* ---------- 离线游玩（PWA）---------- */
-var OFFC='xyl-assets-v1',offList=null,offBusy=false;
+/* ---------- 离线游玩（PWA）----------
+   离线资源缓存和 SW 的 ASSETS 缓存是同一个：名字按 precache.json 的 version 走（xyl-assets-<version>），
+   版本一变旧缓存就作废，同名文件换了新版也不会再读到旧图。没拿到 version 之前先用旧名兜底。 */
+var OFFC='xyl-assets-v1',offList=null,offBusy=false,OFF_VERSION='';
+function offCleanStale(){
+  if(!window.caches||!caches.keys)return;
+  caches.keys().then(function(ks){ks.forEach(function(k){if(k.indexOf('xyl-assets-')===0&&k!==OFFC)caches.delete(k)})}).catch(function(){});
+}
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
 function offInfo(){
   if(offList)return Promise.resolve(offList);
-  return fetch('precache.json').then(function(r){return r.json()}).then(function(j){offList=j;return j});
+  return fetch('precache.json').then(function(r){return r.json()}).then(function(j){offList=j;
+    if(j.version&&j.version!==OFF_VERSION){OFF_VERSION=j.version;OFFC='xyl-assets-'+j.version;offCleanStale()}
+    return j});
 }
 function offRefresh(){
   var st=$('offSt'),bt=$('offBtn');
   if(!window.caches||!/^https?:$/.test(location.protocol)){st.textContent='当前环境不支持';bt.disabled=true;return}
-  Promise.all([offInfo(),caches.open(OFFC).then(function(c){return c.keys()})]).then(function(r){
+  offInfo().then(function(j){
+    return caches.open(OFFC).then(function(c){return c.keys().then(function(ks){return [j,ks]})});
+  }).then(function(r){
     var have={};r[1].forEach(function(q){have[new URL(q.url).pathname.replace(/^\//,'')]=1});
     var n=0;r[0].assets.forEach(function(a){if(have[a.u])n++});
     var T=r[0].assets.length;st.textContent=n>=T?'已全部可离线（'+T+' 个）':'已缓存 '+n+' / '+T;bt.textContent=n>=T?'已完成':'下载全部资源（约 '+(r[0].bytes/1048576).toFixed(0)+'MB）';bt.disabled=n>=T||offBusy;
@@ -619,14 +697,14 @@ $('offBtn').onclick=stop(function(){
   if(offBusy)return;
   confirmBox('下载全部素材以便断网游玩？约 '+((offList&&offList.bytes||21e6)/1048576).toFixed(0)+'MB，建议在 Wi-Fi 下进行。',function(){
     offBusy=true;$('offBtn').disabled=true;var fails=0,done=0;
-    Promise.all([offInfo(),caches.open(OFFC)]).then(function(r){
-      var q=r[0].assets.slice(),c=r[1],T=q.length;
+    offInfo().then(function(j){return caches.open(OFFC).then(function(c){
+      var q=j.assets.slice(),T=q.length;
       function one(){
         var a=q.shift();if(!a)return Promise.resolve();
         return c.match(a.u).then(function(h){if(h)return;return fetch(a.u).then(function(res){if(!res.ok)throw 0;return c.put(a.u,res)})}).catch(function(){fails++}).then(function(){done++;$('offSt').textContent='下载中 '+done+' / '+T;return one()});
       }
       return Promise.all([one(),one(),one(),one()]).then(function(){offBusy=false;offRefresh();toast(fails?'有 '+fails+' 个文件没下载成功，可再点一次重试':'离线资源已准备好',fails?1:0)});
-    }).catch(function(){offBusy=false;offRefresh();toast('下载失败，请检查网络',1)});
+    })}).catch(function(){offBusy=false;offRefresh();toast('下载失败，请检查网络',1)});
   });
 });
 /* ---------- v26：滑动手势 / 手柄 ---------- */

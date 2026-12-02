@@ -19,25 +19,26 @@
 <div id="wrap">
 <div id="stage">
   <div class="bg" id="bg0"></div><div class="bg" id="bg1"></div>
-  <div id="npc"><img id="npi" alt=""></div>
+  <div id="npc"><div class="sh"></div><img id="npi0" alt=""><img id="npi1" alt=""></div>
   <div id="spr"><div class="sh"></div><img id="si0" alt=""><img id="si1" alt=""></div>
+  <div id="wx"></div><div id="wt"></div>
   <div id="fl"></div><div id="fk"></div>
-  <div id="hud" role="button" tabindex="0" aria-label="查看好感度"><i>♥</i><b id="hudn">0</b><span id="hudl"></span></div>
+  <div id="hud" role="button" tabindex="0" aria-label="查看好感度"><i>♥</i><span id="hudName">常一江</span><b id="hudn">0</b><span id="hudl"></span></div>
   <div id="sr" class="sr" aria-live="polite" aria-atomic="true"></div>
   <div id="box"><div id="nm" aria-hidden="true"></div><div id="tx" aria-hidden="true"></div><div id="nx">▼</div></div>
   <div id="menu">
     <button class="mb" id="mAff">好感</button><button class="mb" id="mPlot">剧情记录</button><button class="mb" id="mItems">道具</button><button class="mb" id="mRw">回溯</button><button class="mb" id="mAuto">自动</button><button class="mb" id="mSkip">快进</button><button class="mb" id="mMore">☰ 菜单</button>
-    <button class="mb mx" id="mLog">日志</button><button class="mb mx" id="mSave">存档</button><button class="mb mx" id="mLoad">读档</button><button class="mb mx" id="mAch">成就</button><button class="mb mx" id="mCG">CG</button><button class="mb mx" id="mSpr">立绘</button><button class="mb mx" id="mSet">设置</button><button class="mb mx" id="mHide">隐藏</button><button class="mb mx" id="mTitle">标题</button>
+    <button class="mb mx" id="mLog">日志</button><button class="mb mx" id="mSave">存档</button><button class="mb mx" id="mLoad">读档</button><button class="mb mx" id="mAch">成就</button><button class="mb mx" id="mCG">CG</button><button class="mb mx" id="mSpr">鉴赏阁</button><button class="mb mx" id="mSet">设置</button><button class="mb mx" id="mHide">隐藏</button><button class="mb mx" id="mTitle">标题</button>
   </div>
   <div id="chs"></div>
   <div id="aiBadge">🤖 AI 模式</div>
   <button id="potionBtn" style="display:none">🧪 药水（男）</button>
-  <div id="aiFree"><input id="aiInput" maxlength="120" autocomplete="off" placeholder="想说点别的？在这里自由输入…（回车发送）"><button class="mb" id="aiSend">发送</button><button class="mb dup" id="aiSaveBtn">💾 存档</button><button class="mb dup" id="aiGalBtn">🖼 CG</button><button class="mb dup" id="aiSprBtn">🎨 立绘</button><button class="mb dup" id="aiPlotBtn">📖 剧情记录</button><button class="mb dup" id="aiItemsBtn">🎒 道具</button><button class="mb dup" id="aiBackBtn">↶ 回溯</button><button class="mb dup" id="aiTitleBtn">标题</button></div>
+  <div id="aiFree"><input id="aiInput" maxlength="120" autocomplete="off" placeholder="想说点别的？在这里自由输入…（回车发送）"><button class="mb" id="aiSend">发送</button><button class="mb dup" id="aiSaveBtn">💾 存档</button><button class="mb dup" id="aiGalBtn">🖼 CG</button><button class="mb dup" id="aiSprBtn">🎨 鉴赏阁</button><button class="mb dup" id="aiPlotBtn">📖 剧情记录</button><button class="mb dup" id="aiItemsBtn">🎒 道具</button><button class="mb dup" id="aiBackBtn">↶ 回溯</button><button class="mb dup" id="aiTitleBtn">标题</button></div>
   <div id="cap"><small id="cA"></small><b id="cB"></b><i></i></div>
   <div id="big"><span id="bigt"></span></div>
 
   <div id="qm"><div class="g">
-    <button data-q="mSave">存档</button><button data-q="mLoad">读档</button><button data-q="mAch">成就</button><button data-q="mCG">CG</button><button data-q="mSpr">立绘</button><button data-q="mSet">设置</button>
+    <button data-q="mSave">存档</button><button data-q="mLoad">读档</button><button data-q="mAch">成就</button><button data-q="mCG">CG</button><button data-q="mSpr">鉴赏阁</button><button data-q="mSet">设置</button>
     <button data-q="exFile">备份</button><button data-q="mHide">隐藏</button><button data-q="mTitle">标题</button><button data-q="">返回</button>
   </div></div>
 
@@ -50,7 +51,7 @@
       <button class="btn" id="bCont">继续游戏</button>
       <button class="btn" id="bPlotLog">📖 剧情记录</button>
       <button class="btn" id="bAiGal">🖼 AI CG 鉴赏</button>
-      <button class="btn" id="bSprGal">🎨 立绘鉴赏</button>
+      <button class="btn" id="bSprGal">🎨 鉴赏阁</button>
       <button class="btn" id="bAch">成就</button>
       <button class="btn" id="bSet">设置</button>
     </div>
@@ -84,7 +85,7 @@
     <div class="hint">AI 按剧情生成的 CG，只属于 AI 模式（与剧本鉴赏分开）。点一张可以全屏看。</div>
     <div id="aiGalGrid" class="gal"></div>
   </div></div>
-  <div class="scr" id="aiSprGal"><div class="panel"><button class="mb x" data-close="aiSprGal">关闭 ✕</button><h2>🎨 立绘鉴赏</h2>
+  <div class="scr" id="aiSprGal"><div class="panel"><button class="mb x" data-close="aiSprGal">关闭 ✕</button><h2>🎨 鉴赏阁</h2>
     <div class="hint">全部角色的立绘都在这里：按角色分组，性转版单独成组。点一张看大图，还能换表情；没有的表情是灰的。</div>
     <div id="aiSprTabs" class="spr-tabs"></div>
     <div id="aiSprList"></div>
@@ -114,11 +115,12 @@
   </div></div>
   <div class="scr" id="rw"><div class="panel"><button class="mb x" data-close="rw">关闭 ✕</button><h2>↶ 回溯</h2><div class="hint" id="rwh" style="margin-bottom:16px">回到之前某个回合重新选：好感、场景、立绘、音乐、道具都会还原到那一回合，之后的剧情作废，AI 也不会再记得。点一行直接跳回去，也可以按「回退一回合」一步一步退。</div><div id="rwl"></div></div></div>
   <div id="cgv" role="dialog" aria-label="CG 大图"></div>
+  <div id="cgGen" role="status" aria-live="polite"><span class="cg-spin"></span><div class="cg-gen-t"><b id="cgGenTxt">正在生成 CG…</b><span id="cgGenMoment"></span><small id="cgGenErr"></small></div><div class="cg-gen-btns" id="cgGenBtns" style="display:none"><button class="btn" id="cgGenRetry">🔄 重试生成</button><button class="btn" id="cgGenHide">继续看剧情</button></div></div>
   <div class="scr" id="achp"><div class="panel"><button class="mb x" data-close="achp">关闭 ✕</button><h2>成就</h2><div class="hint" id="achc"></div><div class="prog"><i id="achb"></i></div><div class="ach" id="achg"></div></div></div>
 
   <div class="scr" id="affp"><div class="panel">
     <button class="mb x" data-close="affp">关闭 ✕</button>
-    <div class="seg" id="affTabs"><button class="on" data-aff="cyj">常一江</button><button data-aff="zny">张宁远</button><button data-aff="ljy">李佳瑜</button></div>
+    <div class="seg" id="affTabs"><!-- 好感页签由 js 动态生成：八个人，每人一个页签 + 一个钉按钮 --></div>
     <div class="pv"><img id="affi" alt=""></div>
     <div>
       <h2>回忆手帐</h2>

@@ -6,7 +6,8 @@ const walk=d=>fs.readdirSync(path.join(root,d),{withFileTypes:true}).flatMap(e=>
 const shell=['./','index.html','manifest.webmanifest',...walk('css'),...walk('js'),...walk('icons')];
 const assets=[...walk('assets'),...walk('audio')].map(u=>({u,s:fs.statSync(path.join(root,u)).size})).filter(x=>x.s>0);
 const h=crypto.createHash('sha1');shell.filter(f=>f!=='./').forEach(f=>h.update(fs.readFileSync(path.join(root,f))));
-assets.forEach(a=>h.update(a.u+':'+a.s));
+/* 素材按内容哈希（不只是文件名+大小）：同名文件换了内容、大小没变时，版本也必须变，否则 SW 不更新、旧图一直读缓存。 */
+assets.forEach(a=>{h.update(a.u);h.update(fs.readFileSync(path.join(root,a.u)))});
 const version=h.digest('hex').slice(0,10);
 fs.writeFileSync(path.join(root,'precache.json'),JSON.stringify({version,shell,assets,bytes:assets.reduce((n,a)=>n+a.s,0)}));
 const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8').replace(/const VERSION='[^']*';/,"const VERSION='"+version+"';");

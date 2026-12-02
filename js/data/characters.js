@@ -31,10 +31,10 @@ var CHARACTERS={
   lxt:{id:'lxt',name:'刘馨桐',short:'馨桐',role:'学霸 / 研究会配方担当',gender:'女',
     persona:'冷静的学霸，化学很好。研究会的配方担当，遇事第一反应是翻笔记、找解法。说话简短冷静，情绪很少外露，但关键时刻很可靠。',
     speech:'短句，省略号多（“……好。冷静。”），很少用感叹号。',
-    look:'黑长发，紫色发带和紫色猫咪发夹，穿校服。',
+    look:'黑长高马尾，红色蝴蝶结，穿校服。',
     rel:{yxk:'研究会搭档。'},
-    states:'性转后是男生：黑色碎短发，紫色猫咪发夹，紫色蝴蝶结领结。',
-    sprite:{type:'npc',expr:['nrm','hap','shy','sur','ann','irr','dis','cry'],swap:true}},
+    states:'性转后是男生：黑色碎短发，手腕系红绳。',
+    sprite:{type:'npc',expr:['nrm','hap','ann'],swap:true}},
   ctr:{id:'ctr',name:'陈天睿',short:'天睿',role:'戏剧社导演',gender:'男',
     persona:'戏剧社导演。个子不高（别人叫他“豆丁”他会炸毛），但气场极强，口头禅“不许拒绝！我是导演，你们的拒绝一律驳回！”痴迷戏剧，有一顶“上届学姐留下的、据说有戏剧之神加护”的假发。',
     speech:'命令式短句，感叹号多，自称导演。',
@@ -64,9 +64,10 @@ var CHARACTERS={
   zzy:{id:'zzy',name:'赵子一',short:'子一',role:'睡神',gender:'女',
     persona:'睡神（备注：aaa数码批发），天天在学校睡觉。精神弱，爱熬夜，白天总是一副没睡醒的样子。',
     speech:'说话慢悠悠、有气无力，动不动就打哈欠；常说“让我再睡五分钟……”“困……”',
-    look:'长发，个子小小的萝莉长相，整天一副没睡醒、困倦的样子，习惯趴在桌子上睡觉。',
+    look:'黑长发，紫色发带和紫色猫咪发夹，穿校服，整天一副没睡醒、困倦的样子，习惯趴在桌子上睡觉。',
     rel:{cyj:'总想借常一江的桌子趴着睡一会儿。'},
-    sprite:{type:'npc',expr:['nrm','hap']}},
+    states:'性转后是男生：黑色碎短发，紫色猫咪发夹，紫色蝴蝶结领结，同样一副没睡醒的样子。',
+    sprite:{type:'npc',expr:['nrm','hap','shy','sur','ann','irr','dis','cry'],swap:true}},
   gp:{id:'gp',name:'常爷爷',short:'爷爷',role:'常家豆浆铺掌柜',gender:'男',
     persona:'常家豆浆铺的爷爷，凌晨四点就开灶磨豆浆。和蔼、爱留老照片（比如“一江五岁踩板凳磨豆浆那张”），爱给客人加蛋、加豆浆。铺子是家里的根。',
     speech:'慢悠悠、笑呵呵，爱讲“一江小时候”。',
@@ -87,7 +88,7 @@ var CHARACTERS={
 /* 说话人代号 -> 角色 id（AI 输出的 speaker 用这个） */
 var SPEAKER_MAP={C:'cyj',P:'player',ljy:'ljy',yxk:'yxk',lxt:'lxt',ctr:'ctr',zny:'zny',zmy:'zmy',wym:'wym',zzy:'zzy',gp:'gp',hu:'hu',dean:'dean',
 /* 性转版代号没有独立条目：AI 写成 ljyx/zmyx 之类时按原角色算，台词才不会被降级成旁白 */
-ljyx:'ljy',yxkx:'yxk',lxtx:'lxt',ctrx:'ctr',znyx:'zny',zmyx:'zmy'};
+ljyx:'ljy',yxkx:'yxk',lxtx:'lxt',ctrx:'ctr',znyx:'zny',zmyx:'zmy',zzyx:'zzy'};
 var EXPRESSIONS=['nrm','hap','shy','sur','ann','irr','dis','cry'];
 /* 每个 NPC 可用的表情（按实际立绘文件） */
-var NPC_EXPR={ljy:['nrm','hap','shy','sur','ann','irr','dis','cry'],yxk:['nrm','hap','shy','sur','ann','irr','dis','cry'],lxt:['nrm','hap','shy','sur','ann','irr','dis','cry'],ctr:['nrm','hap','shy','sur','ann','irr','dis','cry'],zny:['nrm','hap','shy','sur','ann','irr','dis','cry'],zmy:['nrm','hap','shy','sur','ann','irr','dis','cry'],wym:['nrm','hap'],zzy:['nrm','hap'],gp:['nrm']};
+var NPC_EXPR={ljy:['nrm','hap','shy','sur','ann','irr','dis','cry'],yxk:['nrm','hap','shy','sur','ann','irr','dis','cry'],lxt:['nrm','hap','ann'],ctr:['nrm','hap','shy','sur','ann','irr','dis','cry'],zny:['nrm','hap','shy','sur','ann','irr','dis','cry'],zmy:['nrm','hap','shy','sur','ann','irr','dis','cry'],wym:['nrm','hap'],zzy:['nrm','hap','shy','sur','ann','irr','dis','cry'],gp:['nrm']};
