@@ -201,6 +201,9 @@ function onCg(){var b=cur.bg||'';return b==='tsall'||b.indexOf('cg_')===0}
 var SLOT_EL={l:'spr',r:'npc'};
 var SLOT_IMG={l:['si0','si1'],r:['npi0','npi1']};
 var slotTog={l:0,r:0}, slotTok={l:0,r:0};
+/* 立绘 id 归一化成基础代号（性转代号去尾 x：zmyx→zmy；'C'→'cyj'），
+   判断“同一个人”时用它比，免得同一个人占两边。NPN 在下面声明，调用时已初始化。 */
+function slotBase(id){if(!id)return id;if(id==='C')return 'cyj';if(NPN[id])return id;if(id.length>1&&id.charAt(id.length-1)==='x'&&NPN[id.slice(0,-1)])return id.slice(0,-1);return id}
 function slotFile(slot){
   if(!slot)return null;
   if(slot.id==='cyj')return sprName(V.sex,slot.o||'sch',slot.e||'nrm');
@@ -275,14 +278,26 @@ function setWeather(weather,time){
   if(wt)wt.className='wt-'+time;
   return {weather:weather,time:time};
 }
-/* 说话时把没说话那边的立绘压暗（w 是说话人：'C'=常一江，或中文名）。之前 npDim 没人调 w，现在一样走桥接。 */
+/* 说话时把没说话那边的立绘压暗（w 是说话人代号：'C'=常一江，'P'=玩家，同学是代号，旁白传 ''）。
+   代号和槽位 id 都先归一化成基础代号再比：'C'→'cyj'，'P'→'player'，性转版去尾 x（'zmyx'→'zmy'），
+   中文名反查 NPN（'李佳瑜'→'ljy'，兼容旧调用）。旁白（w 为空）或玩家说话（台上没玩家）时两边都亮回来。 */
 function slotDim(w){
-  if(!w)return;
+  var base=function(x){
+    if(!x)return '';
+    if(x==='C')return 'cyj';
+    if(x==='P')return 'player';
+    if(NPN[x])return x; /* 已是同学代号 */
+    if(typeof x==='string'&&x.length>1&&x.charAt(x.length-1)==='x'&&NPN[x.slice(0,-1)])return x.slice(0,-1); /* 性转版去尾 x */
+    for(var k in NPN)if(NPN[k]===x)return k; /* 中文名反查 */
+    if(x==='常一江')return 'cyj';
+    return String(x);
+  };
+  var sp=base(w);
+  var allBright=!sp||sp==='player'; /* 旁白或玩家说话：台上没玩家，两边都亮 */
   ['l','r'].forEach(function(side){
     var slot=cur.slots[side];if(!slot)return;
-    var nm=slot.id==='cyj'?'常一江':NPN[slot.id];
-    var sp=(w==='C'&&slot.id==='cyj')||w===nm;
-    $(SLOT_EL[side]).classList.toggle('dim',!sp);
+    var on=allBright||base(slot.id)===sp;
+    $(SLOT_EL[side]).classList.toggle('dim',!on);
   });
 }
 
@@ -307,6 +322,7 @@ function toast(t,c){var nw=Date.now();if(tLast[t]&&nw-tLast[t]<3000)return;tLast
    剧本存档/成就/结局一律不碰：AI 好感只写 V.aff（常一江）和 AIS 自己的 aff 表，
    不调 checkStat（不解锁剧本成就），不写 xyl_auto/xyl_s*。 */
 var AIAFF={};
+var aiAffCaps={}; /* AI 模式各人好感上限（setAffectionCap 设的，默认 72；剧本模式不用） */
 window.XYL_AI={
   setBg:setBg,playBgm:playBgm,sfx:sfx,toast:toast,fx:fx,
   getV:function(){return V},
@@ -315,17 +331,19 @@ window.XYL_AI={
   getInGame:function(){return inGame},
   setInGame:function(v){inGame=!!v},
   openScr:openScr,closeScr:closeScr,hideScr:hideScr,setHidden:setHidden,
-  /* 常一江好感设为 nv（-16..72），带提示/音效/HUD；其他角色好感只记 AIAFF，不进剧本 V */
+  /* 常一江好感设为 nv（-16..各人上限），带提示/音效/HUD；其他角色好感只记 AIAFF，不进剧本 V */
   setAff:function(nv){
-    var old=V.aff||0;V.aff=Math.max(-16,Math.min(AFF_MAX,nv));
+    var old=V.aff||0;V.aff=Math.max(-16,Math.min(aiAffCaps.cyj||AFF_MAX,nv));
     if(settings.afft==1){if(V.aff>old)toast('♥ 常一江的好感度 +'+(V.aff-old));else if(V.aff<old)toast('♥ 常一江的好感度 '+(V.aff-old))}
     if(V.aff>old)sfx('heart');else if(V.aff<old)sfx('down');
     updHud();
   },
-  setAffOther:function(id,nv){AIAFF[id]=Math.max(-16,Math.min(72,nv));updHud()},
+  setAffOther:function(id,nv){AIAFF[id]=Math.max(-16,Math.min(aiAffCaps[id]||72,nv));updHud()},
+  setAffCap:function(id,cap){aiAffCaps[id]=cap}, /* setAffectionCap：调单人好感上限（40~100） */
+  setCloseUp:function(on){stage.classList.toggle('closeup',!!on)}, /* closeUp：立绘脸部特写开/关 */
   getAff:function(id){return id==='cyj'?(V.aff||0):(AIAFF[id]||0)},
   initV:function(o){V=Object.assign({},o);updHud()},
-  setSprite:function(id,e,side,outfit){side=(side==='r')?'r':'l';var s={id:id,e:e||'nrm'};if(id==='cyj'&&outfit)s.o=outfit;cur.slots[side]=s;showSlot(side)},
+  setSprite:function(id,e,side,outfit){side=(side==='r')?'r':'l';var s={id:id,e:e||'nrm'};if(id==='cyj'&&outfit)s.o=outfit;var _o=side==='r'?'l':'r';if(cur.slots[_o]&&slotBase(cur.slots[_o].id)===slotBase(id)){cur.slots[_o]=null;hideSlot(_o)} /* 同一个人不能同时占两边：写新边前先清掉另一边的同一个人（换边/性转代号时旧边会残留，两边同时显示同一张立绘），按基础代号比 */cur.slots[side]=s;showSlot(side)},
   hideSprite:function(a){if(a==='l'||a==='r'){cur.slots[a]=null;hideSlot(a);return}['l','r'].forEach(function(side){if(cur.slots[side]&&cur.slots[side].id===a){cur.slots[side]=null;hideSlot(side)}})},
   dimSpeaker:function(w){slotDim(w)},
   setWeather:setWeather, /* 天气粒子 + 时间滤镜（AI 模式 setWeather 工具） */
@@ -407,15 +425,18 @@ function renderAff(){
   var id=affTab, isMain=id==='cyj';
   var name=isMain?'常一江':NPN[id];
   var a=isMain?(V.aff||0):(window.XYL_AI&&XYL_AI.getAff?XYL_AI.getAff(id):0);
+  var cap=(window.XYL_AI&&window.XYL_AI.getAffCap)?window.XYL_AI.getAffCap(id):AFF_MAX; /* 各人好感上限（默认 72，setAffectionCap 可改） */
+  var rel=(window.XYL_AI&&window.XYL_AI.getRel)?window.XYL_AI.getRel(id):'同学'; /* 关系阶段（setRelationship 升档） */
   var l=isMain?lvOf(a):lvOfSub(a);
   renderAffTabs();
   var sub=$('affSub');if(sub)sub.textContent=name+'的好感度';
-  $('affn').textContent=a;$('affm').textContent='/ '+AFF_MAX;
+  var rl=$('affRel');if(rl)rl.textContent='关系：'+rel+'　·　上限 '+cap;
+  $('affn').textContent=a;$('affm').textContent='/ '+cap;
   var bar=$('affbar'),ng=a<0;bar.classList.toggle('neg',ng);$('affp').classList.toggle('neg',ng);
   var LVs=isMain?LV:LV2, LVNs=isMain?LVN:LVN2;
   if(ng){bar.innerHTML='<i style="width:'+Math.min(100,-a/NEG_MIN*100)+'%"></i>'}
-  else{bar.innerHTML='<i style="width:'+Math.max(0,Math.min(100,a/AFF_MAX*100))+'%"></i>';
-  LVs.slice(1).forEach(function(x){var s=document.createElement('s');s.style.left=(x[0]/AFF_MAX*100)+'%';s.title=x[1];bar.appendChild(s)})}
+  else{bar.innerHTML='<i style="width:'+Math.max(0,Math.min(100,a/cap*100))+'%"></i>';
+  LVs.slice(1).forEach(function(x){var s=document.createElement('s');s.style.left=(x[0]/cap*100)+'%';s.title=x[1];bar.appendChild(s)})}
   $('affl').textContent=l[1];
   $('affd').textContent=isMain?tok(l[2]):l[2].replace(/\{N\}/g,name);
   var nx=LVNs.concat(LVs).filter(function(x){return x[0]>a})[0];
@@ -445,7 +466,7 @@ function adv(){}
 
 /* ---------- 引擎 ---------- */
 /* ---------- 面板 ---------- */
-var PANELS=['set','setup','affp','achp','rw','aiPlotLog','aiGal','aiSprGal','aiSetup','aiItems','aiPotion'];
+var PANELS=['set','setup','affp','achp','rw','aiPlotLog','aiGal','aiSprGal','aiSetup','aiItems','aiPotion','aiPhone'];
 function anyOpen(){return PANELS.some(function(i){return $(i).classList.contains('on')})||$('qm').classList.contains('on')||$('cfm').classList.contains('on')}
 var scrBack={};
 function openScr(id){
@@ -492,6 +513,7 @@ function toTitle(){
   hidden=false;$('box').style.visibility='';$('menu').style.visibility='';
   hideScr();$('box').classList.remove('on');$('menu').classList.remove('on');$('chs').classList.remove('on');cur.slots={l:null,r:null};hideSlot('l');hideSlot('r');$('hud').classList.remove('on');$('endc').classList.remove('on');
   setWeather('clear','noon'); /* 回标题：天气粒子与时间滤镜清掉，别留在标题画面上（续档时 aiApplyStateToEngine 会按存档重新盖上） */
+  stage.classList.remove('closeup'); /* 回标题：特写也清掉，别留在标题画面上 */
   setBg('07_school_gate_sakura');$('title').classList.add('on');refreshTitle();
   if(aud){fadeOut(aud);aud=null;audN=''}
   playBgm('Healing2');

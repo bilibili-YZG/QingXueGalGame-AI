@@ -145,6 +145,155 @@ var stWxDef={pn:'小明',pg:'m',turn:5,seed:'x',openingText:'开场',aff:{cyj:0}
 ok(/【天气时间】天气晴朗，时间正午/.test(X.AI_ENGINE.buildAiContext(stWxDef,'x')),'旧存档没有天气时间字段时上下文默认晴朗·正午');
 ok(/- setWeather\(/.test(sys)&&/天气时间要跟着剧情和场景走/.test(sys)&&/同一回合最多调一次/.test(sys)&&/室内别突然下雨/.test(sys),'提示词说明 setWeather：跟剧情场景走、同一回合最多调一次、室内别突然下雨');
 ok(/你做不到的事：播放音效、同屏显示三位以上的角色、改玩家名字、改好感以外的数值/.test(sys),'提示词的“你做不到的事”里不再有改天气/时间（setWeather 已是正式工具）');
+// 3b 六个新工具：sendPhoneMessage / setRelationship / setAffectionCap / closeUp / showChapter / unlockAchievement
+ok(/- sendPhoneMessage\(/.test(sys)&&/每回合最多 1 条/.test(sys)&&/别每回合都发/.test(sys),'提示词说明 sendPhoneMessage：每回合最多 1 条，别每回合都发');
+ok(/- setRelationship\(/.test(sys)&&/只能一次升一档/.test(sys)&&/跳级或降级都会被拒绝/.test(sys),'提示词说明 setRelationship：一次升一档，跳级/降级被拒绝');
+ok(/- setAffectionCap\(/.test(sys)&&/只能 40~100/.test(sys)&&/每人每局最多调 2 次/.test(sys),'提示词说明 setAffectionCap：只能 40~100，每人每局最多 2 次');
+ok(/- closeUp\(/.test(sys)&&/脸部特写/.test(sys)&&/别一直开着/.test(sys),'提示词说明 closeUp：脸部特写，用完就关，别一直开着');
+ok(/- showChapter\(/.test(sys)&&/章节标题卡/.test(sys)&&/别每回合都弹/.test(sys),'提示词说明 showChapter：章节标题卡，只在场景/时间大转折时用');
+ok(/- unlockAchievement\(/.test(sys)&&/每回合最多解锁 1 个/.test(sys)&&/至少隔 5 回合/.test(sys)&&/别为刷成就硬编剧情/.test(sys),'提示词说明 unlockAchievement：每回合最多 1 个、至少隔 5 回合、别为刷成就硬编剧情');
+ok(/【关系】/.test(sys)&&/【成就】/.test(sys)&&/【手机消息】/.test(sys)&&/【章节】/.test(sys),'§4 标签清单补齐关系/成就/手机消息/章节');
+/* 台词级 actions 的必填参数表（AI_LINE_ACTION_NEED）是 aiNormalizeLines 里的局部变量，外部读不到；下面用 parseTurn 的行为覆盖（laNew 那组断言） */
+// sendPhoneMessage：必须已出场、50 字截断、每回合 1 条、进历史和剧情记录
+let ph=mk('b');ph.ctx.state.met={ljy:1};
+r=X.callTool('sendPhoneMessage',{from:'ljy',text:'周六排练别迟到。'},ph.ctx);
+ok(r.ok&&r.from==='ljy'&&r.text==='周六排练别迟到。'&&ph.ctx.state.phoneMsgs&&ph.ctx.state.phoneMsgs.length===1&&ph.ctx.state.phoneMsgs[0].turn===1,'sendPhoneMessage：已出场的李佳瑜发短信成功，记进 phoneMsgs（第 1 回合）');
+r=X.callTool('sendPhoneMessage',{from:'ljy',text:'第二条'},ph.ctx);
+ok(!r.ok,'sendPhoneMessage 同一回合第二条被拒绝（每回合最多 1 条）');
+let ph2=mk('b');ph2.ctx.state.met={ljy:1};
+r=X.callTool('sendPhoneMessage',{from:'ljy',text:'甲'.repeat(60)},ph2.ctx);
+ok(r.ok&&r.warn&&r.text.length===50,'sendPhoneMessage 超 50 字截断并给 warn');
+let ph3=mk('b'); /* 没出场 */
+r=X.callTool('sendPhoneMessage',{from:'ljy',text:'hi'},ph3.ctx);
+ok(!r.ok,'sendPhoneMessage 没出场的角色发短信报错');
+r=X.callTool('sendPhoneMessage',{from:'player',text:'hi'},ph3.ctx);
+ok(!r.ok,'sendPhoneMessage 玩家不能当发信人');
+r=X.callTool('sendPhoneMessage',{from:'hu',text:'hi'},ph3.ctx);
+ok(!r.ok,'sendPhoneMessage 没有立绘的胡老师不能发短信');
+r=X.callTool('sendPhoneMessage',{from:'ljy',text:'   '},ph3.ctx);
+ok(!r.ok,'sendPhoneMessage 空短信报错');
+// setRelationship：一次升一档，跳级/降级/非法档位/非攻略对象都拒绝
+let rl=mk('b');
+r=X.callTool('setRelationship',{id:'ljy',stage:'朋友'},rl.ctx);
+ok(r.ok&&r.from==='同学'&&r.stage==='朋友'&&rl.ctx.state.rel.ljy==='朋友','setRelationship 同学→朋友：一次升一档，记进存档 rel');
+r=X.callTool('setRelationship',{id:'ljy',stage:'恋人'},rl.ctx);
+ok(!r.ok&&rl.ctx.state.rel.ljy==='朋友','setRelationship 朋友→恋人跳级被拒绝，阶段不变');
+r=X.callTool('setRelationship',{id:'ljy',stage:'同学'},rl.ctx);
+ok(!r.ok,'setRelationship 降级被拒绝');
+r=X.callTool('setRelationship',{id:'ljy',stage:'知己'},rl.ctx);
+ok(!r.ok,'setRelationship 不在白名单的档位被拒绝');
+r=X.callTool('setRelationship',{id:'wym',stage:'朋友'},rl.ctx);
+ok(!r.ok,'setRelationship 非攻略对象（闻一鸣）被拒绝');
+r=X.callTool('setRelationship',{id:'ljy',stage:'暧昧'},rl.ctx);
+ok(r.ok&&rl.ctx.state.rel.ljy==='暧昧','setRelationship 朋友→暧昧：接着升一档没问题');
+// setAffectionCap：40~100 整数、每人每局 2 次、addAffection 按新上限截断
+let cp=mk('b');cp.ctx.state.aff={ljy:70};
+r=X.callTool('setAffectionCap',{id:'ljy',cap:60},cp.ctx);
+ok(r.ok&&r.cap===60&&cp.ctx.state.affCap.ljy===60&&cp.ctx.state.affCapCount.ljy===1&&r.clamped===true&&cp.ctx.state.aff.ljy===60,'setAffectionCap 上限调到 60：记进 affCap，次数 1，当前好感 70 被压到 60');
+r=X.callTool('setAffectionCap',{id:'ljy',cap:80},cp.ctx);
+ok(r.ok&&cp.ctx.state.affCapCount.ljy===2,'setAffectionCap 第二次调整没问题（每人每局 2 次）');
+r=X.callTool('setAffectionCap',{id:'ljy',cap:90},cp.ctx);
+ok(!r.ok&&cp.ctx.state.affCap.ljy===80,'setAffectionCap 第三次被拒绝（每人每局最多 2 次）');
+r=X.callTool('setAffectionCap',{id:'ljy',cap:30},cp.ctx);
+ok(!r.ok,'setAffectionCap 低于 40 被拒绝');
+r=X.callTool('setAffectionCap',{id:'ljy',cap:101},cp.ctx);
+ok(!r.ok,'setAffectionCap 高于 100 被拒绝');
+r=X.callTool('setAffectionCap',{id:'ljy',cap:55.5},cp.ctx);
+ok(!r.ok,'setAffectionCap 非整数被拒绝');
+r=X.callTool('setAffectionCap',{id:'wym',cap:60},cp.ctx);
+ok(!r.ok,'setAffectionCap 非攻略对象被拒绝');
+r=X.callTool('addAffection',{id:'ljy',delta:5},cp.ctx);
+ok(r.ok&&r.now===65&&r.cap===80,'addAffection 在新上限下正常加（60+5=65，上限 80）');
+cp.ctx.state.aff.ljy=78;
+r=X.callTool('addAffection',{id:'ljy',delta:5},cp.ctx);
+ok(r.ok&&r.now===80,'addAffection 超过新上限时截断到 80（78+5 本应 83）');
+// closeUp：开关、非法值、切立绘/换场景自动清除
+let cu=mk('b');var cuCalls=[];
+cu.ctx.bridge.setCloseUp=function(on){cuCalls.push(on)};
+r=X.callTool('closeUp',{on:true},cu.ctx);
+ok(r.ok&&r.on===true&&cu.ctx.state.closeUp===true&&cuCalls[0]===true,'closeUp(true)：记进存档 closeUp，桥接收到开');
+r=X.callTool('switchSprite',{id:'ljy',expression:'hap'},cu.ctx);
+ok(cu.ctx.state.closeUp===false&&cuCalls[cuCalls.length-1]===false,'切立绘时特写自动恢复正常');
+r=X.callTool('closeUp',{on:true},cu.ctx);
+r=X.callTool('switchScene',{background:'04_school_rooftop'},cu.ctx);
+ok(cu.ctx.state.closeUp===false,'换场景时特写自动恢复正常');
+r=X.callTool('closeUp',{on:'maybe'},cu.ctx);
+ok(!r.ok,'closeUp 非 true/false 被拒绝');
+r=X.callTool('closeUp',{on:false},cu.ctx);
+ok(r.ok&&cu.ctx.state.closeUp===false,'closeUp(false)：关掉特写');
+// showChapter：记进章节列表、超 20 字截断、空标题报错
+let ch=mk('b');
+r=X.callTool('showChapter',{title:'樱花与旧吉他'},ch.ctx);
+ok(r.ok&&r.chapter===1&&r.title==='樱花与旧吉他'&&ch.ctx.state.chapters.length===1&&ch.ctx.state.chapters[0].turn===1,'showChapter：记进 chapters，第 1 章');
+r=X.callTool('showChapter',{title:'甲'.repeat(25)},ch.ctx);
+ok(r.ok&&r.warn&&r.title.length===20&&r.chapter===2,'showChapter 超 20 字截断并给 warn，第 2 章');
+r=X.callTool('showChapter',{title:'   '},ch.ctx);
+ok(!r.ok&&ch.ctx.state.chapters.length===2,'showChapter 空标题报错，不记章节');
+// unlockAchievement：非法 id、每回合 1 个、隔 5 回合、重复不记、程序自动解锁不受限
+var _achStore={};
+function _achMock(id){if(_achStore[id])return {ok:true,already:true};_achStore[id]=1;return {ok:true,already:false}}
+let ac=mk('b');ac.ctx.turnNo=10;ac.ctx.state.aiAchLastTurn=0;ac.ctx.unlockAchievement=_achMock;
+r=X.callTool('unlockAchievement',{id:'ai_nope'},ac.ctx);
+ok(!r.ok,'unlockAchievement 非法 id 被拒绝，不记入记录');
+r=X.callTool('unlockAchievement',{id:'ai_first'},ac.ctx);
+ok(r.ok&&!r.already&&ac.ctx.state.aiAchLastTurn===10&&_achStore.ai_first===1,'unlockAchievement 第 10 回合解锁 ai_first 成功，记下解锁回合');
+r=X.callTool('unlockAchievement',{id:'ai_10'},ac.ctx);
+ok(!r.ok,'unlockAchievement 同一回合第二个被拒绝（每回合最多 1 个）');
+let ac2=mk('b');ac2.ctx.turnNo=12;ac2.ctx.state.aiAchLastTurn=10;ac2.ctx.unlockAchievement=_achMock;
+r=X.callTool('unlockAchievement',{id:'ai_10'},ac2.ctx);
+ok(!r.ok&&/还差 3 回合/.test(r.error||''),'unlockAchievement 间隔不足 5 回合被拒绝，并报还差 3 回合');
+let ac3=mk('b');ac3.ctx.turnNo=15;ac3.ctx.state.aiAchLastTurn=10;ac3.ctx.unlockAchievement=_achMock;
+r=X.callTool('unlockAchievement',{id:'ai_first'},ac3.ctx);
+ok(r.ok&&r.already===true&&ac3.ctx.state.aiAchLastTurn===10,'unlockAchievement 重复解锁直接 ok、不重复记、不刷新冷却（aiAchLastTurn 仍是 10）');
+r=X.callTool('unlockAchievement',{id:'ai_10'},ac3.ctx);
+ok(r.ok&&!r.already&&ac3.ctx.state.aiAchLastTurn===15,'unlockAchievement 隔满 5 回合后可以解锁下一个');
+let ac4=mk('b');ac4.ctx.turnNo=25;ac4.ctx.state.aiAchLastTurn=15;
+r=X.callTool('unlockAchievement',{id:'ai_30'},ac4.ctx);
+ok(!r.ok&&/成就系统未接线/.test(r.error||''),'unlockAchievement 没接成就回调时报错而不崩（第 25 回合，已隔满 5 回合，冷却不是原因）');
+ok((function(){try{ctx.aiAchUnlock('ai_first');ctx.aiAchUnlock('ai_first');return true}catch(e){return false}})(),'程序自动解锁（aiAchUnlock）不受每回合 1 个/隔 5 回合的限制，直接调两次也不报错');
+// 上下文：关系/上限/手机消息/章节/特写/成就冷却
+var stNew={pn:'小明',pg:'m',turn:10,seed:'x',openingText:'开场',aff:{cyj:21,ljy:5},scene:'天台',bg:'04_school_rooftop',bgm:'Healing1',slots:[{id:'cyj',e:'shy',side:'l',o:'jul'}],sex:'b',cgCount:0,swp:{},met:{ljy:1},events:[],memos:[],history:[],endingPlan:null,epiFrom:null,endings:[],rel:{ljy:'朋友'},affCap:{ljy:60},phoneMsgs:[{from:'ljy',text:'周六排练别迟到。',turn:9}],chapters:[{title:'樱花与旧吉他',turn:2}],closeUp:true,aiAchLastTurn:8};
+var cNew=X.AI_ENGINE.buildAiContext(stNew,'x');
+ok(/李佳瑜 5 \/ 60/.test(cNew),'上下文好感度按各人上限显示（李佳瑜 5 / 60）');
+ok(/【关系】/.test(cNew)&&/李佳瑜：朋友/.test(cNew),'上下文带【关系】：李佳瑜是朋友');
+ok(/【手机消息】/.test(cNew)&&/李佳瑜：周六排练别迟到。/.test(cNew),'上下文带【手机消息】：最近一条短信');
+ok(/【章节】/.test(cNew)&&/第1章「樱花与旧吉他」/.test(cNew),'上下文带【章节】：已出的章节标题');
+ok(/特写开着/.test(cNew),'上下文注明特写开着');
+ok(/【成就】/.test(cNew)&&/还差 2 回合/.test(cNew),'上下文带【成就】：冷却还差 2 回合（第 8 回合解过，第 11 回合才能再解）');
+var stOld2=JSON.parse(JSON.stringify(stNew));delete stOld2.rel;delete stOld2.affCap;delete stOld2.phoneMsgs;delete stOld2.chapters;delete stOld2.closeUp;delete stOld2.aiAchLastTurn;
+var cOld2=X.AI_ENGINE.buildAiContext(stOld2,'x');
+ok(/李佳瑜 5 \/ 72/.test(cOld2)&&/李佳瑜：同学/.test(cOld2)&&/还没有人发过短信/.test(cOld2)&&/还没有出过章节卡/.test(cOld2),'旧存档缺新字段时上下文默认：上限 72、关系同学、没短信、没章节卡，不报错');
+// 台词级 actions 也能调新工具（缺参数的被跳过）
+const laNew=X.AI_ENGINE.parseTurn(JSON.stringify({lines:[{kind:'speak',speaker:'C',text:'x',done:true,actions:[{name:'sendPhoneMessage',args:{from:'ljy',text:'hi'}},{name:'showChapter',args:{}},{name:'unlockAchievement',args:{id:'ai_first'}}]}],actions:[],options:['a'],scene:'x',memo:'m'}));
+ok(laNew.turn&&laNew.turn.lines[0].actions.length===2&&laNew.turn.lines[0].actions[0].name==='sendPhoneMessage'&&laNew.turn.lines[0].actions[1].name==='unlockAchievement','台词级 actions 里新工具被保留，缺参数的 showChapter 被跳过');
+// 3c 后日谈：没有回合数门槛（想玩一直玩；上一轮删掉的 10~15 回合门槛、第 19 回合起必须收尾保持删除）
+ok(/后日谈没有回合数门槛/.test(sys)&&/不出新结局也行/.test(sys),'提示词写明后日谈没有回合数门槛：可以一直写日常，不出新结局也行');
+var _uiSrc=fs.readFileSync(path.join(root,'js/ai-ui.js'),'utf8'),_engSrc=fs.readFileSync(path.join(root,'js/ai-engine.js'),'utf8');
+ok(_uiSrc.indexOf('10~15 回合后才允许再次收尾')<0&&_engSrc.indexOf('10~15 回合后才允许再次收尾')<0&&_uiSrc.indexOf('第 19 回合起必须收尾')<0&&_engSrc.indexOf('第 19 回合起必须收尾')<0,'源码里没有“10~15 回合后才允许再次收尾”“第 19 回合起必须收尾”的残留');
+ok(_uiSrc.indexOf('必须收尾')<0&&_engSrc.indexOf('必须收尾')<0,'源码和提示词里没有“必须收尾”');
+var stEpi={pn:'小明',pg:'m',turn:20,seed:'x',openingText:'开场',aff:{cyj:21,ljy:5},scene:'天台',bg:'04_school_rooftop',bgm:'Healing1',slots:[],sex:'b',cgCount:0,swp:{},met:{},events:[],memos:[],history:[],endingPlan:null,epiFrom:19,endings:[{id:'ai_good',n:'樱花再会',turn:19,epilogue:'尾声'}]};
+var cEpi=X.AI_ENGINE.buildAiContext(stEpi,'x');
+ok(/后日谈第 2 回合/.test(cEpi)&&/必须收尾/.test(cEpi)===false&&/10~15/.test(cEpi)===false,'后日谈第 2 回合的上下文只报回合数，不催收尾、没有 10~15 门槛');
+ok(/后日谈还没定新的目标结局：可以等关系推进了再定/.test(cEpi),'后日谈没定目标结局时上下文只是轻声提醒，不强制');
+var _epEnd=X.AI_ENGINE.parseTurn(JSON.stringify({lines:[{kind:'speak',speaker:'C',text:'x',done:true}],actions:[],options:[],scene:'x',memo:'m',ending:{endingId:'ai_good',epilogue:'尾声'}}));
+ok(_epEnd.turn&&_epEnd.turn.ending&&_epEnd.turn.ending.endingId==='ai_good','parseTurn 接受合法 ending（不按回合数拦：后日谈第 2 回合想出新结局也能出）');
+// 3d 及时退场提醒（§8 画面规则 + hideSprite 工具描述）与槽位不重复（性转代号归一化 + 基础代号去重）
+ok(/及时退场/.test(sys)&&/说完告别/.test(sys)&&/对话焦点已经转走/.test(sys)&&/换背景时先把不在新场景的人 hideSprite/.test(sys)&&/一场戏结束、转场、时间跳过时/.test(sys),'§8 画面规则含及时退场：告别离场、焦点转走、换背景先退人、戏结束/转场/时间跳过能退就退');
+ok(/及时退场：角色说完告别/.test(sys)&&/对话焦点已经转走/.test(sys)&&/换背景时先把不在新场景的人/.test(sys),'hideSprite 工具描述含退场提醒（告别离场、焦点转走、换背景先退人）');
+let dp=mk('b');
+r=X.callTool('switchSprite',{id:'ljy',expression:'nrm',position:'left'},dp.ctx);
+r=X.callTool('switchSprite',{id:'ljy',expression:'hap',position:'right'},dp.ctx);
+ok(r.ok&&dp.ctx.state.slots.length===1&&dp.ctx.state.slots[0].id==='ljy'&&dp.ctx.state.slots[0].side==='r','同一人先叫左、再叫右 → 台上只有一个人，在右边');
+let dx=mk('b');
+r=X.callTool('switchSprite',{id:'zmy',expression:'nrm',position:'left'},dx.ctx);
+r=X.callTool('switchSprite',{id:'zmyx',expression:'hap'},dx.ctx);
+ok(r.ok&&r.id==='zmy'&&r.swapped===true&&r.warn&&dx.ctx.state.slots.length===1&&dx.ctx.state.slots[0].id==='zmy','性转代号 zmyx 按基础代号 zmy 处理、swapped=true、带 warn，台上仍只有一个人');
+let dt=mk('b');
+X.callTool('switchSprite',{id:'ljy',expression:'nrm',position:'left'},dt.ctx);
+r=X.callTool('switchSprite',{id:'zmy',expression:'nrm',position:'right'},dt.ctx);
+ok(r.ok&&dt.ctx.state.slots.length===2&&dt.ctx.state.slots.some(function(s){return s.id==='ljy'&&s.side==='l'})&&dt.ctx.state.slots.some(function(s){return s.id==='zmy'&&s.side==='r'}),'两个不同角色 → 两边各一人，不重复');
+r=X.callTool('hideSprite',{id:'zmyx'},dx.ctx);
+ok(r.ok&&dx.ctx.state.slots.length===0,'hideSprite 传性转代号 zmyx 也能撤下台上的 zmy');
 // 4 memo / 上下文
 const raw=JSON.stringify({lines:[{kind:'speak',speaker:'C',text:'……行。',done:true}],actions:[],options:['a','b'],scene:'教室',memo:'  常一江答应周六帮忙磨豆浆  '});
 const p=X.AI_ENGINE.parseTurn(raw);

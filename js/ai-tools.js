@@ -17,6 +17,12 @@
    showItem(id/name)               展示背包里已有的道具
    generateCG(prompt, moment)        按剧情生成 CG（图片 API，未配置时跳过）
    showCG(nameOrUrl, caption)        全屏显示一张 CG（已有 cg_* 或刚生成的图）
+   sendPhoneMessage(from, text)      让已出场的角色发一条短信（手机界面弹出，存进手机历史）
+   setRelationship(id, stage)        关系阶段一次升一档（同学→朋友→暧昧→恋人，不跳级、不降级）
+   setAffectionCap(id, cap)          调单人好感上限（40~100，每人每局最多 2 次）
+   closeUp(on)                       立绘脸部特写开/关（切立绘或换场景时自动恢复）
+   showChapter(title)                全屏章节标题卡（点一下继续，只在大转折时用）
+   unlockAchievement(id)             AI 解锁一个 AI 成就（每回合最多 1 个、两次至少隔 5 回合）
    endGame(endingId, epilogue)       打出 AI 结局，结束本局
 */
 var AI_TOOLS=[
@@ -26,7 +32,7 @@ var AI_TOOLS=[
  {name:'switchMusic',desc:'切换音乐/BGM。bgm 必须是素材目录里的音乐名，或 keep（保持当前音乐）。',params:{bgm:'string（必填，见素材目录或 keep）'},ex:{name:'switchMusic',args:{bgm:'Cozy1'}}},
  {name:'setWeather',desc:'改天气和时间。weather 只能是 clear（晴朗）/ rain（下雨）/ snow（下雪）/ petals（花瓣飘落）/ none（关掉天气效果）；time 只能是 morning（清晨）/ noon（正午）/ sunset（黄昏）/ night（夜晚）/ keep（保持当前时间）。天气是在画面上盖一层粒子（雨丝/雪花/花瓣），时间是盖一层颜色滤镜（清晨微亮、正午正常、黄昏暖色、夜晚深蓝），都不换背景图本身（换背景仍用 switchScene）。天气时间要跟着剧情和场景走：室内别突然下雨、夜里别突然变正午，别一天里来回横跳；同一回合最多调一次，调两次一样的不会重复叠加。换场景时天气时间保持不变，除非剧情需要再调。',params:{weather:'string（可选，clear|rain|snow|petals|none；不写保持当前天气）',time:'string（可选，morning|noon|sunset|night|keep；不写或 keep 保持当前时间）'},ex:{name:'setWeather',args:{weather:'rain',time:'sunset'}}},
  {name:'switchSprite',desc:'让一个角色上场/换表情。画面上有左右两个一样大的立绘位，所有角色一视同仁：常一江和其他角色一样，只有被叫上场才出现，不叫就不在画面上。position 决定站哪边：left 站左、right 站右；不写 position 时，已经在场的角色留在原位，新上场的站空着的那边（左空站左、右空站右）；两边都满时新上场的顶掉先上的那一个（先上先下，被顶掉的会记进剧情记录）。id=cyj 是常一江：可选 outfit 换装（sch 校服 / rst 运动服 / cas 便服·米色卫衣（男）或淡紫卫衣（女）/ cas2 便服·黑色卫衣 / jul 朱丽叶戏服 / mad 男娘，jul 与 mad 只有男生版，女生常一江只有 sch、rst、cas、cas2），不写 outfit 就保持当前服装；表情 nrm 平常 / hap 开心 / shy 害羞 / sur 惊讶 / ann 生气 / irr 不耐烦 / dis 嫌弃 / cry 哭（jul 只有 nrm/hap/shy/sur/cry；mad 只有 nrm/hap/ann/shy/sur/cry，没有的表情自动回退 nrm）。id 是同学/爷爷代号时表情只能用该角色实际有的（见素材目录），没有的自动回退 nrm；swapped=true 表示该角色喝了药水/汽水性转：同学（ljy/yxk/lxt/ctr/zny/zmy/zzy 有性转立绘，七位里多数性转版 8 个表情全有，刘馨桐只有 nrm）；对常一江 cyj 传 swapped:true 是让他在剧情里喝下神秘小药水变成女生，false 变回男生（和玩家点药水面板、从背包里给他喝药水走同一套记录，性别状态/变性次数/剧情记录都会记）。不写则保持原状。',params:{id:'string（必填）',expression:'string（必填）',outfit:'string（可选，仅 id=cyj：sch|rst|cas|cas2|jul|mad）',position:'string（可选，left|right；不写时已在场留原位、新上场站空边、两边满顶掉先上的）',swapped:'boolean（可选，同学或主角 cyj）'},ex:{name:'switchSprite',args:{id:'ljy',expression:'hap',position:'left'}}},
- {name:'hideSprite',desc:'撤下某个角色的立绘（该角色离场）。',params:{id:'string（必填）'},ex:{name:'hideSprite',args:{id:'ljy'}}},
+ {name:'hideSprite',desc:'撤下某个角色的立绘（该角色离场）。及时退场：角色说完告别、离开，或者对话焦点已经转走、接下来几回合都不再出场时，同一回合的 actions 里就要调 hideSprite 让他退场，别让人一直杵在台上；换背景时先把不在新场景的人 hideSprite 再切（或同一切），别等新场景的人上场了旧人还站着；一场戏结束、转场、时间跳过时，台上的人能退就退，别留着凑数，需要时再叫回来。',params:{id:'string（必填）'},ex:{name:'hideSprite',args:{id:'ljy'}}},
  {name:'addAffection',desc:'好感增减。id 是角色代号：常一江（cyj）与七位同学（ljy/yxk/lxt/ctr/zny/zmy/zzy）都有好感度，闻一鸣、常爷爷、胡老师、教导主任没有好感度（调了会报错）；delta 是整数，每回合每人只能 -5..+5，超出会被截断；好感总分范围 -16..72。温柔/帮忙/真心话加好感，伤人/冷漠/食言扣好感。',params:{id:'string（必填）',delta:'number（必填，-5..+5）'},ex:{name:'addAffection',args:{id:'cyj',delta:2}}},
  {name:'giveItem',desc:'给玩家（或某个角色）一件道具，例如一杯豆浆、一个 U 盘、一张纸条。道具会进背包（道具面板里能看到），存进 AI 存档，下一回合的上下文会列出已有道具，AI 可以让角色使用或提到它。想给道具配一张小图时填 imagePrompt（用图片 API 生成，失败就只显示文字，不会卡住）；不填就只有文字。道具本身不加好感——想让道具带来好感变化时，再调一次 addAffection。',params:{name:'string（必填，道具名，如“一杯热豆浆”）',desc:'string（必填，一句话说明这是什么，有什么用）',to:'string（可选，给谁：player=玩家，cyj=常一江，或其他角色代号，默认 player）',imagePrompt:'string（可选，道具小图的画面描述，如“一杯冒着热气的豆浆，卡通贴纸风格”）'},ex:{name:'giveItem',args:{name:'一杯热豆浆',desc:'常一江请的豆浆，还冒着热气',to:'player',imagePrompt:'一杯冒着热气的豆浆，卡通贴纸风格'}}},
  {name:'giveUsableItem',desc:'给玩家一件“能使用的道具”（消耗品）：和 giveItem 一样进背包，但多了 use（使用效果，只能是白名单里的三种）：{type:"affection",id:"角色代号",delta:-5..5}（玩家在背包里点“使用”一次，给该角色加/扣好感，走 addAffection 的刻度 -16~72）；{type:"swap",id:"角色代号"}（点“使用”一次，给该角色喝药水变性，走 switchSprite swapped:true 的同一套性别记录，id 必须是有性转版的角色）；{type:"text",text:"使用时显示的一句话"}（只显示文字，无数值效果）。道具本身不加好感，用的时候才生效；用完就从背包消失。想给普通道具（不能用）调 giveItem。你在剧情里让角色用它时，不要调不存在的 use 函数：在台词里写出来，并调一次对应的效果（affection 走 addAffection，变性走 switchSprite swapped:true）。',params:{name:'string（必填）',desc:'string（必填）',to:'string（可选，默认 player）',imagePrompt:'string（可选）',use:'object（必填，三种之一：affection/swap/text）'},ex:{name:'giveUsableItem',args:{name:'一颗定心丸',desc:'吃下去会冷静下来',to:'player',use:{type:'affection',id:'cyj',delta:2}}}},
@@ -34,6 +40,12 @@ var AI_TOOLS=[
  {name:'giveOptions',viaField:true,desc:'给出 2~6 个选项，让玩家选下一步。每个选项只有文字；不要在这里写选项的后果。',params:{options:'array（必填，2~6 个字符串）'},ex:{name:'giveOptions',args:{options:['「赔你一杯豆浆吧。」','默默递上一包纸巾','「带我一程，我不认路！」']}}},
  {name:'generateCG',desc:'按当前/接下来的剧情生成一张 CG（关键时刻才用：新场景、情感高峰、结局）。prompt 用中文详细描写画面：谁在场、什么表情、什么场景、什么气氛、画风要和本作一致（清新校园、水彩感）。kind 只能是 cg。图片 API 未配置时会自动跳过，不会报错。如果 CG 没生成（没配图片 API 或生成失败），剧情照常继续，不要在台词里提 CG、不要追问、不要重画同一张。同一个场景、同一时刻不要重复生成 CG；已经生成过的画面不要再画一遍，想换画面就等场景或剧情明显变了再生成。',params:{prompt:'string（必填，画面描述）',moment:'string（必填，这张 CG 对应的剧情时刻，如“雨天共伞”）',kind:'string（固定为 cg）'},ex:{name:'generateCG',args:{prompt:'黄昏的樱花校门下，常一江和转学生并肩站着，两人共撑一把伞，清新校园水彩风格',moment:'雨天共伞',kind:'cg'}}},
  {name:'showCG',desc:'全屏弹出一张已有的 CG 大图。nameOrUrl 只填已有的 CG 名字（cg_gate/cg_storm/cg_sunrise/cg_umbrella）。generateCG 画好的图会自动全屏显示，不需要再调 showCG。',params:{nameOrUrl:'string（必填）',caption:'string（可选，CG 下方的小字）'},ex:{name:'showCG',args:{nameOrUrl:'cg_umbrella',caption:'一把伞，两个人'}}},
+ {name:'sendPhoneMessage',desc:'让一个已出场的角色给玩家发一条短信。from 必须是已经出场的人（在剧情里露过面：说过话或上过场；玩家、胡老师、教导主任不能发）；text 是短信内容，50 字内，超了会被截断。效果：手机界面弹出来显示这条短信，同时存进手机历史（之后能在菜单里再看），也记进剧情记录。每回合最多 1 条。只在剧情需要时用：角色有话想私下说、发来一张照片的留言、约时间地点，别每回合都发。',params:{from:'string（必填，已出场角色的代号）',text:'string（必填，50 字内）'},ex:{name:'sendPhoneMessage',args:{from:'ljy',text:'周六排练别迟到，我在小礼堂等你。'}}},
+ {name:'setRelationship',desc:'改玩家和某个人的关系阶段。stage 只能是 同学/朋友/暧昧/恋人 四档；只能往上走、一次升一档（同学→朋友→暧昧→恋人），跳级或降级都会被拒绝。关系阶段存在存档里，好感页会显示，也会进每回合的上下文。关系阶段只是展示和参考：主线结局仍由好感度决定。',params:{id:'string（必填，攻略对象代号）',stage:'string（必填，同学|朋友|暧昧|恋人）'},ex:{name:'setRelationship',args:{id:'ljy',stage:'朋友'}}},
+ {name:'setAffectionCap',desc:'调某个人的好感上限。cap 只能是 40~100 的整数（默认 72，下限一直是 -16 不变）；每人每局最多调 2 次，超了会被拒绝。调完之后 addAffection 会按新上限截断（比如上限 40 时好感最多到 40）；上限低于当前好感时，当前好感会被压到新上限。好感页和每回合的上下文都会显示当前上限。',params:{id:'string（必填，攻略对象代号）',cap:'number（必填，40~100 的整数）'},ex:{name:'setAffectionCap',args:{id:'cyj',cap:80}}},
+ {name:'closeUp',desc:'立绘脸部特写开/关。on=true：当前在场的立绘切成脸部特写（CSS 放大裁切当前立绘的脸，不换图）；on=false：恢复正常大小。特写只用于强调某个表情反应的时刻，用完就关，别一直开着。切立绘、撤下立绘或换场景时特写会自动恢复正常。',params:{on:'boolean（必填，true 开 / false 关）'},ex:{name:'closeUp',args:{on:true}}},
+ {name:'showChapter',desc:'弹一张全屏章节标题卡（点一下继续）。title 是章节名，20 字内，超了会被截断。章节名记进存档的章节列表和剧情记录。只在场景或时间大转折时用（比如新的一天、换了大篇章），别每回合都弹。',params:{title:'string（必填，章节名，20 字内）'},ex:{name:'showChapter',args:{title:'第二章 · 雨后的天台'}}},
+ {name:'unlockAchievement',desc:'AI 解锁一个 AI 成就。id 只能是已有的 8 个 AI 成就之一（ai_first 第一次 AI 对话 / ai_10 十回合 / ai_30 三十回合 / ai_heart 心动 / ai_cg 第一张 CG / ai_end 第一个 AI 结局 / ai_free 自由发挥 / ai_3char 众星捧月）。每回合最多解锁 1 个；两次 AI 解锁至少隔 5 回合；已经解锁过的重复调会被忽略，不重复记。程序自动解锁（比如走满 10 回合）不受这些限制。别为刷成就硬编剧情：只在剧情里真的达成了再解锁。',params:{id:'string（必填，8 个 AI 成就 id 之一）'},ex:{name:'unlockAchievement',args:{id:'ai_heart'}}},
  {name:'endGame',viaField:true,desc:'打出 AI 结局，结束本局。endingId 只能是素材目录里列的 AI 结局 id：ai_good（真爱）/ ai_friend（友情）/ ai_distant（疏远）/ ai_funny（搞笑）/ ai_bitter（苦涩）/ ai_open（开放）。epilogue 是结局尾声文字。',params:{endingId:'string（必填）',epilogue:'string（必填，结局尾声）'},ex:{name:'endGame',args:{endingId:'ai_good',epilogue:'樱花落下来的时候，他终于把那句话说出口了。'}}}
 ];
 var AI_TOOL_NAMES=AI_TOOLS.map(function(t){return t.name});
@@ -47,6 +59,18 @@ var AI_WEATHER=['clear','rain','snow','petals','none'];
 var AI_TIME=['morning','noon','sunset','night'];
 var AI_WEATHER_N={clear:'晴朗',rain:'下雨',snow:'下雪',petals:'花瓣飘落',none:'无天气效果'};
 var AI_TIME_N={morning:'清晨',noon:'正午',sunset:'黄昏',night:'夜晚'};
+/* 关系阶段白名单（setRelationship）：只能一次升一档，不跳级、不降级 */
+var AI_REL_STAGES=['同学','朋友','暧昧','恋人'];
+/* AI 成就 id 清单（unlockAchievement 用；AI_ACH 在 ai-ui.js 里定义，这里运行时取，取不到时用这份兜底） */
+var AI_ACH_IDS_FALLBACK=['ai_first','ai_10','ai_30','ai_heart','ai_cg','ai_end','ai_free','ai_3char'];
+function aiAchIds(){if(typeof AI_ACH!=='undefined'&&AI_ACH&&AI_ACH.length)return AI_ACH.map(function(a){return a.id});return AI_ACH_IDS_FALLBACK.slice()}
+function aiAchName(id){if(typeof AI_ACH!=='undefined'&&AI_ACH){for(var i=0;i<AI_ACH.length;i++)if(AI_ACH[i].id===id)return AI_ACH[i].n}return id}
+/* 单人好感上限（setAffectionCap）：state.affCap[id]，缺省 72；下限固定 -16 */
+function aiAffCapOf(state,id){if(state&&state.affCap&&typeof state.affCap[id]==='number')return state.affCap[id];return 72}
+/* 关系阶段（setRelationship）：state.rel[id]，缺省“同学” */
+function aiRelOf(state,id){if(state&&state.rel&&state.rel[id])return state.rel[id];return '同学'}
+/* 特写状态：切立绘/撤下立绘/换场景时自动恢复正常（callTool 里那三处调它） */
+function aiClearCloseUp(ctx){if(ctx&&ctx.state&&ctx.state.closeUp){ctx.state.closeUp=false;var B=ctx.bridge||{};if(B.setCloseUp)B.setCloseUp(false);return true}return false}
 /* ---- 能使用道具的 use 白名单校验：返回 null 表示合法，否则返回报错原因（调用方直接 fail，不给道具） ---- */
 function aiValidateItemUse(use){
 if(!use||typeof use!=='object'||Array.isArray(use))return 'use 必须是对象';
@@ -88,7 +112,8 @@ function aiSlots(st){
   }
   return st.slots;
 }
-function aiSlotOf(st,id){var ss=aiSlots(st);for(var i=0;i<ss.length;i++)if(ss[i].id===id)return ss[i];return null}
+function aiBaseId(id){if(!id)return id;if(id==='C')return 'cyj';if(typeof CHARACTERS!=='undefined'&&CHARACTERS[id])return id;if(id.length>1&&id.charAt(id.length-1)==='x'&&typeof CHARACTERS!=='undefined'&&CHARACTERS[id.slice(0,-1)])return id.slice(0,-1);return id} /* 基础代号：性转代号去尾 x（zmyx→zmy），判断“同一个人”时用它比 */
+function aiSlotOf(st,id){var ss=aiSlots(st);for(var i=0;i<ss.length;i++)if(aiBaseId(ss[i].id)===aiBaseId(id))return ss[i];return null} /* 按基础代号比：台上已有 zmy 时，传 zmyx 也找得到，不会重复建槽 */
 function aiSlotOutfit(st,id){var s=aiSlotOf(st,id);return s?s.o:null}
 /* callTool(name, args, ctx)：ctx 由 ai-ui.js 传入，含 bridge/状态/回调。
    返回 {ok:true, ...} 或 {ok:false, error}；绝不抛错。 */
@@ -115,6 +140,7 @@ function callTool(name,args,ctx){
         var bg=args.background||'keep';
         if(bg==='keep')return ok({background:'keep'});
         if(AI_BG_NAMES.indexOf(bg)<0)return ok({background:'keep',warn:'背景不在目录里，已保持当前场景：'+bg});
+        aiClearCloseUp(ctx); /* 换场景时特写自动恢复正常 */
         if(B.setBg)B.setBg(bg);
         if(ctx.state)ctx.state.bg=bg;
         return ok({background:bg});
@@ -146,6 +172,9 @@ function callTool(name,args,ctx){
         if(!id)return fail('缺少 id');
         if(id==='C')id='cyj';
         var _girl=false,_genderChanged=false,_outfit=null,_warn='';
+        if(aiBaseId(id)!==id){ /* AI 传了性转代号（如 zmyx）：按基础代号处理，swapped 视为 true */
+          _warn='性转代号 '+id+' 已按 '+aiBaseId(id)+' 处理（swapped=true）';id=aiBaseId(id);args.swapped=true;
+        }
         if(id==='cyj'){
           var curO=aiSlotOutfit(ctx.state,'cyj')||'sch', V0=B.getV?B.getV():null;
           _girl=(ctx.state&&ctx.state.sex==='g')||(V0&&V0.sex==='g');
@@ -213,6 +242,7 @@ function callTool(name,args,ctx){
            已在场：不写 position 留原位，写了就换到那一边（那一边有人就请他下场，不挤到对面）。
            新上场：不写 position 时左空站左、右空站右；两边都满就顶掉先上的那一个（slots[0]，先上先下），
            新角色站被顶掉那一边。被顶掉的角色记在 replaced 里，调用方写进剧情记录。 */
+        aiClearCloseUp(ctx); /* 切立绘时特写自动恢复正常（换表情也一样；校验通过、真的要换了才清） */
         var slots=aiSlots(ctx.state), side=null, replaced=null;
         if(pos==='left')side='l';else if(pos==='right')side='r';
         var exSlot=aiSlotOf(ctx.state,id);
@@ -230,6 +260,9 @@ function callTool(name,args,ctx){
         }
         if(exSlot){exSlot.e=ex;exSlot.side=side;if(id==='cyj')exSlot.o=_outfit}
         else{var _en={id:id,e:ex,side:side};if(id==='cyj')_en.o=_outfit;slots.push(_en)}
+        /* 兜底去重：同一个角色（按基础代号）只留刚更新的这一条，旧的删掉，台上永远不会出现两个人 */
+        var _curSlot=exSlot||slots[slots.length-1];
+        for(var _di=slots.length-1;_di>=0;_di--)if(slots[_di]!==_curSlot&&aiBaseId(slots[_di].id)===aiBaseId(id))slots.splice(_di,1);
         if(B.setSprite)B.setSprite(id,ex,side,_outfit||undefined);
         var rr={id:id,expression:ex,position:side==='r'?'right':'left',swapped:id==='cyj'?_girl:isSw};
         if(id==='cyj'){rr.outfit=_outfit;if(_genderChanged)rr.genderChanged=true}
@@ -241,10 +274,12 @@ function callTool(name,args,ctx){
         var hid=args.id||'';
         if(!hid)return fail('缺少 id');
         if(hid==='C')hid='cyj';
-        /* m14：按 id 核对在场的是谁——不在场的角色不能把在场的人撤下来 */
+        if(aiBaseId(hid)!==hid)hid=aiBaseId(hid); /* 性转代号按基础代号找人 */
+        /* m14：按 id 核对在场的是谁——不在场的角色不能把在场的人撤下来（按基础代号比） */
         var _slots=aiSlots(ctx.state), _found=null;
-        for(var _k=0;_k<_slots.length;_k++)if(_slots[_k].id===hid){_found=_slots[_k];_slots.splice(_k,1);break}
+        for(var _k=0;_k<_slots.length;_k++)if(aiBaseId(_slots[_k].id)===aiBaseId(hid)){_found=_slots[_k];_slots.splice(_k,1);break}
         if(!_found)return ok({id:hid,warn:'该角色不在场，没什么可撤的：'+hid});
+        aiClearCloseUp(ctx); /* 撤下立绘时特写自动恢复正常 */
         if(B.hideSprite)B.hideSprite(_found.side);
         return ok({id:hid});
       }
@@ -259,13 +294,105 @@ function callTool(name,args,ctx){
         if(d>5)d=5;if(d<-5)d=-5;
         if(ctx.state){
           ctx.state.aff=ctx.state.aff||{};
-          var cur=ctx.state.aff[aid]||0, nv=Math.max(-16,Math.min(72,cur+d));
+          var _cap=aiAffCapOf(ctx.state,aid); /* 好感上限：默认 72，setAffectionCap 改过就按新上限截断 */
+          var cur=ctx.state.aff[aid]||0, nv=Math.max(-16,Math.min(_cap,cur+d));
           ctx.state.aff[aid]=nv;
           if(aid==='cyj'&&B.setAff)B.setAff(nv);
           if(ctx.onAffection)ctx.onAffection(aid,d,nv);
-          return ok({id:aid,delta:d,now:nv});
+          return ok({id:aid,delta:d,now:nv,cap:_cap});
         }
         return ok({id:aid,delta:d});
+      }
+      case 'sendPhoneMessage':{
+        /* 短信：from 必须是已出场的角色（说过话或上过场），text 50 字内（超了截断 + warn），每回合最多 1 条。
+           每回合的计数记在 ctx 上（ctx 每回合新建，下一回合自动归零）。 */
+        var from=args.from||'';
+        if(from==='C')from='cyj';
+        if(!from)return fail('缺少 from');
+        if(from==='player'||from==='P')return fail('玩家不能给自己发短信');
+        if(!CHARACTERS[from]||!CHARACTERS[from].sprite)return fail('发信人必须是能发短信的角色：'+from);
+        var _met=ctx.state&&ctx.state.met&&ctx.state.met[from];
+        var _onStage=!!aiSlotOf(ctx.state,from);
+        if(!_met&&!_onStage)return fail('发信人还没出场（没说过话也没上过场）：'+from);
+        var _text=String(args.text||'').trim();
+        if(!_text)return fail('缺少 text');
+        var _warn='';
+        if(_text.length>50){_text=_text.slice(0,50);_warn='短信超过 50 字，已截断'}
+        if(ctx._phoneCount>=1)return fail('每回合最多发 1 条短信');
+        ctx._phoneCount=(ctx._phoneCount||0)+1;
+        var _turnNo=ctx.turnNo||((ctx.state&&ctx.state.turn||0)+1);
+        var msg={from:from,text:_text,turn:_turnNo,time:Date.now()};
+        if(ctx.state){ctx.state.phoneMsgs=ctx.state.phoneMsgs||[];ctx.state.phoneMsgs.push(msg);if(ctx.state.phoneMsgs.length>50)ctx.state.phoneMsgs.shift()}
+        if(ctx.onPhoneMessage)ctx.onPhoneMessage(msg);
+        var _r={from:from,text:_text,turn:_turnNo};if(_warn)_r.warn=_warn;return ok(_r);
+      }
+      case 'setRelationship':{
+        var rid=args.id||'', stage=args.stage||'';
+        if(rid==='C')rid='cyj';
+        if(!rid)return fail('缺少 id');
+        if(AI_ROMANCE.indexOf(rid)<0)return fail('这个角色没有关系阶段（不是攻略对象）：'+rid);
+        if(AI_REL_STAGES.indexOf(stage)<0)return fail('stage 只能是 同学/朋友/暧昧/恋人：'+stage);
+        var curRel=aiRelOf(ctx.state,rid), curIdx=AI_REL_STAGES.indexOf(curRel), newIdx=AI_REL_STAGES.indexOf(stage);
+        if(newIdx!==curIdx+1)return fail('关系只能一次升一档（现在是'+curRel+'，只能升到'+AI_REL_STAGES[curIdx+1]+'）：'+stage);
+        if(ctx.state){ctx.state.rel=ctx.state.rel||{};ctx.state.rel[rid]=stage}
+        return ok({id:rid,stage:stage,from:curRel});
+      }
+      case 'setAffectionCap':{
+        var cid=args.id||'', cap=args.cap;
+        if(cid==='C')cid='cyj';
+        if(!cid)return fail('缺少 id');
+        if(AI_ROMANCE.indexOf(cid)<0)return fail('这个角色没有好感上限（不是攻略对象）：'+cid);
+        if(typeof cap!=='number'||isNaN(cap)||Math.round(cap)!==cap||cap<40||cap>100)return fail('cap 只能是 40~100 的整数');
+        if(ctx.state){
+          ctx.state.affCapCount=ctx.state.affCapCount||{};
+          var _times=ctx.state.affCapCount[cid]||0;
+          if(_times>=2)return fail('每人每局最多调 2 次好感上限');
+          ctx.state.affCap=ctx.state.affCap||{};
+          ctx.state.affCap[cid]=cap;ctx.state.affCapCount[cid]=_times+1;
+          ctx.state.aff=ctx.state.aff||{};
+          var _cur=ctx.state.aff[cid]||0, _clamped=false;
+          if(_cur>cap){ctx.state.aff[cid]=cap;_clamped=true;if(cid==='cyj'&&B.setAff)B.setAff(cap)}
+          return ok({id:cid,cap:cap,now:ctx.state.aff[cid]||0,times:_times+1,clamped:_clamped});
+        }
+        return ok({id:cid,cap:cap,times:1});
+      }
+      case 'closeUp':{
+        var _on=(args.on===true||args.on==='true');
+        if(args.on!==true&&args.on!==false&&args.on!=='true'&&args.on!=='false')return fail('on 必须是 true/false');
+        if(ctx.state)ctx.state.closeUp=_on;
+        if(B.setCloseUp)B.setCloseUp(_on);
+        var _slots2=ctx.state?aiSlots(ctx.state):[];
+        var _warn2=(_on&&(!_slots2||!_slots2.length))?'当前没人在场，特写等有人上场才看得见':'';
+        var _r2={on:_on};if(_warn2)_r2.warn=_warn2;return ok(_r2);
+      }
+      case 'showChapter':{
+        var _title=String(args.title||'').trim();
+        if(!_title)return fail('缺少 title');
+        var _warn3='';
+        if(_title.length>20){_title=_title.slice(0,20);_warn3='章节名超过 20 字，已截断'}
+        var _chNo=1;
+        if(ctx.state){ctx.state.chapters=ctx.state.chapters||[];ctx.state.chapters.push({title:_title,turn:ctx.turnNo||((ctx.state.turn||0)+1),time:Date.now()});_chNo=ctx.state.chapters.length}
+        if(ctx.onChapter)ctx.onChapter(_title,_chNo);
+        var _r3={title:_title,chapter:_chNo};if(_warn3)_r3.warn=_warn3;return ok(_r3);
+      }
+      case 'unlockAchievement':{
+        /* AI 解锁成就（带频率限制）：id 只能是已有 8 个之一；每回合最多 1 个（ctx._achThisTurn）；
+           两次 AI 解锁至少隔 5 回合（state.aiAchLastTurn 记上次 AI 解锁的回合号）；
+           已经解锁过的重复调直接忽略（already，不占次数、不刷新冷却）；
+           程序自动解锁走 aiAchUnlock，不走这里，不受限制。 */
+        var _aid=args.id||'';
+        if(aiAchIds().indexOf(_aid)<0)return fail('成就 id 不存在（只能是已有 8 个 AI 成就之一）：'+_aid);
+        if(ctx._achThisTurn)return fail('每回合最多解锁 1 个成就');
+        var _now=ctx.turnNo||((ctx.state&&ctx.state.turn||0)+1);
+        var _last=(ctx.state&&ctx.state.aiAchLastTurn)||0;
+        if(_last&&_now-_last<5)return fail('AI 解锁成就冷却中，还差 '+(5-(_now-_last))+' 回合');
+        if(typeof ctx.unlockAchievement!=='function')return fail('成就系统未接线');
+        var _ur=ctx.unlockAchievement(_aid);
+        if(!_ur||!_ur.ok)return fail((_ur&&_ur.error)||'解锁成就失败');
+        if(_ur.already)return ok({id:_aid,already:true});
+        ctx._achThisTurn=true;
+        if(ctx.state)ctx.state.aiAchLastTurn=_now;
+        return ok({id:_aid,name:aiAchName(_aid)});
       }
       case 'giveItem':{
         var gname=String(args.name||'').trim();

@@ -14,7 +14,7 @@ var AI_ACH=[
 {id:'ai_3char',n:'众星捧月',d:'一局里遇到 3 位以上不同角色'}
 ];
 var AIS=null; /* 当前 AI 局状态 */
-function aiBridge(){return window.XYL_AI||{}}
+function aiBridge(){return (typeof window!=='undefined'&&window.XYL_AI)||{}}
 function aiEl(id){return document.getElementById(id)}
 function aiToast(t,c){var B=aiBridge();if(B.toast)B.toast(t,c)}
 function aiGet(k,d){try{var v=JSON.parse(localStorage.getItem(k)||'null');return v===null||v===undefined?d:v}catch(e){return d}}
@@ -28,6 +28,46 @@ var a=AI_ACH.filter(function(x){return x.id===id})[0];
 if(a)aiToast('🏆 AI 成就解锁：'+a.n);
 }
 function aiAchCount(){return Object.keys(aiAchGet()).length}
+/* ---- 单人好感上限 / 关系阶段（setAffectionCap / setRelationship 的存取）---- */
+function aiAffCap(id){if(AIS&&AIS.affCap&&typeof AIS.affCap[id]==='number')return AIS.affCap[id];return 72}
+function aiRel(id){if(AIS&&AIS.rel&&AIS.rel[id])return AIS.rel[id];return '同学'}
+/* ---- 手机消息（sendPhoneMessage 的界面 + 历史）----
+   全项目原来没有手机聊天功能，这里是新建的：AIS.phoneMsgs 存历史（随存档、随快照），
+   面板 #aiPhone 用 openScr 开，菜单/快捷菜单里的「手机」入口和鉴赏阁走同一套接线。 */
+function aiRenderPhone(){
+var list=aiEl('aiPhoneList');if(!list)return;
+var msgs=(AIS&&AIS.phoneMsgs)||[];
+list.innerHTML='';
+if(!msgs.length){list.innerHTML='<p class="hint">还没有人发过短信。剧情里角色发来短信时会弹在这里，也可以在这里翻旧消息。</p>';return}
+msgs.slice(-50).forEach(function(m){
+var d=document.createElement('div');d.className='ph-msg';
+var nm=AI_ENGINE.nameOf(m.from);
+var b=document.createElement('b');b.textContent=nm;d.appendChild(b);
+var s=document.createElement('span');s.textContent=m.text;d.appendChild(s);
+var e=document.createElement('em');e.textContent='第 '+(m.turn||'?')+' 回合';d.appendChild(e);
+list.appendChild(d);
+});
+list.scrollTop=list.scrollHeight;
+}
+function aiPhoneShow(msg){
+if(!AIS||!window.XYL_AI_MODE)return;
+aiRenderPhone();
+var B=aiBridge();if(B.openScr)B.openScr('aiPhone');else{var p=aiEl('aiPhone');if(p)p.classList.add('on')}
+}
+function aiPhoneOpen(){
+if(!AIS)return;
+aiRenderPhone();
+var B=aiBridge();if(B.openScr)B.openScr('aiPhone');else{var p=aiEl('aiPhone');if(p)p.classList.add('on')}
+}
+/* ---- 章节标题卡（showChapter 的全屏卡片，点一下继续）---- */
+function aiChapterShow(title,n){
+var card=aiEl('aiChapter');if(!card)return;
+var k=aiEl('aiChapterNo'),t=aiEl('aiChapterTitle');
+if(k)k.textContent='第 '+n+' 章';
+if(t)t.textContent=title;
+card.classList.add('on');
+card.onclick=function(){card.classList.remove('on')};
+}
 /* ---- 随机开局 ---- */
 function aiPickOpening(){
 var i=Math.floor(Math.random()*RANDOM_OPENINGS.length);
@@ -40,7 +80,7 @@ return '\n开场事件：'+(o.event||'')+'\n在场：'+names+'\n'+(o.hook||'');
 }
 /* ---- 新局 / 继续 ---- */
 function aiNewState(pn,pg,opening){
-return {v:1,pn:pn,pg:pg,sex:'b',aff:{cyj:0,ljy:0,yxk:0,lxt:0,ctr:0,zny:0,zmy:0,zzy:0},bg:'07_school_gate_sakura',bgm:'Upbeat1',weather:'clear',time:'noon',
+return {v:1,pn:pn,pg:pg,sex:'b',aff:{cyj:0,ljy:0,yxk:0,lxt:0,ctr:0,zny:0,zmy:0,zzy:0},rel:{},affCap:{},affCapCount:{},chapters:[],phoneMsgs:[],closeUp:false,aiAchLastTurn:0,bg:'07_school_gate_sakura',bgm:'Upbeat1',weather:'clear',time:'noon',
 slots:[],hudPin:'cyj',
 scene:'开场',turn:0,seed:opening.id+'-'+Date.now(),opening:opening.id,
 openingText:aiOpeningText(opening),history:[],summary:'',memos:[],swp:{},met:{},ended:false,cgCount:0,endings:[],epiFrom:null,endingPlan:null,
@@ -71,6 +111,14 @@ if(!Array.isArray(s.genderLog))s.genderLog=[]; /* 旧存档没有变性记录时
 if(!Array.isArray(s.lastToolCalls))s.lastToolCalls=[]; /* 旧存档没有上回合操作记录时补上 */
 if(!s.aff)s.aff={}; /* 旧存档没有新同学的好感度时默认 0，不报错 */
 ['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy'].forEach(function(id){if(typeof s.aff[id]!=='number')s.aff[id]=0});
+if(!s.rel)s.rel={}; /* 旧存档没有关系阶段时默认全是“同学” */
+if(!s.affCap)s.affCap={}; /* 旧存档没有好感上限时默认 72 */
+if(!s.affCapCount)s.affCapCount={}; /* 旧存档没有上限调整次数时默认 0 次 */
+['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy'].forEach(function(id){var _cp=(typeof s.affCap[id]==='number')?s.affCap[id]:72;if(s.aff[id]>_cp)s.aff[id]=_cp}); /* 上限调低后存档里的好感不能超过新上限 */
+if(!Array.isArray(s.chapters))s.chapters=[]; /* 旧存档没有章节列表时补上 */
+if(!Array.isArray(s.phoneMsgs))s.phoneMsgs=[]; /* 旧存档没有手机消息时补上 */
+if(typeof s.closeUp!=='boolean')s.closeUp=false; /* 旧存档没有特写状态时默认关 */
+if(typeof s.aiAchLastTurn!=='number')s.aiAchLastTurn=0; /* 旧存档没有 AI 解锁成就的回合号时默认没解过 */
 if(!s.hudPin)s.hudPin='cyj'; /* 旧存档没有钉人记录时默认钉常一江 */
 if(!s.weather||(typeof AI_WEATHER!=='undefined'&&AI_WEATHER.indexOf(s.weather)<0))s.weather='clear'; /* 旧存档没有天气时间时默认晴朗·正午 */
 if(!s.time||(typeof AI_TIME!=='undefined'&&AI_TIME.indexOf(s.time)<0))s.time='noon';
@@ -153,6 +201,7 @@ function aiShowTurn(turn,done,ctx){
 var lines=aiTurnLines(turn);
 if(!lines.length){if(done)done();return}
 var chs=aiEl('chs');if(chs)chs.classList.remove('on');
+aiSyncPotionBtn(); /* 选完选项开始生成：选项层已收，药水随之变灰 */
 var free=aiEl('aiFree');if(free)free.classList.add('on'); /* 台词出来时输入行回到对话框上方 */
 aiShowMenu(); /* 正常模式的菜单栏也回来：台词出现时和剧本模式一样显示 */
 aiSyncPotionBtn(); /* m13：状态变了，同步一次药水按钮 */
@@ -209,6 +258,7 @@ box.appendChild(b);
 });
 /* 自由输入：输入行就在选项正下面（出选项时才显示），不再单放一个按钮 */
 box.classList.add('on');
+aiSyncPotionBtn(); /* 选项出来了，药水才亮回来（上面的同步在 add('on') 之前，门禁还是关的） */
 }
 /* ---- 正常模式的菜单按钮在 AI 模式里也要留着 ----
    之前 AI 模式从来没给 #menu 加过 .on（剧本推进在 AI 模式下停用，ai-ui 又
@@ -270,6 +320,8 @@ set('mAch',function(){var B=aiBridge();if(B.openScr)B.openScr('achp');var t=docu
 set('mHide',function(){var B=aiBridge();if(B.setHidden)B.setHidden(true);['aiFree','aiBadge','potionBtn'].forEach(function(id){var e=aiEl(id);if(e)e.style.visibility='hidden'});aiHidden=true;aiToast('已隐藏，点击画面任意处恢复')});
 /* 标题：走 aiToTitle（会先把菜单接线还给剧本模式） */
 set('mTitle',function(){aiToTitle()});
+/* 手机：打开手机消息历史（sendPhoneMessage 发来的短信都在这里；快捷菜单里的「手机」也是点这个按钮） */
+set('mPhone',function(){aiPhoneOpen()});
 /* 好感/设置/☰ 不动：剧本的接线在 AI 模式里本来就能用（好感读 V.aff，设置里有 AI 设置页签）。 */
 /* 快捷菜单（☰）里的快存/快读/备份：剧本版读写的是剧本存档，AI 模式里换成 AI 存档。 */
 [['qs','[data-f="qs"]'],['ql','[data-f="ql"]'],['exFile','[data-q="exFile"]']].forEach(function(pair){
@@ -312,6 +364,7 @@ var prevState={scene:AIS.scene,bg:AIS.bg,bgm:AIS.bgm,weather:AIS.weather||'clear
 var affDeltas=[],cgList=[]; /* 剧情记录用：本回合的好感变化和生成的 CG（整个 aiDoTurn 共用） */
 var ctx=null; /* 回合上下文：第一个 .then 里建（runActions 用），第二个 .then 里传给 aiShowTurn（台词级 actions 用），必须在 aiDoTurn 这一层声明 */
 var chs=aiEl('chs');if(chs)chs.classList.remove('on');
+aiSyncPotionBtn(); /* 选完选项开始生成：选项层已收，药水随之变灰 */
 aiEl('tx').textContent='AI 正在写剧情…';aiEl('nm').textContent='';aiEl('box').classList.add('on');
 aiShowMenu(); /* 写剧情时菜单栏也留着，和剧本模式一样 */
 var _fr=aiEl('aiFree');if(_fr)_fr.classList.add('on'); /* 底栏常驻：生成时输入行也留着 */
@@ -394,6 +447,10 @@ showCG:function(u,cap){aiShowCG(u,cap)},
 requestItemImage:function(it,p){aiItemImage(it,p)},
 onItem:function(it){aiOnItem(it)},
 onItemShow:function(it){aiShowItem(it)},
+onPhoneMessage:function(m){aiPhoneShow(m)}, /* 短信：弹手机界面（历史已在 callTool 里记进 state.phoneMsgs） */
+onChapter:function(t,n){aiChapterShow(t,n)}, /* 章节卡：全屏标题卡，点一下继续 */
+unlockAchievement:function(id){ /* AI 解锁成就：已解锁过的返回 already（不重复记、不占次数）；程序自动解锁不走这里 */
+var g=aiAchGet();if(g[id])return {ok:true,already:true};aiAchUnlock(id);return {ok:true,already:false}},
 endGame:function(eid,ep){aiEndGame(eid,ep)}
 };
 return AI_ENGINE.runActions(turn,ctx).then(function(results){
@@ -444,6 +501,7 @@ if(r.tool==='switchSprite'&&r.replaced)changes.push('立绘：'+aiLineName(r.rep
 if(r.tool==='hideSprite')changes.push('立绘撤下：'+aiLineName(r.id));
 if(r.tool==='giveItem'&&r.item)changes.push('获得道具：'+r.item.name);
 if(r.tool==='giveUsableItem'&&r.item)changes.push('获得能使用的道具：'+r.item.name);
+var _nc=aiPlotChangeFor(r);if(_nc)changes.push(_nc);
 });
 if(_planChanged)changes.push('目标结局：'+(_planChanged.from?(AI_ENDINGS[_planChanged.from]?AI_ENDINGS[_planChanged.from].n:_planChanged.from):'未定')+' → '+AI_ENDINGS[_planChanged.to].n);
 if(turn.ending&&AIS.endingPlan&&turn.ending.endingId!==AIS.endingPlan)changes.push('结局与目标结局不一致：目标是《'+AI_ENDINGS[AIS.endingPlan].n+'》，实际打出《'+(AI_ENDINGS[turn.ending.endingId]?AI_ENDINGS[turn.ending.endingId].n:turn.ending.endingId)+'》');
@@ -756,6 +814,15 @@ if(r.reused!==undefined)m.reused=r.reused; /* CG 复用：剧情记录里不再�
 if(r.weather!==undefined)m.weather=r.weather; /* 天气时间：剧情记录 changes / 上回合操作要用的值 */
 if(r.time!==undefined)m.time=r.time;
 if(r.unchanged!==undefined)m.unchanged=r.unchanged;
+if(r.from!==undefined)m.from=r.from; /* 短信发信人 / 关系阶段变化前 */
+if(r.text!==undefined)m.text=r.text; /* 短信内容 */
+if(r.stage!==undefined)m.stage=r.stage; /* 关系阶段变化后 */
+if(r.cap!==undefined)m.cap=r.cap; /* 好感上限新值 */
+if(r.on!==undefined)m.on=r.on; /* 特写开/关 */
+if(r.title!==undefined)m.title=r.title; /* 章节名 */
+if(r.chapter!==undefined)m.chapter=r.chapter; /* 第几章 */
+if(r.already!==undefined)m.already=r.already; /* 成就重复解锁 */
+if(r.clamped!==undefined)m.clamped=r.clamped; /* 上限调低后当前好感被压下来 */
 return m;
 }
 /* 天气/时间的中文名（剧情记录 changes 里用；白名单外的值原样显示） */
@@ -781,8 +848,27 @@ case 'giveUsableItem':return '获得能使用的道具：'+(r.item?r.item.name:'
 case 'showItem':return '展示道具：'+(r.item?r.item.name:'');
 case 'generateCG':return r.reused?'':('生成 CG：'+(r.moment||'AI CG'));
 case 'showCG':return '展示 CG：'+(r.shown||'');
+case 'sendPhoneMessage':return '📱 短信：'+aiLineName(r.from)+'：'+(r.text||'');
+case 'setRelationship':return '关系：'+aiLineName(r.id)+' '+(r.from||'同学')+' → '+(r.stage||'');
+case 'setAffectionCap':return '好感上限：'+aiLineName(r.id)+' → '+r.cap+(r.clamped?'（当前好感压到 '+r.cap+'）':'');
+case 'closeUp':return r.on?'特写：开（脸部特写）':'特写：关';
+case 'showChapter':return '章节：第'+(r.chapter||'?')+'章「'+(r.title||'')+'」';
+case 'unlockAchievement':return r.already?'成就：'+(typeof aiAchName==='function'?aiAchName(r.id):r.id)+'（已解锁过，不重复记）':'🏆 解锁成就：'+(typeof aiAchName==='function'?aiAchName(r.id):r.id);
 case 'endGame':return '结局：'+(r.endingId||'');
 default:return r.tool;
+}
+}
+/* 新工具的变化一句话（剧情记录 changes 用；回合级、台词级重算、行级补记三处共用） */
+function aiPlotChangeFor(r){
+if(!r||!r.ok)return '';
+switch(r.tool){
+case 'sendPhoneMessage':return '📱 短信：'+aiLineName(r.from)+'：'+(r.text||'');
+case 'setRelationship':return '关系：'+aiLineName(r.id)+' '+(r.from||'同学')+' → '+(r.stage||'');
+case 'setAffectionCap':return '好感上限：'+aiLineName(r.id)+' → '+r.cap+(r.clamped?'（当前好感压到 '+r.cap+'）':'');
+case 'closeUp':return r.on?'特写：开（脸部特写）':'特写：关';
+case 'showChapter':return '章节：第'+(r.chapter||'?')+'章「'+(r.title||'')+'」';
+case 'unlockAchievement':return r.already?'':'🏆 解锁成就：'+(typeof aiAchName==='function'?aiAchName(r.id):r.id);
+default:return '';
 }
 }
 function aiPlotRecord(entry){
@@ -822,6 +908,7 @@ if(r.tool==='giveItem'&&r.item)changes.push('获得道具：'+r.item.name);
 if(r.tool==='setWeather'&&!r.unchanged)changes.push('天气：'+aiWxName(r.weather)+' · '+aiWxName(r.time));
 if(r.tool==='addAffection'&&r.id!==undefined)affs.push({id:r.id,delta:r.delta,now:r.now});
 if(r.tool==='generateCG'&&!r.reused)cgs.push({moment:r.moment||''});
+var _nc2=aiPlotChangeFor(r);if(_nc2)changes.push(_nc2);
 });
 (turn._plotResults||[]).forEach(function(r){if(r&&r.tool==='generateCG'&&!r.ok)cgFail=true});
 /* 目标结局改动 / 结局与目标不一致这两行是回合级才有的，台词级重算时别丢了 */
@@ -842,6 +929,7 @@ if(r.tool==='giveUsableItem'&&r.item)lineChanges.push('获得能使用的道具�
 if(r.tool==='setWeather'&&!r.unchanged)lineChanges.push('天气：'+aiWxName(r.weather)+' · '+aiWxName(r.time));
 if(r.tool==='addAffection'&&r.id!==undefined)lineAffs.push({id:r.id,delta:r.delta,now:r.now});
 if(r.tool==='generateCG'&&!r.reused)lineCgs.push({moment:r.moment||''});
+var _nc3=aiPlotChangeFor(r);if(_nc3)lineChanges.push(_nc3);
 });
 if(!Array.isArray(AIS.events))AIS.events=[];
 aiPlotEntryEvents({turn:AIS.turn,time:Date.now(),aff:lineAffs,changes:lineChanges,cg:lineCgs}).forEach(function(e){AIS.events.push(e)});
@@ -1004,8 +1092,9 @@ aiAchUnlock('ai_end');
 aiSave();
 }
 /* ---- 继续这个故事（后日谈）----
-   结局卡片上的按钮：这一局恢复可继续，AI 收到「已经打过《某某结局》」的记忆，
-   回合节奏从后日谈重新计（前几回合写结局后的日常，约 10~15 回合后才允许再次收尾）。 */
+   结局卡片上的按钮：这一局恢复可继续，AI 收到「已经打过《某某结局》」的记忆。
+   后日谈没有回合数门槛：想玩可以一直玩，AI 先写结局后的日常、一直写下去也行，
+   想出新结局时再出，不出也行；上一轮删掉的那个回合数门槛不要加回来。 */
 function aiContinueEnding(){
 if(!AIS||!AIS.ended)return;
 var last=(AIS.endings&&AIS.endings.length)?AIS.endings[AIS.endings.length-1]:null;
@@ -1051,7 +1140,10 @@ swp:JSON.parse(JSON.stringify(AIS.swp||{})),met:JSON.parse(JSON.stringify(AIS.me
 genderLog:JSON.parse(JSON.stringify(AIS.genderLog||[])),
 lastToolCalls:(AIS.lastToolCalls||[]).slice(),
 summary:AIS.summary||'',epiFrom:(AIS.epiFrom===undefined?null:AIS.epiFrom),endingPlan:AIS.endingPlan||null,cgCount:AIS.cgCount||0,
-options:(AIS.options||[]).slice(),lastAction:AIS.lastAction||''};
+options:(AIS.options||[]).slice(),lastAction:AIS.lastAction||'',
+rel:JSON.parse(JSON.stringify(AIS.rel||{})),affCap:JSON.parse(JSON.stringify(AIS.affCap||{})),affCapCount:JSON.parse(JSON.stringify(AIS.affCapCount||{})),
+chapters:JSON.parse(JSON.stringify(AIS.chapters||[])),phoneMsgs:JSON.parse(JSON.stringify(AIS.phoneMsgs||[])),
+closeUp:!!AIS.closeUp,aiAchLastTurn:AIS.aiAchLastTurn||0};
 if(!Array.isArray(AIS.snaps))AIS.snaps=[];
 var ix=-1;AIS.snaps.forEach(function(s,i){if(s.turn===sn.turn)ix=i});
 if(ix>=0)AIS.snaps[ix]=sn;else AIS.snaps.push(sn);
@@ -1066,6 +1158,8 @@ var aff=(AIS&&AIS.aff)||{},seen={};
 Object.keys(aff).forEach(function(id){if(id==='cyj')return;seen[id]=1;B.setAffOther(id,aff[id]||0)});
 aiAffSyncedIds.forEach(function(id){if(!seen[id])B.setAffOther(id,0)});
 aiAffSyncedIds=Object.keys(seen);
+/* 好感上限也同步给引擎（setAff/setAffOther 按各人上限截断；好感页按各人上限画条） */
+if(B.setAffCap){['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy'].forEach(function(id){B.setAffCap(id,aiAffCap(id))})}
 }
 function aiApplyStateToEngine(){
 var B=aiBridge();
@@ -1078,6 +1172,7 @@ if(B.setBg)B.setBg(AIS.bg||'07_school_gate_sakura');
 if(B.setWeather)B.setWeather(AIS.weather||'clear',AIS.time||'noon');
 if(B.setSprite)(typeof aiSlots==='function'?aiSlots(AIS):(AIS.slots||[])).forEach(function(s){B.setSprite(s.id,s.e||'nrm',s.side,s.o)});
 if(B.playBgm&&AIS.bgm)B.playBgm(AIS.bgm);
+if(B.setCloseUp)B.setCloseUp(!!AIS.closeUp); /* 特写状态跟着存档/快照走（回溯/读档恢复） */
 if(B.refreshHud)B.refreshHud();
 }
 function aiMarkPlotUndone(targetTurn,undone){
@@ -1102,6 +1197,10 @@ AIS.genderLog=JSON.parse(JSON.stringify(sn.genderLog||[])).filter(function(g){re
 AIS.lastToolCalls=(sn.lastToolCalls||[]).slice(); /* 上回合操作记录跟着快照走，回溯后不留作废回合的操作 */
 AIS.summary=sn.summary;AIS.epiFrom=sn.epiFrom;AIS.endingPlan=sn.endingPlan||null;AIS.cgCount=sn.cgCount;
 AIS.options=sn.options.slice();AIS.lastAction=sn.lastAction;
+AIS.rel=JSON.parse(JSON.stringify(sn.rel||{}));AIS.affCap=JSON.parse(JSON.stringify(sn.affCap||{}));AIS.affCapCount=JSON.parse(JSON.stringify(sn.affCapCount||{}));
+AIS.chapters=JSON.parse(JSON.stringify(sn.chapters||[])).filter(function(c){return (c.turn||0)<=targetTurn});
+AIS.phoneMsgs=JSON.parse(JSON.stringify(sn.phoneMsgs||[])).filter(function(m){return (m.turn||0)<=targetTurn});
+AIS.closeUp=!!sn.closeUp;AIS.aiAchLastTurn=sn.aiAchLastTurn||0;
 AIS.history=(AIS.history||[]).filter(function(h){return h.turn<=targetTurn});
 AIS.memos=(AIS.memos||[]).filter(function(m){return m.t<=targetTurn});
 AIS.events=(AIS.events||[]).filter(function(e){return (e.turn||0)<=targetTurn});
@@ -1211,7 +1310,7 @@ if(id==='cyj'&&nv>=50)aiAchUnlock('ai_heart');
 if(!r||!r.ok){aiToast('使用失败：'+(r&&r.error||'未知错误'),1);return}
 _consume();
 var nm=CHARACTERS[use.id]?CHARACTERS[use.id].name:use.id;
-var evTxt='🎒 使用了道具：'+it.name+'（'+nm+'的好感 '+(use.delta>0?'+':'')+use.delta+'，现在 '+r.now+' / 72）。';
+var evTxt='🎒 使用了道具：'+it.name+'（'+nm+'的好感 '+(use.delta>0?'+':'')+use.delta+'，现在 '+r.now+' / '+aiAffCap(use.id)+'）。';
 aiToast('🎒 使用了'+it.name+'：'+nm+'的好感 '+(use.delta>0?'+':'')+use.delta,1);
 AIS.summary=((AIS.summary?AIS.summary+' ':'')+'（'+evTxt+'）').slice(-900);
 if(!Array.isArray(AIS.memos))AIS.memos=[];
@@ -1286,6 +1385,7 @@ AIS.genderLog.push({id:id,from:from,to:to,turn:aiGenderTurnNo(),via:via||'药水
 /* ---- 药水按钮：常一江喝药水变性（AI 模式 + 剧本模式都可用）---- */
 var aiPotionCd=0;
 function aiPotion(){
+if(!aiPotionAllowed()){aiToast('选选项的时候才能用药水',1);return}
 var now=Date.now();if(now<aiPotionCd)return;aiPotionCd=now+1500;
 var B=aiBridge();if(!B.swapGender){aiToast('当前版本不支持变身',1);return}
 var sex=B.swapGender();
@@ -1308,12 +1408,18 @@ aiSave();
 aiRenderPotion(); /* 药水面板开着时，行里的性别也要跟着变 */
 }
 }
+/* 药水门禁：只有选项层显示时（#chs 带 on，出选项后、玩家还没选）才能用药水；
+   打字中、AI 生成中、播剧情时药水按钮灰掉点不了。aiPotion/aiPotionSwap/aiPotionOpen
+   开头都先判一次，不在选项时间就弹提示并返回；背包里喝药水走 aiPotion，也一起禁。
+   其他能使用的道具（affection/text）不受影响。 */
+function aiPotionAllowed(){var c=aiEl('chs');return !!(c&&c.classList.contains('on'))}
 function aiSyncPotionBtn(){
 var B=aiBridge(), btn=aiEl('potionBtn');if(!btn)return;
 var inGame=B.getInGame?B.getInGame():false;
 var titleOn=aiEl('title')&&aiEl('title').classList.contains('on');
 var anyPanel=document.querySelector('.scr.on:not(#title)');
 btn.style.display=(inGame&&!titleOn&&!anyPanel)?'':'none';
+btn.disabled=!aiPotionAllowed(); /* 不在选项时间就灰掉点不了（disabled 的按钮不响应点击） */
 if(inGame){
 var V=B.getV?B.getV():{};
 btn.textContent=(V&&V.sex==='g')?'🧪 药水（女）':'🧪 药水（男）';
@@ -1344,12 +1450,14 @@ list.appendChild(b);
 }
 function aiPotionOpen(){
 if(!AIS)return;
+if(!aiPotionAllowed()){aiToast('选选项的时候才能用药水',1);return}
 aiRenderPotion();
 var B=aiBridge();
 if(B.openScr)B.openScr('aiPotion');
 else{var p=aiEl('aiPotion');if(p)p.classList.add('on')}
 }
 function aiPotionSwap(id){
+if(!aiPotionAllowed()){aiToast('选选项的时候才能用药水',1);return}
 var now=Date.now();if(now<aiPotionCd)return;aiPotionCd=now+1500;
 if(!AIS||!window.XYL_AI_MODE)return;
 if((AI_SWAPPABLE||[]).indexOf(id)<0)return;
@@ -1538,6 +1646,11 @@ aiDoTurn('开局：'+o.event+' '+o.hook,false);
 }
 function aiContinueSaved(){
 var s=aiLoad();if(!s){aiToast('没有找到 AI 存档',1);return}
+/* 续档先把标题拿掉（和 sGo 一样）：不然 #title 还盖在舞台上（.scr z-40），
+   重播的台词点不动、选项出不来；aiSyncPotionBtn 也会因为 titleOn 而把药水按钮藏起来。
+   #bCont 直达续档时就卡在这里。三种续档入口（#bCont/#aiContinue/mLoad）都走这里，一处修全覆盖。 */
+var _ttl=aiEl('title');if(_ttl)_ttl.classList.remove('on');
+['aiSetup','setup'].forEach(function(id){var _e=aiEl(id);if(_e)_e.classList.remove('on')});
 AIS=s;AIS.busy=false; /* 存档里可能还记着 busy=true（存档时回合还没收尾），续档先清掉 */
 /* 旧存档的 events 可能是空的（变性事件只记在剧情记录里）：从本局剧情记录里
    把事件重建出来，AI 下一回合照样能看到，别丢了变性那条。 */
@@ -1791,6 +1904,9 @@ window.XYL_AI.exportSave=aiExportSave;
 window.XYL_AI.continueFromTitle=function(){aiContinueSaved()};
 window.XYL_AI.renderAch=aiRenderAch;
 window.XYL_AI.getItems=function(){return AIS?AIS.items||[]:[]};
+/* 好感上限 / 关系阶段：好感页（engine.js renderAff）读这两个，旧存档/剧本模式下默认 72 / 同学 */
+window.XYL_AI.getAffCap=function(id){return aiAffCap(id)};
+window.XYL_AI.getRel=function(id){return aiRel(id)};
 /* 左上角钉人：钉谁存在当前这局的存档里（AIS.hudPin，默认常一江），读档/回溯不丢，新开一局默认常一江。 */
 window.XYL_AI.getHudPin=function(){return (AIS&&AIS.hudPin)||'cyj'};
 window.XYL_AI.setHudPin=function(id){if(!AIS)return;AIS.hudPin=(id||'cyj');aiSave();var B=aiBridge();if(B.refreshHud)B.refreshHud()};
