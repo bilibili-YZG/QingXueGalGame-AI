@@ -112,15 +112,25 @@ AI 模式**不要照搬以下经典桥段**：转学第一天撞豆浆、周五�
 |---|---|---|
 | `switchScene(background)` | background：背景名或 `keep` | 切换背景 |
 | `switchMusic(bgm)` | bgm：曲名或 `keep` | 切换音乐 |
-| `switchSprite(id, expression, outfit, position, swapped)` | id：角色代号；expression：`nrm/hap/shy/sur/ann/irr/dis/cry`（只能用该角色有的）；**outfit（仅 `cyj`）**：`sch` 校服 / `rst` 运动服 / `cas` 便服（米色卫衣·男 / 淡紫卫衣·女）/ `cas2` 便服（黑色卫衣）/ `jul` 朱丽叶戏服 / `mad` 男娘，jul、mad 仅男生版，不写则保持当前服装；position（仅同学）：`left/right`；**swapped（仅同学）**：true=性转（只有 ljy/yxk/lxt/ctr/zny/zmy 有性转立绘，其中 zny、ljy 性转版 8 个表情全有，其余只有 `nrm`） | 角色上场/换表情/换装 |
+| `switchSprite(id, expression, outfit, position, swapped)` | id：角色代号；expression：`nrm/hap/shy/sur/ann/irr/dis/cry`（只能用该角色有的）；**outfit（仅 `cyj`）**：`sch` 校服 / `rst` 运动服 / `cas` 便服（米色卫衣·男 / 水手服·女）/ `cas2` 便服（黑色卫衣）/ `jul` 朱丽叶戏服 / `mad` 男娘，jul、mad 仅男生版，不写则保持当前服装；position（仅同学）：`left/right`；**swapped**：true=性转（主角 cyj 与有性转版的同学可用） | 角色上场/换表情/换装 |
 | `hideSprite(id)` | id：角色代号 | 撤下立绘 |
 | `addAffection(id, delta)` | id：角色代号；delta：-5~+5 的整数 | 好感增减（总分 -16~72） |
 | `giveItem(name, desc, to, imagePrompt)` | name：道具名；desc：一句话说明；to：给谁（`player`/`cyj`/其他角色代号，默认 `player`）；imagePrompt：道具小图的画面描述（可选） | 给玩家/角色一件道具，进背包，存进 AI 存档，下一回合上下文会列出；**也能写进某条台词的 `actions` 里**，对话中间递东西时先给道具再说台词 |
 | `showItem(id/name)` | id 或 name 二选一 | 把背包里已有的道具拿出来展示（有图显示图，没图显示名字和说明） |
 | `generateCG(prompt, moment)` | prompt：中文画面描述；moment：剧情时刻；kind：固定 `cg` | 按剧情生成 CG，画好自动全屏显示 |
 | `showCG(nameOrUrl, caption)` | nameOrUrl：已有 CG 名（`cg_gate/cg_storm/cg_sunrise/cg_umbrella`） | 全屏弹出已有 CG |
+| `sendPhoneMessage(from, text)` | from：已出场角色的代号；text：短信内容，50 字内（超了截断） | 已出场角色给玩家发短信，弹手机界面、进手机历史和剧情记录；每回合最多 1 条；玩家不能发，李主任（教导主任）不给学生发短信 |
+| `setRelationship(id, stage)` | id：攻略对象代号；stage：`同学/朋友/暧昧/恋人` | 改玩家和某人的关系阶段；只能一次升一档，跳级或降级会被拒绝 |
+| `setAffectionCap(id, cap)` | id：攻略对象代号；cap：40~100 的整数 | 调某个人的好感上限（默认 72，下限一直是 -16）；每人每局最多调 2 次 |
+| `closeUp(on)` | on：`true` 开 / `false` 关 | 当前在场立绘切脸部特写，只用于强调某个表情反应的时刻；切立绘、撤下立绘或换场景时自动恢复正常 |
+| `showChapter(title)` | title：章节名，20 字内（超了截断，空的会报错） | 弹全屏章节标题卡（点一下继续），记进存档章节列表和剧情记录；只在场景或时间大转折时用 |
+| `unlockAchievement(id)` | id：8 个 AI 成就之一（`ai_first/ai_10/ai_30/ai_heart/ai_cg/ai_end/ai_free/ai_3char`） | AI 解锁一个 AI 成就；每回合最多 1 个，两次 AI 解锁至少隔 5 回合；重复解锁不占次数、不刷新冷却；程序自动解锁不受限；别为刷成就硬编剧情 |
+| `playSound(name)` | name：白名单里的 19 个音效名（`tick/click/pop/pick/heart/down/zap/thump/flash/magic/friend/hit/miss/ach/end/sad/bell/whoosh/rain`） | 放一个 WebAudio 合成音效（无需素材文件，跟随主音量/静音设置）；每回合最多 2 次；只在剧情需要时用 |
+| `playEffect(name)` | name：白名单里的 8 个特效名（`shake/flash/bw/bwoff/bars/barsoff/fadeblack/pulse`） | 放一个画面特效；每回合最多 2 次；`bw`/`bars` 是持久状态，打开后记得调 `bwoff`/`barsoff` 关掉；受“震动”/“动态效果”开关控制 |
+| `setPromise(who, what, when)` | who：已出场角色的代号；what：约定内容，50 字内；when：时间描述，如“周六下午” | 立一个约定；同一人+同一内容重复立约会被拒绝；未完成的约定最多 5 条；约定进存档、剧情记录和每回合上下文 |
+| `cancelPromise(id, done)` | id：约定 id；done：`true` 完成 / `false` 取消（默认取消） | 取消/完成一条约定；不存在的 id 或已经完成/取消过的约定会报错 |
 
-主角的男/女版由玩家的药水按钮决定，AI 没有切换性别的工具，提示词里明确写了这一点。主角的服装（含 `jul`/`mad`/`cas`/`cas2`）和同学的性转状态会存进 AI 存档，续玩时恢复。
+主角的男/女版由玩家的药水按钮决定，AI 也可以在剧情里用 `switchSprite(swapped:true/false)` 让他喝药水变性（和药水按钮走同一套记录）。主角的服装（含 `jul`/`mad`/`cas`/`cas2`）和同学的性转状态会存进 AI 存档，续玩时恢复。
 
 **副可攻略**：张宁远（`zny`）与李佳瑜（`ljy`）是副可攻略对象，AI 可以用 `addAffection` 给他们加好感（刻度与常一江相同，-16~72），好感页（回忆手帐）里有他们各自的页签，显示好感值、档位和对应表情的立绘；回溯会把他们的好感一起还原。主线结局仍由常一江的好感决定，除非玩家明显在追他们。
 
@@ -131,7 +141,7 @@ AI 模式**不要照搬以下经典桥段**：转学第一天撞豆浆、周五�
 完整人设在 `js/data/characters.js`（`CHARACTERS`），系统提示词每次都带上，AI 说话时会保持人设：
 
 - **常一江（主角，`cyj` / `C`）**：体委、篮球队后备役、年级睡神，年级前60（倒数），嘴毒心软，爱睡觉爱冰豆浆，常家豆浆铺凌晨四点磨豆浆。男/女两个性别版本，喝药水会变性。
-- **李佳瑜 `ljy`**：班长，情报中心。**杨小焜 `yxk`**：研究会唯一正式会员，七大不可思议。**刘馨桐 `lxt`**：冷静学霸，配方。**陈天睿 `ctr`**：戏剧社导演，「不许拒绝」。**张宁远 `zny`**：编程高手，懂一点 AI。**赵鸣远 `zmy`**：语文课代表，书签。**闻一鸣 `wym`**：戏剧社，手机「计算器」。**赵子一 `zzy`**：睡神，天天在学校睡觉。**常爷爷 `gp`**：豆浆铺爷爷。另有胡老师、教导主任（只有名字，没有立绘）。
+- **李佳瑜 `ljy`**：班长，情报中心。**杨小焜 `yxk`**：研究会唯一正式会员，七大不可思议。**刘馨桐 `lxt`**：冷静学霸，配方。**陈天睿 `ctr`**：戏剧社导演，「不许拒绝」。**张宁远 `zny`**：编程高手，懂一点 AI。**赵鸣远 `zmy`**：语文课代表，书签。**闻一鸣 `wym`**：戏剧社，手机「计算器」。**赵子一 `zzy`**：睡神，天天在学校睡觉。**常爷爷 `gp`**：豆浆铺爷爷。另有胡老师（班主任）、教导主任李主任（女，姓李），都有立绘、可以上场。
 
 **常一江是主角，立绘最多（75 张），提示词里专门写了：每回合尽量让他有台词或在场，并随剧情换他的表情和服装。**
 
@@ -140,7 +150,7 @@ AI 模式**不要照搬以下经典桥段**：转学第一天撞豆浆、周五�
 完整目录在 `js/data/ai-assets.js`，提示词生成器和工具分发器共用同一份表，AI 叫了不存在的名字会自动回退到 `keep`。系统提示词里的完整背景/立绘/音乐/结局目录由 `AI_ENGINE` 从这份表现场生成，每个文件名都会列出来。`node tools/check-ai-prompt.js` 会核对提示词、目录和磁盘上的文件三者一致。
 
 - **背景 22 个**：`01_classroom_day` 白天教室、`02_classroom_sunset` 黄昏教室、`03_school_corridor` 走廊、`04_school_rooftop` 天台、`05_gymnasium` 体育馆、`06_school_library` 图书馆、`07_school_gate_sakura` 樱花校门、`08_infirmary` 校医室、`09_club_room` 社团活动室、`10_school_night` 夜晚校园、`ct_bakery` 面包房、`ct_beach` 海边、`ct_cafe` 咖啡馆、`ct_park` 公园、`ct_station` 车站、`ct_street` 小镇街道、`ct_bedroom` 卧室、`tsall` 全员变身图、CG：`cg_gate` 校门、`cg_storm` 暴风雨、`cg_sunrise` 日出、`cg_umbrella` 雨伞。
-- **立绘 126 个文件**：常一江 75 张（男/女版校服、运动服、便服 cas、便服 cas2 各 8 种表情，朱丽叶戏服 5 种、男娘装 6 种）；李佳瑜 16 张（女版 8 种表情 + 性转男版 8 种表情）、张宁远 16 张（8 种表情 + 性转版 8 种）、刘馨桐/陈天睿各 4 张、杨小焜/赵鸣远各 3 张、闻一鸣/赵子一各 2 张、常爷爷 1 张。
+- **立绘 227 个文件**：常一江 75 张（男 43：校服、运动服、便服 cas、便服 cas2 各 8 种表情，朱丽叶戏服 5 种、男娘装 6 种；女 32：校服、运动服、便服 cas、便服 cas2 各 8 种表情）；李佳瑜/杨小焜/刘馨桐/陈天睿/张宁远/赵鸣远/闻一鸣/赵子一各 16 张（原版 8 种表情 + 性转版 8 种）；常爷爷/胡老师/教导主任李主任各 8 张。可性转 8 位，有好感度 7 位同学（闻一鸣、常爷爷、胡老师、李主任没有好感度）。
 - **音乐 13 首**：`Upbeat1~4` 明快/活力/热闹、`Healing1/2` 治愈、`Mysterious1` 神秘、`Cozy1` 温暖、`Happy1` 甜蜜、`Melancholy1/2` 惆怅/遗憾、`Funny1` 搞笑、`Playful1` 俏皮。
 
 ## 每次问 AI 都带上当前状态
@@ -207,6 +217,17 @@ AI 调 `giveItem` 给道具（比如一杯豆浆），进背包，道具面板�
 每回合的上下文都列出背包里的**全部**道具（名字/说明/第几回合获得/给了谁），不只列新得的；
 回溯/读档后恢复的背包也会列出来，AI 可以也应当在剧情里用这些已有道具（拿出来用、送人、弄丢都行）。
 
+## 约定（setPromise / cancelPromise）
+
+AI 调 `setPromise` 立一个约定（和谁、什么事、什么时候，比如“周六下午和李佳瑜去小礼堂排练”），
+约定存在 AI 存档里（`AIS.promises`，每条 `{id, who, what, when, turn, done}`），未完成的最多 5 条；
+同一人+同一内容重复立约会被拒绝。菜单里有「约定」入口（☰ 菜单和快捷菜单里都有，和手机并列），
+点开列出未完成的约定（谁、什么事、什么时候、第几回合立的），每条能取消。
+`cancelPromise` 取消/完成一条约定（`done:true` 完成，`done:false` 取消）。
+立约、完成、取消都记进剧情记录；每回合的上下文都有一段【约定】列出未完成的约定，
+时间到了 AI 要主动提（去赴约、或者爽约的后果）。回溯到约定之前，约定会跟着消失；
+回溯点之后才完成/取消的约定会恢复成未完成。
+
 ## AI 成就
 
 成就面板（标题 › 成就）只有 AI 成就（8 个，存在 `xyl_ai_ach`）：
@@ -254,12 +275,12 @@ AI 调 `giveItem` 给道具（比如一杯豆浆），进背包，道具面板�
 
 | 文件名 | 说明 |
 |---|---|
-| `spr_gp_sch_hap.webp` | 常爷爷·开心，豆浆铺温馨场面 |
+| `spr_gp_sch_hap.webp` | 常爷爷·开心，豆浆铺温馨场面（已补：常爷爷 8 个表情全齐） |
 | `spr_cyjb_maid_nrm.webp` / `spr_cyjb_maid_hap.webp` / `spr_cyjb_maid_shy.webp` | 常一江女仆装（平常/开心/害羞）。这是新服装，生成后要我再加一行代码映射才能用，告诉我一声就行 |
 | `ct_soybar.webp`（背景） | 豆浆铺内部。现在只有铺子所在的街道，没有店内 |
 | `ct_festival.webp`（背景） | 校园祭/夜市，随机故事很适合的热闹场景 |
 
-**加新贴图后要同步改两处，否则 AI 叫不到**：`js/data/characters.js` 的 `NPC_EXPR`（把新表情加进该角色的列表）和 `js/data/ai-assets.js` 的 `AI_SPRITES`（把文件名加进该角色的 `files`，并改一句说明）。常一江的新表情不用改这两处——主角立绘走另一套回退逻辑，有文件就能用。加完跑一遍 `node tools/gen-precache.js` 更新离线清单。
+**加新贴图后要同步改三处，否则 AI 叫不到**：`js/data/characters.js` 的 `NPC_EXPR`（把新表情加进该角色的列表）和 `js/data/ai-assets.js` 的 `AI_SPRITES`（把文件名加进该角色的 `files`，并改一句说明），以及 `js/engine.js` 的 `NPC_PRELOAD`（新角色/新表情要加进去预加载；鉴赏阁分组在 `js/ai-ui.js` 的 `aiSprGroups` 里按角色加）。常一江的新表情不用改这两处——主角立绘走另一套回退逻辑，有文件就能用。加完跑一遍 `node tools/gen-precache.js` 更新离线清单。
 
 ## 限制
 

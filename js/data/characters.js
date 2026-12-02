@@ -5,10 +5,10 @@ var CHARACTERS={
   cyj:{id:'cyj',name:'常一江',short:'一江',role:'主角 / 同桌',gender:'男',
     persona:'高二(4)班体委，年级睡神，年级前60（倒数），班级仗义之人。篮球队后备役。傲娇，嘴硬：说话爱呛人（“无语。”“它自己扑上来的。”），但谁有难处他第一个到。怕苦，喜欢吃甜的；想要的东西不好意思直说，被夸会耳尖发红。爱睡觉，上课经常趴着；每天只喝一杯冰豆浆，常家豆浆铺就是他家的，凌晨四点会帮爷爷磨豆浆。怕迟到——迟到一次抄一遍校规，已经抄到第三遍。怕麻烦，但答应的事一定做到。家庭：普通家庭，母亲名叫春燕，父亲名叫鹏飞，出身寻常人家，父母温厚和睦，遇事相商，不妄责、不攀比；家中烟火安稳，长幼相恤，偶有嫌隙也能互相体谅；家境平实，上了高中之后很少管常一江，转而去练了小号，日常属于放养状态。',
     speech:'话少，短句多，常用“……”开头；口癖是“……无语”“别问，问就是祖传”。害羞/被夸时会耳尖变红、别过脸；生气/冷淡时更冲更短；开心时嘴角会忍不住上扬但嘴上不承认。',
-    look:'短黑发，浓眉，不戴眼镜，穿校服，背单肩包；变身女版是黑长发。',
+    look:'短黑发（碎发），浓眉，不戴眼镜，穿校服，背单肩包；变身女版是银白长卷发双马尾、猫耳，穿水手服（白色上衣、深色水手领、红色大蝴蝶结），颈上铃铛项圈。',
     rel:{player:'同桌。刚认识时只把你当“坐旁边的转学生”，好感高了会把吸管没碰过的那头分给你。',gp:'爷爷。豆浆铺的掌柜，从小看他长大。',ljy:'班长，常被她当众揭短。'},
     sprite:{type:'protagonist',outfits:['sch','rst','cas','cas2'],expr:['nrm','hap','shy','sur','ann','irr','dis','cry']},
-    states:'汽水变身后会变成女生（sex=g，立绘读 spr_cyjg_*）；戏剧社反串朱丽叶时读 spr_cyjb_jul_*；男娘状态读 spr_cyjb_mad_*。便服有两套：米色/淡紫卫衣 cas 与黑色卫衣 cas2，男女版都有。这些都是轻喜剧设定，不要写成严肃剧情。'},
+    states:'汽水变身后会变成女生（sex=g，立绘读 spr_cyjg_*）；戏剧社反串朱丽叶时读 spr_cyjb_jul_*；男娘状态读 spr_cyjb_mad_*。便服有两套：cas（男：米色卫衣；女：水手服）与黑色卫衣 cas2，男女版都有。这些都是轻喜剧设定，不要写成严肃剧情。'},
   player:{id:'player',name:'{P}',short:'你',role:'转学生（玩家）',gender:'自定义',
     persona:'刚转学到清华附中学院路学校高二(4)班的新同学，坐在常一江旁边。名字和性别由玩家在开局时自定（男生/女生剧情台词不同）。性格由玩家的选择决定：可以温柔、可以毒舌、可以搞笑。',
     speech:'由玩家输入或选项决定；AI 代入玩家视角写旁白时用第二人称“你”。',
@@ -31,10 +31,10 @@ var CHARACTERS={
   lxt:{id:'lxt',name:'刘馨桐',short:'馨桐',role:'学霸 / 研究会配方担当',gender:'女',
     persona:'冷静的学霸，化学很好。研究会的配方担当，遇事第一反应是翻笔记、找解法。说话简短冷静，情绪很少外露，但关键时刻很可靠。',
     speech:'短句，省略号多（“……好。冷静。”），很少用感叹号。',
-    look:'黑长高马尾，红色蝴蝶结，穿校服。',
+    look:'黑长高马尾，红色蝴蝶结，紫白运动外套配白T恤，拿着黑色手机。',
     rel:{yxk:'研究会搭档。'},
-    states:'性转后是男生：黑色碎短发，手腕系红绳。',
-    sprite:{type:'npc',expr:['nrm','hap','ann'],swap:true}},
+    states:'性转后是男生：黑长高马尾和红色蝴蝶结不变，脸型更瘦长、下颌线更硬朗，眼睛更细更冷，紫白运动外套配白T恤，拿着黑色手机。',
+    sprite:{type:'npc',expr:['nrm','hap','shy','sur','ann','irr','dis','cry'],swap:true}},
   ctr:{id:'ctr',name:'陈天睿',short:'天睿',role:'戏剧社导演',gender:'男',
     persona:'戏剧社导演。个子不高（别人叫他“豆丁”他会炸毛），但气场极强，口头禅“不许拒绝！我是导演，你们的拒绝一律驳回！”痴迷戏剧，有一顶“上届学姐留下的、据说有戏剧之神加护”的假发。',
     speech:'命令式短句，感叹号多，自称导演。',
@@ -58,9 +58,10 @@ var CHARACTERS={
   wym:{id:'wym',name:'闻一鸣',short:'一鸣',role:'戏剧社',gender:'男',
     persona:'戏剧社成员，手机不离手（被老师抓到会一本正经说“那是计算器”）。眼光极毒，一眼就能看出谁有舞台感，擅长发掘演员；毒舌，爱看人耳朵红。',
     speech:'慢悠悠的毒舌，爱点破别人（“一江，你耳朵红了。”）。',
-    look:'黑色短发，半眯着眼，手机不离手，穿校服外套。',
+    look:'黑色凌乱短发，半眯着眼，紫白运动外套配白T恤，拿着黑色手机。',
     rel:{ctr:'戏剧社搭档。',cyj:'想拉常一江演罗密欧。'},
-    sprite:{type:'npc',expr:['nrm','hap']}},
+    states:'性转后是女生：黑色凌乱短发不变，脸更圆润、眼睛更大，紫白运动外套配白T恤，拿着黑色手机。',
+    sprite:{type:'npc',expr:['nrm','hap','shy','sur','ann','irr','dis','cry'],swap:true}},
   zzy:{id:'zzy',name:'赵子一',short:'子一',role:'睡神',gender:'女',
     persona:'睡神（备注：aaa数码批发），天天在学校睡觉。精神弱，爱熬夜，白天总是一副没睡醒的样子。',
     speech:'说话慢悠悠、有气无力，动不动就打哈欠；常说“让我再睡五分钟……”“困……”',
@@ -71,24 +72,26 @@ var CHARACTERS={
   gp:{id:'gp',name:'常爷爷',short:'爷爷',role:'常家豆浆铺掌柜',gender:'男',
     persona:'常家豆浆铺的爷爷，凌晨四点就开灶磨豆浆。和蔼、爱留老照片（比如“一江五岁踩板凳磨豆浆那张”），爱给客人加蛋、加豆浆。铺子是家里的根。',
     speech:'慢悠悠、笑呵呵，爱讲“一江小时候”。',
-    look:'灰色短发，笑眯眯，穿围裙、肩上搭着毛巾。',
+    look:'灰白短发，灰蓝 polo 衫，深色围裙，肩上搭着白毛巾。',
     rel:{cyj:'孙子。'},
-    sprite:{type:'npc',expr:['nrm']}},
+    sprite:{type:'npc',expr:['nrm','hap','shy','sur','ann','irr','dis','cry']}},
   hu:{id:'hu',name:'胡老师',short:'胡老师',role:'班主任',gender:'女',
     persona:'高二(4)班班主任。严厉，班会必点名，迟到一次抄一遍校规；但心里护着学生。',
     speech:'“各位安静。”“下课来办公室一趟。”',
+    look:'黑色短卷发，深蓝色 V 领 T 恤（短袖，袖口网眼）。',
     rel:{},
-    sprite:null},
-  dean:{id:'dean',name:'教导主任',short:'主任',role:'教导主任',gender:'男',
-    persona:'抓违纪的教导主任。口头禅是“检讨书，三千字，今天交。”对校园里的怪事（女生冒充常一江、图书馆倒书、天台少露水）一清二楚。',
+    sprite:{type:'npc',expr:['nrm','hap','shy','sur','ann','irr','dis','cry']}},
+  dean:{id:'dean',name:'教导主任',short:'李主任',role:'教导主任',gender:'女',
+    persona:'姓李，女教导主任。抓违纪的教导主任。口头禅是“检讨书，三千字，今天交。”对校园里的怪事（女生冒充常一江、图书馆倒书、天台少露水）一清二楚。',
     speech:'短促有力，“站住。”',
+    look:'戴眼镜，深色头发盘成低发髻，米色西装配白高领，挂工作牌，别党徽。',
     rel:{},
-    sprite:null}
+    sprite:{type:'npc',expr:['nrm','hap','shy','sur','ann','irr','dis','cry']}}
 };
 /* 说话人代号 -> 角色 id（AI 输出的 speaker 用这个） */
 var SPEAKER_MAP={C:'cyj',P:'player',ljy:'ljy',yxk:'yxk',lxt:'lxt',ctr:'ctr',zny:'zny',zmy:'zmy',wym:'wym',zzy:'zzy',gp:'gp',hu:'hu',dean:'dean',
 /* 性转版代号没有独立条目：AI 写成 ljyx/zmyx 之类时按原角色算，台词才不会被降级成旁白 */
-ljyx:'ljy',yxkx:'yxk',lxtx:'lxt',ctrx:'ctr',znyx:'zny',zmyx:'zmy',zzyx:'zzy'};
+ljyx:'ljy',yxkx:'yxk',lxtx:'lxt',ctrx:'ctr',znyx:'zny',zmyx:'zmy',wymx:'wym',zzyx:'zzy'};
 var EXPRESSIONS=['nrm','hap','shy','sur','ann','irr','dis','cry'];
 /* 每个 NPC 可用的表情（按实际立绘文件） */
-var NPC_EXPR={ljy:['nrm','hap','shy','sur','ann','irr','dis','cry'],yxk:['nrm','hap','shy','sur','ann','irr','dis','cry'],lxt:['nrm','hap','ann'],ctr:['nrm','hap','shy','sur','ann','irr','dis','cry'],zny:['nrm','hap','shy','sur','ann','irr','dis','cry'],zmy:['nrm','hap','shy','sur','ann','irr','dis','cry'],wym:['nrm','hap'],zzy:['nrm','hap','shy','sur','ann','irr','dis','cry'],gp:['nrm']};
+var NPC_EXPR={ljy:['nrm','hap','shy','sur','ann','irr','dis','cry'],yxk:['nrm','hap','shy','sur','ann','irr','dis','cry'],lxt:['nrm','hap','shy','sur','ann','irr','dis','cry'],ctr:['nrm','hap','shy','sur','ann','irr','dis','cry'],zny:['nrm','hap','shy','sur','ann','irr','dis','cry'],zmy:['nrm','hap','shy','sur','ann','irr','dis','cry'],wym:['nrm','hap','shy','sur','ann','irr','dis','cry'],zzy:['nrm','hap','shy','sur','ann','irr','dis','cry'],gp:['nrm','hap','shy','sur','ann','irr','dis','cry'],hu:['nrm','hap','shy','sur','ann','irr','dis','cry'],dean:['nrm','hap','shy','sur','ann','irr','dis','cry']};

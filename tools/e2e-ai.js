@@ -71,8 +71,8 @@ const advanceTurn=async p=>{for(let i=0;i<40;i++){const s=await barState(p);if(s
  // ---- 立绘鉴赏：标题入口、分组张数、大图切表情、缺表情灰掉 ----
  await p.click('#bSprGal');await p.waitForTimeout(300);
  ok(await p.evaluate(()=>document.getElementById('aiSprGal').classList.contains('on')),'标题「立绘鉴赏」能打开');
- ok(await p.evaluate(()=>{const g=window.aiSprGroups();const tabs=document.querySelectorAll('#aiSprTabs button');return tabs.length===g.length&&g.length===18&&[...tabs].every((t,i)=>t.textContent.indexOf(String(g[i].files.length))>=0)}),'鉴赏阁 18 个分组，每组张数与 AI_SPRITES 一致');
- ok(await p.evaluate(()=>{const g=window.aiSprGroups();const total=g.reduce((a,x)=>a+x.files.length,0);const thumbs=document.querySelectorAll('#aiSprList .spr-thumb').length;return total===178&&thumbs===43}),'鉴赏阁总数 178 张，默认第一组（常一江男版）只渲染 43 张缩略图');
+ ok(await p.evaluate(()=>{const g=window.aiSprGroups();const tabs=document.querySelectorAll('#aiSprTabs button');return tabs.length===g.length&&g.length===21&&[...tabs].every((t,i)=>t.textContent.indexOf(String(g[i].files.length))>=0)}),'鉴赏阁 21 个分组，每组张数与 AI_SPRITES 一致');
+ ok(await p.evaluate(()=>{const g=window.aiSprGroups();const total=g.reduce((a,x)=>a+x.files.length,0);const thumbs=document.querySelectorAll('#aiSprList .spr-thumb').length;return total===227&&thumbs===43}),'鉴赏阁总数 227 张，默认第一组（常一江男版）只渲染 43 张缩略图');
  await p.click('#aiSprList .spr-thumb[data-f="spr_cyjb_sch_nrm"]');await p.waitForTimeout(300);
  ok(await p.evaluate(()=>document.getElementById('aiSprView').style.display!=='none'&&document.getElementById('aiSprImg').src.indexOf('spr_cyjb_sch_nrm')>=0),'点缩略图打开大图（常一江男·校服·平常）');
  ok(await p.evaluate(()=>document.querySelectorAll('#aiSprExprs button').length===8),'大图有 8 个表情按钮');
@@ -147,7 +147,7 @@ const advanceTurn=async p=>{for(let i=0;i<40;i++){const s=await barState(p);if(s
  await p.click('#mMore');await p.waitForTimeout(300);
  await p.click('#qm [data-q="mSpr"]');await p.waitForTimeout(300);
  ok(await p.evaluate(()=>document.getElementById('aiSprGal').classList.contains('on')),'游戏内菜单「立绘」能打开鉴赏阁');
- ok(await p.evaluate(()=>document.querySelectorAll('#aiSprTabs button').length===18),'游戏内打开的鉴赏阁分组也在');
+ ok(await p.evaluate(()=>document.querySelectorAll('#aiSprTabs button').length===21),'游戏内打开的鉴赏阁分组也在');
  await p.click('#aiSprGal [data-close]');await p.waitForTimeout(200);
  ok(await p.evaluate(()=>document.getElementById('chs').classList.contains('on')),'关掉鉴赏阁后选项还在');
  // ---- 剧情记录记了工具调用：场景/立绘/好感都有名字和参数 ----
@@ -221,7 +221,7 @@ const advanceTurn=async p=>{for(let i=0;i<40;i++){const s=await barState(p);if(s
  // ---- 药水面板：每个角色独立变性 ----
  await p.click('#potionBtn');await p.waitForTimeout(300);
  ok(await p.evaluate(()=>document.getElementById('aiPotion').classList.contains('on')),'点药水按钮打开药水面板');
- ok(await p.evaluate(()=>document.querySelectorAll('#aiPotionList .rwi').length===8),'药水面板列出 8 个角色（常一江 + 7 位同学）');
+ ok(await p.evaluate(()=>document.querySelectorAll('#aiPotionList .rwi').length===9),'药水面板列出 9 个角色（常一江 + 8 位同学）');
  const potionRow=async nm=>{await p.evaluate(n=>{const rows=[...document.querySelectorAll('#aiPotionList .rwi')];const r=rows.find(x=>x.textContent.indexOf(n)===0);if(!r)throw new Error('no row '+n);r.click()},nm);await p.waitForTimeout(1700)}; /* 1500ms 冷却 */
  const potionState=async ()=>await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('xyl_ai_save')).state;const V=window.__dbg.V();return {swp:s.swp,sex:s.sex,vswp:V.swp,vsex:V.sex,events:s.events||[],genderLog:s.genderLog||[]}});
  await potionRow('李佳瑜');
@@ -377,24 +377,31 @@ const advanceTurn=async p=>{for(let i=0;i<40;i++){const s=await barState(p);if(s
  ok(/回溯/.test(turnBodies()[3].messages[turnBodies()[3].messages.length-1].content),'回溯后新请求的上下文含回溯提示');
  // ---- 道具：giveItem 进背包 + 配图，道具面板能看到；台词级 giveItem 也进背包 ----
  const stI=await p.evaluate(()=>JSON.parse(localStorage.getItem('xyl_ai_save')).state);
- ok(stI.items&&stI.items.length===5&&stI.items[0].name==='神秘小药水'&&stI.items[1].name==='一杯热豆浆'&&stI.items[2].name==='一颗定心丸'&&stI.items[3].name==='一张小纸条'&&stI.items[4].name==='一颗水果糖','开局背包就有神秘小药水，回合级给的豆浆/定心丸/小纸条 + 台词级给的水果糖都进了背包（共 5 件）');
- ok(stI.items[1].imageUrl==='https://mock.test/img-soy.png','道具图用图片 API 生成并记在道具上');
- ok(stI.items[4].givenAt===3,'台词级给的水果糖记在正在打的回合（第 3 回合，不是第 4 回合）');
+ ok(stI.items&&stI.items.length===4&&stI.items[0].name==='一杯热豆浆'&&stI.items[1].name==='一颗定心丸'&&stI.items[2].name==='一张小纸条'&&stI.items[3].name==='一颗水果糖','开局背包是空的（药水不在背包里），回合级给的豆浆/定心丸/小纸条 + 台词级给的水果糖都进了背包（共 4 件）');
+ ok(stI.items[0].imageUrl==='https://mock.test/img-soy.png','道具图用图片 API 生成并记在道具上');
+ ok(stI.items[3].givenAt===3,'台词级给的水果糖记在正在打的回合（第 3 回合，不是第 4 回合）');
  const plI=await p.evaluate(()=>JSON.parse(localStorage.getItem('xyl_ai_plot_log')||'null'));
  const lastPl=plI.turns[plI.turns.length-1];
  ok(lastPl.changes.join(' ').indexOf('获得道具：一杯热豆浆')>=0&&lastPl.changes.join(' ').indexOf('获得道具：一颗水果糖')>=0,'剧情记录里回合级和台词级的给道具都有');
  ok(lastPl.changes.join(' ').indexOf('立绘：常一江（hap）')>=0,'剧情记录里立绘变化有名字和表情（不是 undefined）');
  await p.evaluate(()=>document.getElementById('aiItemsBtn').click());await p.waitForTimeout(300);
- ok(await p.evaluate(()=>document.getElementById('aiItems').classList.contains('on')&&document.getElementById('aiItemsList').textContent.indexOf('一杯热豆浆')>=0),'道具面板打开并显示豆浆');
- // 背包里的神秘小药水：点“给常一江喝”就变性，再点变回来（和药水面板同一套记录）
- const potionDrink=async ()=>{await p.evaluate(()=>{const rows=[...document.querySelectorAll('#aiItemsList .rwi')];const r=rows.find(x=>x.textContent.indexOf('神秘小药水')>=0);if(!r)throw new Error('no potion row');r.querySelector('button').click()});await p.waitForTimeout(1700)}; /* 1500ms 冷却 */
+ ok(await p.evaluate(()=>document.getElementById('aiItems').classList.contains('on')&&document.getElementById('aiItemsList').textContent.indexOf('一杯热豆浆')>=0&&document.getElementById('aiItemsList').textContent.indexOf('神秘小药水')<0),'道具面板打开并显示豆浆，背包里没有神秘小药水');
+ await p.click('#aiItems [data-close]');await p.waitForTimeout(200);
+ // 药水面板：出选项时点药水按钮打开面板，点常一江那行就变性，再点变回来（背包里不再有药水）
+ await p.evaluate(()=>document.getElementById('potionBtn').click());await p.waitForTimeout(300);
+ ok(await p.evaluate(()=>document.getElementById('aiPotion').classList.contains('on')),'药水面板能打开');
+ const potionDrink=async ()=>{await p.evaluate(()=>{const rows=[...document.querySelectorAll('#aiPotionList .rwi')];const r=rows.find(x=>x.textContent.indexOf('常一江')===0);if(!r)throw new Error('no cyj row');r.click()});await p.waitForTimeout(1700)}; /* 1500ms 冷却 */
  await potionDrink();
  let pb=await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('xyl_ai_save')).state;return {sex:s.sex,log:s.genderLog||[]}});
- ok(pb.sex==='g'&&pb.log.some(g=>g.id==='cyj'&&g.via==='药水'&&g.to==='女'),'背包里给常一江喝药水：主角变成女生，记进 genderLog（via 药水）');
+ ok(pb.sex==='g'&&pb.log.some(g=>g.id==='cyj'&&g.via==='药水'&&g.to==='女'),'药水面板点常一江：主角变成女生，记进 genderLog（via 药水）');
+ await p.waitForFunction(()=>{const e=document.querySelector('#spr img.cur')||document.querySelector('#npc img.cur');return e&&/spr_cyjg_cas/.test(e.getAttribute('src')||'')},null,{timeout:5000});
+ ok(true,'主角喝药水后立绘解析到女版新图 spr_cyjg_cas_*');
  await potionDrink();
  pb=await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('xyl_ai_save')).state;return {sex:s.sex,log:s.genderLog||[]}});
- ok(pb.sex==='b','背包里再喝一次变回男生');
- await p.click('#aiItems [data-close]');await p.waitForTimeout(200);
+ ok(pb.sex==='b','药水面板再喝一次变回男生');
+ await p.waitForFunction(()=>{const e=document.querySelector('#spr img.cur')||document.querySelector('#npc img.cur');return e&&/spr_cyjb_cas/.test(e.getAttribute('src')||'')},null,{timeout:5000});
+ ok(true,'主角变回男生后立绘解析回男版 spr_cyjb_cas_*');
+ await p.click('#aiPotion [data-close]');await p.waitForTimeout(200);
  // ---- 下一回合上下文列出已有道具；CG 生成失败不卡回合 ----
  await p.click('#chs button >> nth=0');
  ok((await advanceTurn(p))==='chs','第 5 回合点完台词出了选项');
@@ -429,7 +436,7 @@ const advanceTurn=async p=>{for(let i=0;i<40;i++){const s=await barState(p);if(s
  await p.evaluate(()=>{const divs=[...document.querySelectorAll('#aiPlotList .ai-plot-turn')];const d=divs.find(x=>{const h=x.querySelector('.ph');return h&&h.textContent.indexOf('第 2 回合')===0&&x.textContent.indexOf('你选了')>=0});if(!d)throw new Error('no turn-2 row');d.querySelector('.dbtn').click()});
  await p.waitForFunction(()=>{const s=JSON.parse(localStorage.getItem('xyl_ai_save')||'null');return s&&s.state.turn===2},{timeout:5000}).catch(()=>{});
  const stB2=await p.evaluate(()=>JSON.parse(localStorage.getItem('xyl_ai_save')).state);
- ok(stB2.turn===2&&stB2.items&&stB2.items.length===1&&stB2.items[0].name==='神秘小药水','回溯到道具出现之前，背包只剩开局就有的神秘小药水');
+ ok(stB2.turn===2&&stB2.items&&stB2.items.length===0,'回溯到道具出现之前，背包是空的（开局不再有药水）');
  ok(stB2.weather==='clear'&&stB2.time==='noon','回溯到第 2 回合：天气时间跟着快照回到晴朗·正午');
  ok(await p.evaluate(()=>document.getElementById('wx').children.length===0&&document.getElementById('wt').className==='wt-noon'),'回溯后雨丝粒子层清掉、时间滤镜回到正午');
  ok((await advanceTurn(p))==='chs','跳回第 2 回合的台词点完出了选项');
@@ -462,7 +469,7 @@ const advanceTurn=async p=>{for(let i=0;i<40;i++){const s=await barState(p);if(s
  // ---- 全部 AI 工具在浏览器里可用 ----
  const toolRes=await p.evaluate(()=>{
   const calls=[];const achStore={};
-  const ctx={bridge:{getV:()=>({sex:'b',cd:'',swp:{}}),setBg:(x)=>calls.push(['bg',x]),playBgm:(x)=>calls.push(['bgm',x]),setWeather:(w,t)=>calls.push(['wx',w,t]),setSprite:(id,e,s,o)=>calls.push(['setSprite',id,e,s,o]),hideSprite:(side)=>calls.push(['hideSprite',side]),setCloseUp:(on)=>calls.push(['closeUp',on]),setAff:()=>{}},state:{sex:'b',cy:{on:false,o:'sch',e:'nrm'},np:{on:false},aff:{},swp:{},items:[],turn:1,met:{ljy:1}},turnNo:10,onAffection:()=>{},onItem:()=>{},onItemShow:()=>{},showCG:()=>{},endGame:()=>{},onPhoneMessage:(m)=>calls.push(['phone',m.from,m.text]),onChapter:(t,n)=>calls.push(['chapter',t,n]),unlockAchievement:(id)=>{if(achStore[id])return {ok:true,already:true};achStore[id]=1;return {ok:true,already:false}}};
+  const ctx={bridge:{getV:()=>({sex:'b',cd:'',swp:{}}),setBg:(x)=>calls.push(['bg',x]),playBgm:(x)=>calls.push(['bgm',x]),setWeather:(w,t)=>calls.push(['wx',w,t]),setSprite:(id,e,s,o)=>calls.push(['setSprite',id,e,s,o]),hideSprite:(side)=>calls.push(['hideSprite',side]),setCloseUp:(on)=>calls.push(['closeUp',on]),sfx:(n)=>calls.push(['sfx',n]),fx:(n)=>calls.push(['fx',n]),setAff:()=>{}},state:{sex:'b',cy:{on:false,o:'sch',e:'nrm'},np:{on:false},aff:{},swp:{},items:[],turn:1,met:{ljy:1}},turnNo:10,onAffection:()=>{},onItem:()=>{},onItemShow:()=>{},showCG:()=>{},endGame:()=>{},onPhoneMessage:(m)=>calls.push(['phone',m.from,m.text]),onChapter:(t,n)=>calls.push(['chapter',t,n]),unlockAchievement:(id)=>{if(achStore[id])return {ok:true,already:true};achStore[id]=1;return {ok:true,already:false}}};
   const out={};
   out.speak=callTool('speak',{speaker:'C',dialogue:'hi'},ctx).ok;
   out.narrate=callTool('narrate',{text:'风。'},ctx).ok;
@@ -499,9 +506,49 @@ const advanceTurn=async p=>{for(let i=0;i<40;i++){const s=await barState(p);if(s
   out.showChapter=_chR.ok&&_chR.chapter===1&&ctx.state.chapters.length===1&&ctx.state.chapters[0].title==='樱花与旧吉他'&&calls.some(c=>c[0]==='chapter'&&c[1]==='樱花与旧吉他'&&c[2]===1);
   out.unlockAchievement=callTool('unlockAchievement',{id:'ai_first'},ctx).ok&&ctx.state.aiAchLastTurn===10;
   out.unlockAchievementAgain=!callTool('unlockAchievement',{id:'ai_10'},ctx).ok;
+  /* playSound / playEffect / setPromise / cancelPromise（浏览器里直接调 callTool） */
+  out.playSound=callTool('playSound',{name:'bell'},ctx).ok&&calls.some(c=>c[0]==='sfx'&&c[1]==='bell');
+  out.playSoundAgain=callTool('playSound',{name:'rain'},ctx).ok;
+  out.playSoundThird=!callTool('playSound',{name:'heart'},ctx).ok;
+  out.playSoundBad=!callTool('playSound',{name:'boom'},ctx).ok;
+  out.playEffect=callTool('playEffect',{name:'shake'},ctx).ok&&calls.some(c=>c[0]==='fx'&&c[1]==='shake');
+  out.playEffectBw=callTool('playEffect',{name:'bw'},ctx).ok&&calls.some(c=>c[0]==='fx'&&c[1]==='bw');
+  out.playEffectThird=!callTool('playEffect',{name:'pulse'},ctx).ok;
+  const ctx2={bridge:ctx.bridge,state:{sex:'b',slots:[],aff:{},swp:{},promises:[]},turnNo:10};
+  out.playEffectBwoff=callTool('playEffect',{name:'bwoff'},ctx2).ok&&calls.some(c=>c[0]==='fx'&&c[1]==='bwoff');
+  out.playEffectBad=!callTool('playEffect',{name:'sparkle'},ctx2).ok;
+  const _prR=callTool('setPromise',{who:'ljy',what:'周六排练',when:'周六下午'},ctx);
+  out.setPromise=_prR.ok&&!!_prR.id&&ctx.state.promises.length===1&&ctx.state.promises[0].done===false;
+  out.setPromiseDup=!callTool('setPromise',{who:'ljy',what:'周六排练',when:'周六下午'},ctx).ok;
+  out.setPromiseBad=!callTool('setPromise',{who:'zzy',what:'睡觉',when:'明天'},ctx).ok;
+  out.cancelPromiseNope=!callTool('cancelPromise',{id:'pr_nope'},ctx).ok;
+  out.cancelPromise=(()=>{const r=callTool('cancelPromise',{id:_prR.id,done:true},ctx);return r.ok&&r.done===true&&ctx.state.promises[0].done===true})();
   return out;
  });
  Object.keys(toolRes).forEach(k=>ok(toolRes[k],'工具可用：'+k));
+ // ---- 约定系统：真游戏里立约/取消/存档/上下文/面板 ----
+ const prRes=await p.evaluate(()=>{
+  const out={};
+  const ctx={bridge:{},state:window.AIS,turnNo:(window.AIS.turn||0)+1};
+  const r1=callTool('setPromise',{who:'ljy',what:'周六下午一起去小礼堂排练',when:'周六下午'},ctx);
+  out.setPromise=r1.ok&&!!r1.id;
+  out.dup=!callTool('setPromise',{who:'ljy',what:'周六下午一起去小礼堂排练',when:'周六下午'},ctx).ok;
+  let okFill=true;
+  ['约2','约3','约4','约5'].forEach(function(w){const rr=callTool('setPromise',{who:'ljy',what:w,when:'下周'},ctx);if(!rr.ok)okFill=false});
+  out.fill5=okFill&&window.AIS.promises.filter(function(pp){return pp.done===false}).length===5;
+  out.over5=!callTool('setPromise',{who:'ljy',what:'约6',when:'下周'},ctx).ok;
+  out.cancel=(()=>{const r=callTool('cancelPromise',{id:r1.id,done:true},ctx);return r.ok&&r.done===true})();
+  aiSave();
+  const saved=JSON.parse(localStorage.getItem('xyl_ai_save')||'{}');
+  out.saved=!!(saved.state&&saved.state.promises&&saved.state.promises.some(function(pp){return pp.id===r1.id&&pp.done===true}));
+  const c=AI_ENGINE.buildAiContext(window.AIS,'x');
+  out.ctxHas=c.indexOf('【约定】')>=0&&c.indexOf('约2')>=0&&c.indexOf('周六下午一起去小礼堂排练')<0;
+  aiPromiseOpen();
+  out.panel=document.getElementById('aiPromise').classList.contains('on')&&document.querySelectorAll('#aiPromiseList .ph-msg').length===4;
+  document.getElementById('aiPromise').classList.remove('on');
+  return out;
+ });
+ Object.keys(prRes).forEach(k=>ok(prRes[k],'约定系统：'+k));
  // ---- CG 去重 + 主角剧情喝药水（浏览器里直接调 AI_ENGINE / callTool / aiAddCG） ----
  const cgRes=await p.evaluate(async ()=>{
   let fetchN=0,seen=[];
@@ -638,6 +685,15 @@ const advanceTurn=async p=>{for(let i=0;i<40;i++){const s=await barState(p);if(s
   return out;
  });
  Object.keys(dupRes).forEach(k=>ok(dupRes[k],'槽位不重复（真引擎）：'+k));
+ /* 剧情里 AI 让主角喝药水：真引擎解析到女版新图 */
+ const aiSwapRes=await p4.evaluate(()=>{
+  const ctx={bridge:window.XYL_AI,state:window.AIS,turnNo:window.AIS.turn};
+  const r=callTool('switchSprite',{id:'cyj',expression:'hap',outfit:'cas',swapped:true},ctx);
+  return {ok:r.ok,sex:window.AIS.sex};
+ });
+ ok(aiSwapRes.ok&&aiSwapRes.sex==='g','p4：剧情里 AI 让主角喝药水变女生（switchSprite swapped:true，走真引擎）');
+ await p4.waitForFunction(()=>{const e=document.querySelector('#spr img.cur')||document.querySelector('#npc img.cur');return e&&/spr_cyjg_cas_hap/.test(e.getAttribute('src')||'')},null,{timeout:5000});
+ ok(true,'p4：剧情里主角喝药水后立绘解析到女版新图 spr_cyjg_cas_hap');
  await ctx4.close();
  console.log(fails?'FAILED '+fails:'ALL PASS');await b.close();process.exit(fails?1:0);
 })().catch(e=>{console.log('ERR',e.message);process.exit(1)});

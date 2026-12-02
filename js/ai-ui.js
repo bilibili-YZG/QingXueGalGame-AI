@@ -59,6 +59,39 @@ if(!AIS)return;
 aiRenderPhone();
 var B=aiBridge();if(B.openScr)B.openScr('aiPhone');else{var p=aiEl('aiPhone');if(p)p.classList.add('on')}
 }
+/* ---- 约定（setPromise / cancelPromise 的界面）----
+   AIS.promises 存全部约定（随存档、随快照）；面板 #aiPromise 用 openScr 开，
+   菜单里的「约定」入口和手机走同一套接线。只列未完成的，每条带一个“取消”按钮。 */
+function aiRenderPromises(){
+var list=aiEl('aiPromiseList');if(!list)return;
+var prs=((AIS&&AIS.promises)||[]).filter(function(p){return p&&p.done===false});
+list.innerHTML='';
+if(!prs.length){list.innerHTML='<p class="hint">还没有约定。剧情里和别人约好了事（比如周六一起排练），约定会出现在这里，时间到了记得去赴约。</p>';return}
+prs.forEach(function(p){
+var d=document.createElement('div');d.className='ph-msg';
+var nm=AI_ENGINE.nameOf(p.who);
+var b=document.createElement('b');b.textContent=nm;d.appendChild(b);
+var s=document.createElement('span');s.textContent=p.what+'（'+p.when+'）';d.appendChild(s);
+var e=document.createElement('em');e.textContent='第 '+(p.turn||'?')+' 回合立的约';d.appendChild(e);
+var c=document.createElement('button');c.className='dbtn';c.textContent='取消';
+c.onclick=function(ev){if(ev)ev.stopPropagation();aiPromiseCancel(p.id)};
+d.appendChild(c);
+list.appendChild(d);
+});
+}
+function aiPromiseOpen(){
+if(!AIS)return;
+aiRenderPromises();
+var B=aiBridge();if(B.openScr)B.openScr('aiPromise');else{var p=aiEl('aiPromise');if(p)p.classList.add('on')}
+}
+/* 面板里手动取消一条约定：走 cancelPromise 同一套校验 + 剧情记录 + 存档 */
+function aiPromiseCancel(id){
+if(!AIS)return;
+var r=callTool('cancelPromise',{id:id,done:false},{state:AIS,turnNo:(AIS.turn||0)+1});
+if(!r.ok){aiToast(r.error||'取消失败',1);return}
+aiPlotRecord({turn:AIS.turn,time:Date.now(),playerAction:'',scene:AIS.scene,event:'玩家取消了约定：'+AI_ENGINE.nameOf(r.who)+'：'+r.what,lines:[],options:[],aff:[],cg:[],changes:['约定取消：'+AI_ENGINE.nameOf(r.who)+'：'+r.what]});
+aiSave();aiRenderPromises();aiToast('约定已取消');
+}
 /* ---- 章节标题卡（showChapter 的全屏卡片，点一下继续）---- */
 function aiChapterShow(title,n){
 var card=aiEl('aiChapter');if(!card)return;
@@ -84,7 +117,7 @@ return {v:1,pn:pn,pg:pg,sex:'b',aff:{cyj:0,ljy:0,yxk:0,lxt:0,ctr:0,zny:0,zmy:0,z
 slots:[],hudPin:'cyj',
 scene:'开场',turn:0,seed:opening.id+'-'+Date.now(),opening:opening.id,
 openingText:aiOpeningText(opening),history:[],summary:'',memos:[],swp:{},met:{},ended:false,cgCount:0,endings:[],epiFrom:null,endingPlan:null,
-events:[],items:[{id:'it_potion',name:'神秘小药水',desc:'喝下去会变性（男变女、女变男）。在背包里点“给常一江喝”，和点药水面板一样；AI 也能在剧情里让常一江喝下它。',to:'player',givenAt:0}],snaps:[],genderLog:[],lastToolCalls:[],backtrackNote:null /* 喂给 AI 的近期事件：变性/场景/好感/CG/结局，按时间顺序；buildAiContext 每回合取最近 5 条 */};
+events:[],items:[],snaps:[],genderLog:[],lastToolCalls:[],promises:[],backtrackNote:null /* 喂给 AI 的近期事件：变性/场景/好感/CG/结局，按时间顺序；buildAiContext 每回合取最近 5 条 */};
 }
 function aiSave(){
 if(!AIS)return;
@@ -106,6 +139,7 @@ if(s.epiFrom===undefined)s.epiFrom=null;
 if(s.endingPlan===undefined)s.endingPlan=null; /* 旧存档没有目标结局时默认没定 */
 if(s.endingPlan&&!AI_ENDINGS[s.endingPlan])s.endingPlan=null; /* 存档里的目标结局 id 不合法就清掉 */
 if(!Array.isArray(s.items))s.items=[];
+s.items=s.items.filter(function(it){return it&&it.id!=='it_potion'&&it.name!=='神秘小药水'}); /* 背包药水已去掉：旧存档里残留的那瓶静默过滤掉，别留一个点不了的死道具 */
 if(!Array.isArray(s.snaps))s.snaps=[];
 if(!Array.isArray(s.genderLog))s.genderLog=[]; /* 旧存档没有变性记录时补上 */
 if(!Array.isArray(s.lastToolCalls))s.lastToolCalls=[]; /* 旧存档没有上回合操作记录时补上 */
@@ -117,6 +151,7 @@ if(!s.affCapCount)s.affCapCount={}; /* 旧存档没有上限调整次数时默�
 ['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy'].forEach(function(id){var _cp=(typeof s.affCap[id]==='number')?s.affCap[id]:72;if(s.aff[id]>_cp)s.aff[id]=_cp}); /* 上限调低后存档里的好感不能超过新上限 */
 if(!Array.isArray(s.chapters))s.chapters=[]; /* 旧存档没有章节列表时补上 */
 if(!Array.isArray(s.phoneMsgs))s.phoneMsgs=[]; /* 旧存档没有手机消息时补上 */
+if(!Array.isArray(s.promises))s.promises=[]; /* 旧存档没有约定时补上 */
 if(typeof s.closeUp!=='boolean')s.closeUp=false; /* 旧存档没有特写状态时默认关 */
 if(typeof s.aiAchLastTurn!=='number')s.aiAchLastTurn=0; /* 旧存档没有 AI 解锁成就的回合号时默认没解过 */
 if(!s.hudPin)s.hudPin='cyj'; /* 旧存档没有钉人记录时默认钉常一江 */
@@ -322,6 +357,8 @@ set('mHide',function(){var B=aiBridge();if(B.setHidden)B.setHidden(true);['aiFre
 set('mTitle',function(){aiToTitle()});
 /* 手机：打开手机消息历史（sendPhoneMessage 发来的短信都在这里；快捷菜单里的「手机」也是点这个按钮） */
 set('mPhone',function(){aiPhoneOpen()});
+/* 约定：打开约定列表（setPromise 立的约定都在这里；每条能取消） */
+set('mPromise',function(){aiPromiseOpen()});
 /* 好感/设置/☰ 不动：剧本的接线在 AI 模式里本来就能用（好感读 V.aff，设置里有 AI 设置页签）。 */
 /* 快捷菜单（☰）里的快存/快读/备份：剧本版读写的是剧本存档，AI 模式里换成 AI 存档。 */
 [['qs','[data-f="qs"]'],['ql','[data-f="ql"]'],['exFile','[data-q="exFile"]']].forEach(function(pair){
@@ -644,8 +681,8 @@ g.appendChild(d);
 }
 /* ---- 立绘鉴赏 ----
    分组从 AI_SPRITES 的实际文件列表现场生成，不手写数量：
-   常一江男女版分开（spr_cyjb_* / spr_cyjg_*），六位同学各分原版与性转版
-   （spr_<id>_* / spr_<id>x_*），闻一鸣/赵子一/常爷爷各一组。
+   常一江男女版分开（spr_cyjb_* / spr_cyjg_*），八位同学各分原版与性转版
+   （spr_<id>_* / spr_<id>x_*），常爷爷一组。
    懒加载：一次只把当前分组的缩略图放进 DOM，缩略图再用 loading="lazy"。 */
 var AI_SPR_EXPR_ORDER=['nrm','hap','shy','sur','ann','irr','dis','cry'];
 var AI_SPR_EXPR_NAMES={nrm:'平常',hap:'开心',shy:'害羞',sur:'惊讶',ann:'生气',irr:'烦躁',dis:'嫌弃',cry:'哭'};
@@ -659,12 +696,12 @@ if(files.length)groups.push({key:key,prefix:prefix,label:label,files:files});
 };
 push('cyj','cyjb','常一江（男）');
 push('cyj','cyjg','常一江（女）');
-['ljy','yxk','lxt','ctr','zny','zmy','zzy'].forEach(function(id){
+['ljy','yxk','lxt','ctr','zny','zmy','wym','zzy'].forEach(function(id){
 var nm=(AI_SPRITES[id]&&AI_SPRITES[id].name)||id;
 push(id,id,nm);
 push(id,id+'x',nm+'（性转）');
 });
-['wym','gp'].forEach(function(id){push(id,id,(AI_SPRITES[id]&&AI_SPRITES[id].name)||id)});
+['hu','gp','dean'].forEach(function(id){push(id,id,(AI_SPRITES[id]&&AI_SPRITES[id].name)||id)});
 return groups;
 }
 function aiSprParse(f){var p=f.split('_');return {prefix:p[1],outfit:p[2],expr:p[3]}}
@@ -823,6 +860,11 @@ if(r.title!==undefined)m.title=r.title; /* 章节名 */
 if(r.chapter!==undefined)m.chapter=r.chapter; /* 第几章 */
 if(r.already!==undefined)m.already=r.already; /* 成就重复解锁 */
 if(r.clamped!==undefined)m.clamped=r.clamped; /* 上限调低后当前好感被压下来 */
+if(r.name!==undefined)m.name=r.name; /* 音效/特效名 */
+if(r.who!==undefined)m.who=r.who; /* 约定对象 */
+if(r.what!==undefined)m.what=r.what; /* 约定内容 */
+if(r.when!==undefined)m.when=r.when; /* 约定时间 */
+if(r.done!==undefined)m.done=r.done; /* 约定完成/取消 */
 return m;
 }
 /* 天气/时间的中文名（剧情记录 changes 里用；白名单外的值原样显示） */
@@ -854,6 +896,10 @@ case 'setAffectionCap':return '好感上限：'+aiLineName(r.id)+' → '+r.cap+(
 case 'closeUp':return r.on?'特写：开（脸部特写）':'特写：关';
 case 'showChapter':return '章节：第'+(r.chapter||'?')+'章「'+(r.title||'')+'」';
 case 'unlockAchievement':return r.already?'成就：'+(typeof aiAchName==='function'?aiAchName(r.id):r.id)+'（已解锁过，不重复记）':'🏆 解锁成就：'+(typeof aiAchName==='function'?aiAchName(r.id):r.id);
+case 'playSound':return '🔊 音效：'+(r.name||'');
+case 'playEffect':return '✨ 特效：'+(r.name||'');
+case 'setPromise':return '🤝 约定：和'+aiLineName(r.who)+'约好'+(r.what||'')+'（'+(r.when||'')+'）';
+case 'cancelPromise':return (r.done===true?'✅ 约定完成：':'❌ 约定取消：')+aiLineName(r.who)+'：'+(r.what||'');
 case 'endGame':return '结局：'+(r.endingId||'');
 default:return r.tool;
 }
@@ -868,6 +914,8 @@ case 'setAffectionCap':return '好感上限：'+aiLineName(r.id)+' → '+r.cap+(
 case 'closeUp':return r.on?'特写：开（脸部特写）':'特写：关';
 case 'showChapter':return '章节：第'+(r.chapter||'?')+'章「'+(r.title||'')+'」';
 case 'unlockAchievement':return r.already?'':'🏆 解锁成就：'+(typeof aiAchName==='function'?aiAchName(r.id):r.id);
+case 'setPromise':return '🤝 约定：和'+aiLineName(r.who)+'约好'+(r.what||'')+'（'+(r.when||'')+'）';
+case 'cancelPromise':return (r.done===true?'✅ 约定完成：':'❌ 约定取消：')+aiLineName(r.who)+'：'+(r.what||'');
 default:return '';
 }
 }
@@ -1143,6 +1191,7 @@ summary:AIS.summary||'',epiFrom:(AIS.epiFrom===undefined?null:AIS.epiFrom),endin
 options:(AIS.options||[]).slice(),lastAction:AIS.lastAction||'',
 rel:JSON.parse(JSON.stringify(AIS.rel||{})),affCap:JSON.parse(JSON.stringify(AIS.affCap||{})),affCapCount:JSON.parse(JSON.stringify(AIS.affCapCount||{})),
 chapters:JSON.parse(JSON.stringify(AIS.chapters||[])),phoneMsgs:JSON.parse(JSON.stringify(AIS.phoneMsgs||[])),
+promises:JSON.parse(JSON.stringify(AIS.promises||[])),
 closeUp:!!AIS.closeUp,aiAchLastTurn:AIS.aiAchLastTurn||0};
 if(!Array.isArray(AIS.snaps))AIS.snaps=[];
 var ix=-1;AIS.snaps.forEach(function(s,i){if(s.turn===sn.turn)ix=i});
@@ -1200,6 +1249,7 @@ AIS.options=sn.options.slice();AIS.lastAction=sn.lastAction;
 AIS.rel=JSON.parse(JSON.stringify(sn.rel||{}));AIS.affCap=JSON.parse(JSON.stringify(sn.affCap||{}));AIS.affCapCount=JSON.parse(JSON.stringify(sn.affCapCount||{}));
 AIS.chapters=JSON.parse(JSON.stringify(sn.chapters||[])).filter(function(c){return (c.turn||0)<=targetTurn});
 AIS.phoneMsgs=JSON.parse(JSON.stringify(sn.phoneMsgs||[])).filter(function(m){return (m.turn||0)<=targetTurn});
+AIS.promises=JSON.parse(JSON.stringify(sn.promises||[])).filter(function(p){return (p.turn||0)<=targetTurn}).map(function(p){if(p.done!==false&&(p.doneTurn||0)>targetTurn){p.done=false;delete p.doneTurn}return p}); /* 回溯点之后才立的约定消失；回溯点之后才完成/取消的约定恢复成未完成 */
 AIS.closeUp=!!sn.closeUp;AIS.aiAchLastTurn=sn.aiAchLastTurn||0;
 AIS.history=(AIS.history||[]).filter(function(h){return h.turn<=targetTurn});
 AIS.memos=(AIS.memos||[]).filter(function(m){return m.t<=targetTurn});
@@ -1279,21 +1329,13 @@ if(u){var im=document.createElement('img');im.src=u;im.alt=it.name;im.style.cssT
 var b=document.createElement('b');b.textContent=it.name;d.appendChild(b);
 var s=document.createElement('span');s.textContent=it.desc||'';d.appendChild(s);
 var m=document.createElement('em');m.textContent=(it.givenAt?('第 '+it.givenAt+' 回合获得'):('开局就有'))+(it.to&&it.to!=='player'?' · 给了'+AI_ENGINE.nameOf(it.to):'');d.appendChild(m);
-if(it.name==='神秘小药水'){var u=document.createElement('button');u.className='dbtn';u.textContent='🧪 给常一江喝';u.onclick=function(e){e.stopPropagation();aiUsePotionItem(it)};d.appendChild(u)}
 if(it.use){var ub=document.createElement('button');ub.className='dbtn';ub.textContent='✦ 使用';ub.onclick=function(e){e.stopPropagation();aiUseUsableItem(it)};d.appendChild(ub)}
 d.onclick=function(e){e.stopPropagation();aiShowItem(it)};
 list.appendChild(d);
 });
 }
 function aiOnItem(it){aiToast('🎒 获得道具：'+it.name);aiRenderItems()}
-/* 背包里的神秘小药水：点“给常一江喝”就走和药水面板同一套（aiPotion：变性 + genderLog + 剧情记录 + 特效，1500ms 共用冷却防连点）。药水喝不完，面板也一直能点。 */
-function aiUsePotionItem(it){
-if(!AIS||!window.XYL_AI_MODE)return;
-if(!it||it.name!=='神秘小药水')return;
-aiPotion();
-}
-/* 背包里能使用的道具：点“使用”就执行 use 效果、进剧情记录、扣掉一件（消耗品，用完就没了）。
-   神秘小药水不走这套（它没有 use 字段，喝不完）。 */
+/* 背包里能使用的道具：点“使用”就执行 use 效果、进剧情记录、扣掉一件（消耗品，用完就没了）。 */
 function aiUseUsableItem(it){
 if(!AIS||!window.XYL_AI_MODE)return;
 if(!it||!it.use)return;

@@ -28,7 +28,7 @@
   <div id="box"><div id="nm" aria-hidden="true"></div><div id="tx" aria-hidden="true"></div><div id="nx">▼</div></div>
   <div id="menu">
     <button class="mb" id="mAff">好感</button><button class="mb" id="mPlot">剧情记录</button><button class="mb" id="mItems">道具</button><button class="mb" id="mRw">回溯</button><button class="mb" id="mAuto">自动</button><button class="mb" id="mSkip">快进</button><button class="mb" id="mMore">☰ 菜单</button>
-    <button class="mb mx" id="mLog">日志</button><button class="mb mx" id="mSave">存档</button><button class="mb mx" id="mLoad">读档</button><button class="mb mx" id="mAch">成就</button><button class="mb mx" id="mCG">CG</button><button class="mb mx" id="mSpr">鉴赏阁</button><button class="mb mx" id="mPhone">手机</button><button class="mb mx" id="mSet">设置</button><button class="mb mx" id="mHide">隐藏</button><button class="mb mx" id="mTitle">标题</button>
+    <button class="mb mx" id="mLog">日志</button><button class="mb mx" id="mSave">存档</button><button class="mb mx" id="mLoad">读档</button><button class="mb mx" id="mAch">成就</button><button class="mb mx" id="mCG">CG</button><button class="mb mx" id="mSpr">鉴赏阁</button><button class="mb mx" id="mPhone">手机</button><button class="mb mx" id="mPromise">约定</button><button class="mb mx" id="mSet">设置</button><button class="mb mx" id="mHide">隐藏</button><button class="mb mx" id="mTitle">标题</button>
   </div>
   <div id="chs"></div>
   <div id="aiBadge">🤖 AI 模式</div>
@@ -39,7 +39,7 @@
   <div id="aiChapter"><div class="ch-card"><div class="ch-no" id="aiChapterNo"></div><h2 id="aiChapterTitle"></h2><div class="ch-hint">点一下继续</div></div></div>
 
   <div id="qm"><div class="g">
-    <button data-q="mSave">存档</button><button data-q="mLoad">读档</button><button data-q="mAch">成就</button><button data-q="mCG">CG</button><button data-q="mSpr">鉴赏阁</button><button data-q="mPhone">手机</button><button data-q="mSet">设置</button>
+    <button data-q="mSave">存档</button><button data-q="mLoad">读档</button><button data-q="mAch">成就</button><button data-q="mCG">CG</button><button data-q="mSpr">鉴赏阁</button><button data-q="mPhone">手机</button><button data-q="mPromise">约定</button><button data-q="mSet">设置</button>
     <button data-q="exFile">备份</button><button data-q="mHide">隐藏</button><button data-q="mTitle">标题</button><button data-q="">返回</button>
   </div></div>
 
@@ -107,6 +107,10 @@
   <div class="scr" id="aiPhone"><div class="panel"><button class="mb x" data-close="aiPhone">关闭 ✕</button><h2>📱 手机消息</h2>
     <div class="hint" style="margin-bottom:12px">角色发来的短信都在这里：新短信来时会弹出来，旧消息也能在这里翻。</div>
     <div id="aiPhoneList"></div>
+  </div></div>
+  <div class="scr" id="aiPromise"><div class="panel"><button class="mb x" data-close="aiPromise">关闭 ✕</button><h2>🤝 约定</h2>
+    <div class="hint" style="margin-bottom:12px">剧情里立下的约定都在这里：时间到了记得去赴约。点“取消”可以取消一条约定。</div>
+    <div id="aiPromiseList"></div>
   </div></div>
   <div class="scr" id="aiPlotLog"><div class="panel"><div class="lhead"><h2>剧情记录</h2><button class="mb x" data-close="aiPlotLog">关闭 ✕</button></div>
     <div class="hint" id="aiPlotHint" style="margin-bottom:12px">AI 模式每回合的剧情都在这里：谁说了什么、你选了什么、好感变了多少。最新在最下面。</div>
