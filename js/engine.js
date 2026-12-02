@@ -203,10 +203,11 @@ var SLOT_IMG={l:['si0','si1'],r:['npi0','npi1']};
 var slotTog={l:0,r:0}, slotTok={l:0,r:0};
 /* 立绘 id 归一化成基础代号（性转代号去尾 x：zmyx→zmy；'C'→'cyj'），
    判断“同一个人”时用它比，免得同一个人占两边。NPN 在下面声明，调用时已初始化。 */
-function slotBase(id){if(!id)return id;if(id==='C')return 'cyj';if(NPN[id])return id;if(id.length>1&&id.charAt(id.length-1)==='x'&&NPN[id.slice(0,-1)])return id.slice(0,-1);return id}
+function slotBase(id){if(!id)return id;if(id==='C')return 'cyj';if(id==='playerx')return 'player';if(NPN[id])return id;if(id.length>1&&id.charAt(id.length-1)==='x'&&NPN[id.slice(0,-1)])return id.slice(0,-1);return id}
 function slotFile(slot){
   if(!slot)return null;
   if(slot.id==='cyj')return sprName(V.sex,slot.o||'sch',slot.e||'nrm');
+  if(slot.id==='player'){var px=(V.swp&&V.swp.player)?'x':'';var o=slot.o||'cas';var _tr=[slot.e,'nrm'];for(var _i=0;_i<_tr.length;_i++){var _n='spr_player'+px+'_'+o+'_'+_tr[_i];if(!NBAD[_n])return _n}return 'spr_player'+px+'_'+o+'_nrm'}
   var tr=[slot.e,'nrm','hap'],ids=(V.swp&&V.swp[slot.id])?[slot.id+'x',slot.id]:[slot.id],cand=[];
   ids.forEach(function(id){tr.forEach(function(e){var n='spr_'+id+'_sch_'+e;if(cand.indexOf(n)<0&&!NBAD[n])cand.push(n)})});
   return cand[0]||null;
@@ -305,10 +306,10 @@ function slotDim(w){
 var NPN={ljy:'李佳瑜',yxk:'杨小焜',lxt:'刘馨桐',ctr:'陈天睿',zny:'张宁远',zmy:'赵鸣远',wym:'闻一鸣',zzy:'赵子一',gp:'常爷爷'};
 var NBAD={};
 /* 同学立绘预载：缺图的先标记为坏图，之后不再请求 */
-var NPC_PRELOAD={"ljy": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "ljyx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "yxk": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "yxkx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "lxt": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "lxtx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "ctr": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "ctrx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zny": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "znyx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zmy": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zmyx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "wym": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "wymx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zzy": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zzyx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "gp": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "gpx": [], "hu": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "dean": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"]};
+var NPC_PRELOAD={"ljy": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "ljyx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "yxk": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "yxkx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "lxt": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "lxtx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "ctr": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "ctrx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zny": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "znyx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zmy": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zmyx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "wym": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "wymx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zzy": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zzyx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "gp": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "gpx": [], "hu": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "dean": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "player": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "playerx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"]};
 var NPC_X=["ljy", "yxk", "lxt", "ctr", "zny", "zmy", "wym", "zzy"];
 setTimeout(function(){Object.keys(NPC_PRELOAD).forEach(function(id){NPC_PRELOAD[id].forEach(function(e){
-  var n='spr_'+id+'_sch_'+e,i=new Image();i.onerror=function(){NBAD[n]=1};i.src=img(n)})});
+  var n='spr_'+id+'_'+((id==='player'||id==='playerx')?'cas':'sch')+'_'+e,i=new Image();i.onerror=function(){NBAD[n]=1};i.src=img(n)})});
   NPC_X.forEach(function(id){var nx='spr_'+id+'x_sch_nrm',im=new Image();im.onerror=function(){NBAD[nx]=1};im.src=img(nx)});},1200);
 function hideSprTemp(){hideSlot('l');hideSlot('r')}
 function restoreSpr(){showSlots()}
@@ -343,7 +344,7 @@ window.XYL_AI={
   setCloseUp:function(on){stage.classList.toggle('closeup',!!on)}, /* closeUp：立绘脸部特写开/关 */
   getAff:function(id){return id==='cyj'?(V.aff||0):(AIAFF[id]||0)},
   initV:function(o){V=Object.assign({},o);updHud()},
-  setSprite:function(id,e,side,outfit){side=(side==='r')?'r':'l';var s={id:id,e:e||'nrm'};if(id==='cyj'&&outfit)s.o=outfit;var _o=side==='r'?'l':'r';if(cur.slots[_o]&&slotBase(cur.slots[_o].id)===slotBase(id)){cur.slots[_o]=null;hideSlot(_o)} /* 同一个人不能同时占两边：写新边前先清掉另一边的同一个人（换边/性转代号时旧边会残留，两边同时显示同一张立绘），按基础代号比 */cur.slots[side]=s;showSlot(side)},
+  setSprite:function(id,e,side,outfit){side=(side==='r')?'r':'l';var s={id:id,e:e||'nrm'};if((id==='cyj'||id==='player')&&outfit)s.o=outfit;var _o=side==='r'?'l':'r';if(cur.slots[_o]&&slotBase(cur.slots[_o].id)===slotBase(id)){cur.slots[_o]=null;hideSlot(_o)} /* 同一个人不能同时占两边：写新边前先清掉另一边的同一个人（换边/性转代号时旧边会残留，两边同时显示同一张立绘），按基础代号比 */cur.slots[side]=s;showSlot(side)},
   hideSprite:function(a){if(a==='l'||a==='r'){cur.slots[a]=null;hideSlot(a);return}['l','r'].forEach(function(side){if(cur.slots[side]&&cur.slots[side].id===a){cur.slots[side]=null;hideSlot(side)}})},
   dimSpeaker:function(w){slotDim(w)},
   setWeather:setWeather, /* 天气粒子 + 时间滤镜（AI 模式 setWeather 工具） */

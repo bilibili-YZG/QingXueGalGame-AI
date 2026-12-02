@@ -7,7 +7,7 @@ var AI_ACH=[
 {id:'ai_first',n:'第一次 AI 对话',d:'完成 AI 模式的第一个回合'},
 {id:'ai_10',n:'十回合',d:'一局 AI 故事里走完 10 回合'},
 {id:'ai_30',n:'三十回合',d:'一局 AI 故事里走完 30 回合'},
-{id:'ai_heart',n:'心动',d:'AI 模式里常一江好感达到 50'},
+{id:'ai_heart',n:'心动',d:'AI 模式里任意一位可攻略角色好感达到 50'},
 {id:'ai_cg',n:'第一张 CG',d:'AI 按剧情生成第一张 CG'},
 {id:'ai_end',n:'第一个 AI 结局',d:'打出任意一个 AI 结局'},
 {id:'ai_free',n:'自由发挥',d:'在 AI 模式里用自由输入说了一句话'},
@@ -116,7 +116,7 @@ function aiNewState(pn,pg,opening){
 return {v:1,pn:pn,pg:pg,sex:'b',aff:{cyj:0,ljy:0,yxk:0,lxt:0,ctr:0,zny:0,zmy:0,zzy:0},rel:{},affCap:{},affCapCount:{},chapters:[],phoneMsgs:[],closeUp:false,aiAchLastTurn:0,bg:'07_school_gate_sakura',bgm:'Upbeat1',weather:'clear',time:'noon',
 slots:[],hudPin:'cyj',
 scene:'开场',turn:0,seed:opening.id+'-'+Date.now(),opening:opening.id,
-openingText:aiOpeningText(opening),history:[],summary:'',memos:[],swp:{},met:{},ended:false,cgCount:0,endings:[],epiFrom:null,endingPlan:null,
+openingText:aiOpeningText(opening),history:[],summary:'',memos:[],swp:(pg==='f'?{player:true}:{}),met:{},ended:false,cgCount:0,endings:[],epiFrom:null,endingPlan:null,
 events:[],items:[],snaps:[],genderLog:[],lastToolCalls:[],promises:[],backtrackNote:null /* 喂给 AI 的近期事件：变性/场景/好感/CG/结局，按时间顺序；buildAiContext 每回合取最近 5 条 */};
 }
 function aiSave(){
@@ -134,6 +134,7 @@ if(!s.sex)s.sex='b';
 if(!Array.isArray(s.history))s.history=[];
 if(!Array.isArray(s.memos))s.memos=[];
 if(!s.swp)s.swp={};
+if(s.pg==='f'&&s.swp.player===undefined)s.swp.player=true; /* 旧存档：开局选女的主角补上 swp.player */
 if(!Array.isArray(s.endings))s.endings=[];
 if(s.epiFrom===undefined)s.epiFrom=null;
 if(s.endingPlan===undefined)s.endingPlan=null; /* 旧存档没有目标结局时默认没定 */
@@ -459,7 +460,7 @@ if(d>0)aiToast('♥ '+(CHARACTERS[id]?CHARACTERS[id].name:id)+'的好感度 +'+d
 else if(d<0)aiToast('♥ '+(CHARACTERS[id]?CHARACTERS[id].name:id)+'的好感度 '+d);
 var B=aiBridge();if(B.sfx)B.sfx(d>0?'heart':'down');
 if(id!=='cyj')aiSyncAffToBridge();
-if(id==='cyj'&&nv>=50)aiAchUnlock('ai_heart');
+if(AI_ROMANCE.indexOf(id)>=0&&nv>=50)aiAchUnlock('ai_heart'); /* 心动：任意一位可攻略角色好感到 50，不只常一江 */
 },
 onImage:function(url,prompt,moment){
 aiCGHide(); /* 图到了：生成提示收掉，再弹大图 */
@@ -490,6 +491,49 @@ unlockAchievement:function(id){ /* AI 解锁成就：已解锁过的返回 alrea
 var g=aiAchGet();if(g[id])return {ok:true,already:true};aiAchUnlock(id);return {ok:true,already:false}},
 endGame:function(eid,ep){aiEndGame(eid,ep)}
 };
+/* 说话人上台兜底：小模型长提示词下常漏调 switchSprite，台词播了人却不在台上。
+   遍历本回合 lines 里所有 kind=speak 的说话人（旁白不占台，玩家 P 是视角人物不上台），
+   凡是不在台上（aiSlotOf 查不到）且本回合 actions 里没有对他的 switchSprite 的，
+   就自动补一个 switchSprite（表情 nrm，不写 position，走工具里同一套空边/顶掉先上的规则）。
+   AI 自己调了的不要重复补；补的调用直接进 turn.actions，和 AI 的调用走同一条执行/记录路。 */
+if(turn&&Array.isArray(turn.lines)){
+if(!Array.isArray(turn.actions))turn.actions=[];
+var _swSet={};
+turn.actions.forEach(function(a){if(a&&a.name==='switchSprite'&&a.args&&a.args.id)_swSet[(typeof aiBaseId==='function'?aiBaseId(a.args.id):a.args.id)]=1});
+/* 台词自带 actions 里的 switchSprite 也算 AI 自己调过了（它们在播到那条台词时才执行，不能再补一个抢在前面） */
+turn.lines.forEach(function(l){if(l&&Array.isArray(l.actions))l.actions.forEach(function(a){if(a&&a.name==='switchSprite'&&a.args&&a.args.id)_swSet[(typeof aiBaseId==='function'?aiBaseId(a.args.id):a.args.id)]=1})});
+var _seenSpk={},_lastTxt={};
+turn.lines.forEach(function(l){if(l&&l.kind==='speak'&&l.speaker)_lastTxt[l.speaker==='C'?'cyj':(l.speaker==='P'?'player':l.speaker)]=String(l.text||'')});
+/* 按台词里的字眼粗略猜表情：AI 漏调 switchSprite 时，至少让立绘有点情绪，不是永远 nrm */
+function _guessExpr(t){
+if(/哭|泪|呜|抽泣|鼻子一酸/.test(t))return 'cry';
+if(/生气|哼|够了|闭嘴|可恶|！！|滚/.test(t))return 'ann';
+if(/无语|烦|啧|行行行|切[。！…]/.test(t))return 'irr';
+if(/嫌弃|才不要|少来|恶心/.test(t))return 'dis';
+if(/脸红|耳尖|害羞|不好意思|别过脸|谢……|……谢/.test(t))return 'shy';
+if(/！？|？！|诶|咦|居然|竟然|什么！/.test(t))return 'sur';
+if(/哈哈|嘻|开心|太好了|耶|～|笑/.test(t))return 'hap';
+return 'nrm'}
+var _anySw=Object.keys(_swSet).length>0;
+turn.lines.forEach(function(l){
+if(!l||l.kind!=='speak'||!l.speaker)return;
+var sp=l.speaker==='C'?'cyj':(l.speaker==='P'?'player':l.speaker);
+if(sp==='player'||_seenSpk[sp])return;_seenSpk[sp]=1;
+var base=(typeof aiBaseId==='function'?aiBaseId(sp):sp);
+if(_swSet[base])return;
+var _g=_guessExpr(_lastTxt[sp]||'');
+if(typeof aiSlotOf==='function'&&aiSlotOf(AIS,base)){
+/* 已在台上：AI 一个 switchSprite 都没调时，只在猜到明确情绪才换表情，不改位置 */
+if(!_anySw&&_g!=='nrm')turn.actions.push({name:'switchSprite',args:{id:base,expression:_g}});
+return}
+turn.actions.push({name:'switchSprite',args:{id:base,expression:_g}});
+_swSet[base]=1;
+});
+/* 开局回合：AI 一个 switchSprite 都没调、台上又没人 → 把【开局】里的在场角色请上台（最多两位，一左一右） */
+if((AIS.turn||0)===0&&!Object.keys(_swSet).length&&AIS.openingObj&&Array.isArray(AIS.openingObj.chars)){
+AIS.openingObj.chars.filter(function(c){return CHARACTERS[c]&&CHARACTERS[c].sprite&&c!=='player'}).slice(0,2).forEach(function(c,k){
+turn.actions.push({name:'switchSprite',args:{id:c,expression:'nrm',position:k===0?'left':'right'}})})}
+}
 return AI_ENGINE.runActions(turn,ctx).then(function(results){
 var imgFail=results.some(function(r){return r.tool==='generateCG'&&!r.ok});
 turn._cgFail=imgFail; /* CG 失败只记进剧情记录，不弹窗、不卡回合 */
@@ -681,7 +725,7 @@ g.appendChild(d);
 }
 /* ---- 立绘鉴赏 ----
    分组从 AI_SPRITES 的实际文件列表现场生成，不手写数量：
-   常一江男女版分开（spr_cyjb_* / spr_cyjg_*），八位同学各分原版与性转版
+   常一江分原版与性转版（spr_cyjb_* / spr_cyjg_*），主角分男版与女版（spr_player_cas_* / spr_playerx_cas_*，开局自选性别，不是性转），八位同学各分原版与性转版
    （spr_<id>_* / spr_<id>x_*），常爷爷一组。
    懒加载：一次只把当前分组的缩略图放进 DOM，缩略图再用 loading="lazy"。 */
 var AI_SPR_EXPR_ORDER=['nrm','hap','shy','sur','ann','irr','dis','cry'];
@@ -694,8 +738,10 @@ var push=function(key,prefix,label){
 var files=(AI_SPRITES[key]&&AI_SPRITES[key].files||[]).filter(function(f){return f.indexOf('spr_'+prefix+'_')===0});
 if(files.length)groups.push({key:key,prefix:prefix,label:label,files:files});
 };
-push('cyj','cyjb','常一江（男）');
-push('cyj','cyjg','常一江（女）');
+push('cyj','cyjb','常一江');
+push('cyj','cyjg','常一江（性转）');
+push('player','player','主角（男）');
+push('player','playerx','主角（女）');
 ['ljy','yxk','lxt','ctr','zny','zmy','wym','zzy'].forEach(function(id){
 var nm=(AI_SPRITES[id]&&AI_SPRITES[id].name)||id;
 push(id,id,nm);
@@ -882,6 +928,7 @@ case 'switchMusic':return '切换音乐：'+(r.bgm||'');
 case 'setWeather':return r.unchanged?'':('天气：'+aiWxName(r.weather)+' · '+aiWxName(r.time));
 case 'switchSprite':{
 if(r.id==='cyj'&&r.genderChanged)return '🧪 常一江喝下药水，变成'+(r.swapped?'女生':'男生');
+if(r.id==='player'&&r.genderChanged)return '🧪 主角喝下药水，变成'+(r.swapped?'女生':'男生');
 return '立绘：'+aiLineName(r.id)+'（'+(r.expression||'nrm')+(r.outfit?'·'+r.outfit:'')+(r.swapped?'·性转':'')+'）'}
 case 'hideSprite':return '撤下立绘：'+aiLineName(r.id);
 case 'addAffection':return '好感：'+aiLineName(r.id)+' '+(r.delta>0?'+':'')+r.delta+'（现在 '+r.now+'）';
@@ -1347,7 +1394,7 @@ if(use.type==='affection'){
 var r=callTool('addAffection',{id:use.id,delta:use.delta},{bridge:aiBridge(),state:AIS,turnNo:AIS.turn,onAffection:function(id,d,nv){
 var B=aiBridge();if(B.sfx)B.sfx(d>0?'heart':'down');
 if(id!=='cyj')aiSyncAffToBridge();
-if(id==='cyj'&&nv>=50)aiAchUnlock('ai_heart');
+if(AI_ROMANCE.indexOf(id)>=0&&nv>=50)aiAchUnlock('ai_heart'); /* 心动：任意一位可攻略角色好感到 50，不只常一江 */
 }});
 if(!r||!r.ok){aiToast('使用失败：'+(r&&r.error||'未知错误'),1);return}
 _consume();
@@ -1468,18 +1515,18 @@ btn.textContent=(V&&V.sex==='g')?'🧪 药水（女）':'🧪 药水（男）';
 }
 }
 /* ---- 药水面板：每个可变性角色各一行，点一下变一个，互不影响 ----
-   行：主角常一江 + 有性转版立绘的同学（AI_SWAPPABLE）。每行显示名字、现在性别/
-   本来性别、已变性次数，点一下切性别：主角走 aiPotion（引擎 swapGender），
-   同学直接改 V.swp + AIS.swp 并重画在场立绘；都记 genderLog + 事件 + memo + 剧情记录，
+   行：主角（你）+ 常一江（同桌）+ 有性转版立绘的同学（AI_SWAPPABLE 减去这两位）。每行显示名字、现在性别/
+   本来性别、已变性次数，点一下切性别：常一江走 aiPotion（引擎 swapGender），
+   主角和同学直接改 V.swp + AIS.swp 并重画在场立绘；都记 genderLog + 事件 + memo + 剧情记录，
    下回合 buildAiContext 的【性别状态】会告诉 AI。 */
 function aiRenderPotion(){
 var list=aiEl('aiPotionList');if(!list||!AIS)return;
 list.innerHTML='';
-var rows=[{id:'cyj',name:'常一江',sub:'主角'}];
-(AI_SWAPPABLE||[]).forEach(function(id){rows.push({id:id,name:CHARACTERS[id]?CHARACTERS[id].name:id,sub:CHARACTERS[id]?CHARACTERS[id].role:''})});
+var rows=[{id:'player',name:'主角',sub:'你'},{id:'cyj',name:'常一江',sub:'同桌'}];
+(AI_SWAPPABLE||[]).forEach(function(id){if(id==='cyj'||id==='player')return;rows.push({id:id,name:CHARACTERS[id]?CHARACTERS[id].name:id,sub:CHARACTERS[id]?CHARACTERS[id].role:''})});
 rows.forEach(function(rw){
 var cur=(typeof AI_ENGINE!=='undefined'&&AI_ENGINE.genderNow)?AI_ENGINE.genderNow(AIS,rw.id):'男';
-var orig=rw.id==='cyj'?'男':((CHARACTERS[rw.id]&&CHARACTERS[rw.id].gender)||'男');
+var orig=rw.id==='cyj'?'男':(rw.id==='player'?((AIS.pg==='f')?'女':'男'):((CHARACTERS[rw.id]&&CHARACTERS[rw.id].gender)||'男'));
 var cnt=((AIS.genderLog||[]).filter(function(g){return g.id===rw.id})).length;
 var b=document.createElement('button');b.className='rwi';
 var t=document.createElement('b');t.textContent=rw.name+(rw.sub?'（'+rw.sub+'）':'');
@@ -1505,9 +1552,9 @@ if(!AIS||!window.XYL_AI_MODE)return;
 if((AI_SWAPPABLE||[]).indexOf(id)<0)return;
 var B=aiBridge(), V=B.getV?B.getV():null;
 var curSw=!!(AIS.swp&&AIS.swp[id]), toSw=!curSw;
-var orig=(CHARACTERS[id]&&CHARACTERS[id].gender)||'男';
+var orig=id==='player'?((AIS.pg==='f')?'女':'男'):((CHARACTERS[id]&&CHARACTERS[id].gender)||'男');
 var toGender=toSw?(orig==='女'?'男':'女'):orig;
-var nm=CHARACTERS[id]?CHARACTERS[id].name:id;
+var nm=id==='player'?'主角':(CHARACTERS[id]?CHARACTERS[id].name:id);
 aiRecordGender(id,toGender,'药水'); /* 先记（读的是改之前的 AIS.swp），再改 */
 if(V){V.swp=V.swp||{};V.swp[id]=toSw}
 AIS.swp=AIS.swp||{};AIS.swp[id]=toSw;
@@ -1533,7 +1580,7 @@ AIS.openingObj=opening;
 AIS.sex='b';
 window.XYL_AI_MODE=true;
 aiWireMenu(); /* 进 AI 模式就把正常菜单接成 AI 版 */
-if(B.initV)B.initV({pn:AIS.pn,pg:AIS.pg,sex:'b',aff:0,chaos:0,fr:0,neg:0,swp:{}});
+if(B.initV)B.initV({pn:AIS.pn,pg:AIS.pg,sex:'b',aff:0,chaos:0,fr:0,neg:0,swp:JSON.parse(JSON.stringify(AIS.swp||{}))});
 if(B.setInGame)B.setInGame(true);
 if(B.setBg)B.setBg('07_school_gate_sakura');
 if(B.setWeather)B.setWeather('clear','noon'); /* 新开一局：上一局的天气粒子/滤镜清掉，从晴朗·正午开始 */

@@ -19,16 +19,16 @@ var AI_SETTING={
 /* 随机开局种子：新开一局时随机抽一个（或 AI 自编）。每个种子只给开场，之后全由 AI 自由发挥。 */
 var RANDOM_OPENINGS=[
  {id:'ro1',place:'01_classroom_day',chars:['cyj'],event:'开学第一天，班主任宣布换座位，你坐到了常一江旁边，他正趴在桌上补觉。',hook:'他桌角放着一杯冰豆浆，吸管还没拆。'},
- {id:'ro2',place:'04_school_rooftop',chars:['cyj','ljy'],event:'午休，你在天台吹风，撞见常一江在天台睡觉，李佳瑜正在到处找他。',hook:'李佳瑜手里拿着一张“天台禁止睡觉”的告示。'},
+ {id:'ro2',place:'04_school_rooftop',chars:['ljy','zzy'],event:'午休，你在天台吹风，撞见李佳瑜正在贴一张告示，赵子一躲在天台角落趴着补觉。',hook:'李佳瑜手里拿着一张“天台禁止睡觉”的告示。'},
  {id:'ro3',place:'06_school_library',chars:['lxt','yxk'],event:'图书馆闭馆前，刘馨桐和杨小焜在争论一本古书上的配方，书里夹着一张奇怪的书签。',hook:'书签上写着“盖章者，可得一日之愿”。'},
- {id:'ro4',place:'05_gymnasium',chars:['zzy','cyj'],event:'体育馆里，赵子一躲在看台角落趴着补觉，体育老师正在到处找她，常一江正好路过。',hook:'她迷迷糊糊说“再睡五分钟……”'},
- {id:'ro5',place:'ct_street',chars:['gp','cyj'],event:'周末小镇，常家豆浆铺门口排长队，爷爷在铺子里忙着招呼客人，常一江一个人在后厨磨豆浆，忙不过来。',hook:'桂花味豆浆今天限量。'},
+ {id:'ro4',place:'05_gymnasium',chars:['zzy','wym'],event:'体育馆里，赵子一躲在看台角落趴着补觉，体育老师正在到处找她，闻一鸣坐在看台上玩手机。',hook:'她迷迷糊糊说“再睡五分钟……”'},
+ {id:'ro5',place:'ct_street',chars:['gp'],event:'周末小镇，常家豆浆铺门口排长队，爷爷在铺子里忙着招呼客人，后厨磨豆浆的人手不够，忙不过来。',hook:'桂花味豆浆今天限量。'},
  {id:'ro6',place:'09_club_room',chars:['ctr','wym'],event:'戏剧社招新，陈天睿指着你说“你很有舞台感”，闻一鸣在旁边玩手机头也不抬。',hook:'社团招新海报上，罗密欧的扮演者还是空白。'},
  {id:'ro7',place:'03_school_corridor',chars:['zny','zmy'],event:'课间走廊，张宁远抱着笔记本电脑在调试给社团招新写的报名小程序，赵鸣远抱着一摞古书路过。',hook:'报名系统突然崩了，全走廊的人都在看他。'},
- {id:'ro8',place:'10_school_night',chars:['cyj'],event:'晚自习后夜晚的校园，你发现常一江一个人坐在花坛边，手里拿着一张旧车票。',hook:'他好像在等什么人。'},
+ {id:'ro8',place:'10_school_night',chars:['ctr'],event:'晚自习后夜晚的校园，你发现陈天睿一个人坐在花坛边，手里拿着一张戏剧社的招新海报。',hook:'他好像在等什么人。'},
  {id:'ro9',place:'ct_cafe',chars:['ljy','wym'],event:'咖啡馆里，李佳瑜在策划班级活动，闻一鸣说“缺个男主角”，两个人同时看向你。',hook:'菜单上有一款新品叫“罗密欧特调”。'},
- {id:'ro10',place:'ct_station',chars:['cyj','gp'],event:'车站站台，常一江送爷爷去城里参加老同学聚会，末班车晚点了。',hook:'爷爷塞给你一包热豆浆。'},
- {id:'ro11',place:'08_infirmary',chars:['lxt','cyj'],event:'校医室里，刘馨桐在配一杯颜色可疑的饮料，常一江刚体育课扭了脚被扶进来。',hook:'饮料冒着泡，标签上写着“别喝”。'},
+ {id:'ro10',place:'ct_station',chars:['gp'],event:'车站站台，你陪爷爷等末班车去城里参加老同学聚会，车晚点了。',hook:'爷爷塞给你一包热豆浆。'},
+ {id:'ro11',place:'08_infirmary',chars:['lxt','yxk'],event:'校医室里，刘馨桐在配一杯颜色可疑的饮料，杨小焜在旁边记配方。',hook:'饮料冒着泡，标签上写着“别喝”。'},
  {id:'ro12',place:'ct_park',chars:['zzy','zny'],event:'公园长椅上，赵子一趴在长椅上睡着了，张宁远在旁边抱着笔记本电脑给 AI 助手调提示词。',hook:'AI 突然回了一句意料之外的话。'}
 ];
 /* AI 模式专属结局（不用原剧本 e1~e20）。AI 在收尾时选一个。 */

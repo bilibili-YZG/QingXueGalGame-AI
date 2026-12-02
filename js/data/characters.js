@@ -2,18 +2,19 @@
    来源：js/story/*.js 里的台词与 README。
    AI 模式只用这里的人设 + 设定，不照搬旧剧本的剧情。 */
 var CHARACTERS={
-  cyj:{id:'cyj',name:'常一江',short:'一江',role:'主角 / 同桌',gender:'男',
+  cyj:{id:'cyj',name:'常一江',short:'一江',role:'同桌',gender:'男',
     persona:'高二(4)班体委，年级睡神，年级前60（倒数），班级仗义之人。篮球队后备役。傲娇，嘴硬：说话爱呛人（“无语。”“它自己扑上来的。”），但谁有难处他第一个到。怕苦，喜欢吃甜的；想要的东西不好意思直说，被夸会耳尖发红。爱睡觉，上课经常趴着；每天只喝一杯冰豆浆，常家豆浆铺就是他家的，凌晨四点会帮爷爷磨豆浆。怕迟到——迟到一次抄一遍校规，已经抄到第三遍。怕麻烦，但答应的事一定做到。家庭：普通家庭，母亲名叫春燕，父亲名叫鹏飞，出身寻常人家，父母温厚和睦，遇事相商，不妄责、不攀比；家中烟火安稳，长幼相恤，偶有嫌隙也能互相体谅；家境平实，上了高中之后很少管常一江，转而去练了小号，日常属于放养状态。',
     speech:'话少，短句多，常用“……”开头；口癖是“……无语”“别问，问就是祖传”。害羞/被夸时会耳尖变红、别过脸；生气/冷淡时更冲更短；开心时嘴角会忍不住上扬但嘴上不承认。',
-    look:'短黑发（碎发），浓眉，不戴眼镜，穿校服，背单肩包；变身女版是银白长卷发双马尾、猫耳，穿水手服（白色上衣、深色水手领、红色大蝴蝶结），颈上铃铛项圈。',
+    look:'短黑发（碎发），浓眉，不戴眼镜，穿校服，背单肩包；变身女版是紫发长发，便服是淡紫卫衣。',
     rel:{player:'同桌。刚认识时只把你当“坐旁边的转学生”，好感高了会把吸管没碰过的那头分给你。',gp:'爷爷。豆浆铺的掌柜，从小看他长大。',ljy:'班长，常被她当众揭短。'},
-    sprite:{type:'protagonist',outfits:['sch','rst','cas','cas2'],expr:['nrm','hap','shy','sur','ann','irr','dis','cry']},
-    states:'汽水变身后会变成女生（sex=g，立绘读 spr_cyjg_*）；戏剧社反串朱丽叶时读 spr_cyjb_jul_*；男娘状态读 spr_cyjb_mad_*。便服有两套：cas（男：米色卫衣；女：水手服）与黑色卫衣 cas2，男女版都有。这些都是轻喜剧设定，不要写成严肃剧情。'},
-  player:{id:'player',name:'{P}',short:'你',role:'转学生（玩家）',gender:'自定义',
-    persona:'刚转学到清华附中学院路学校高二(4)班的新同学，坐在常一江旁边。名字和性别由玩家在开局时自定（男生/女生剧情台词不同）。性格由玩家的选择决定：可以温柔、可以毒舌、可以搞笑。',
+    sprite:{type:'npc',outfits:['sch','rst','cas','cas2'],expr:['nrm','hap','shy','sur','ann','irr','dis','cry']},
+    states:'汽水变身后会变成女生（sex=g，立绘读 spr_cyjg_*）；戏剧社反串朱丽叶时读 spr_cyjb_jul_*；男娘状态读 spr_cyjb_mad_*。便服有两套：cas（男：米色卫衣旧画；女：淡紫卫衣）与黑色卫衣 cas2，男女版都有。这些都是轻喜剧设定，不要写成严肃剧情。'},
+  player:{id:'player',name:'{P}',short:'你',role:'主角（玩家）',gender:'自定义',
+    persona:'刚转学到清华附中学院路学校高二(4)班的新同学，坐在常一江旁边。名字和性别由玩家在开局时自定（男生/女生剧情台词不同）。',
     speech:'由玩家输入或选项决定；AI 代入玩家视角写旁白时用第二人称“你”。',
+    look:'男版：短黑发（碎发），浓眉，不戴眼镜，米色卫衣（兜帽边有小花刺绣、棕色抽绳带坠子，单肩包背带）。女版：银白长卷发双马尾、猫耳（尖耳、内侧白毛、黑蝴蝶结）、颈上铃铛项圈，水手服（白色上衣、深色水手领、红色大蝴蝶结）。',
     rel:{cyj:'同桌。'},
-    sprite:null},
+    sprite:{type:'protagonist',outfits:['cas'],expr:['nrm','hap','shy','sur','ann','irr','dis','cry'],swap:true}},
   ljy:{id:'ljy',name:'李佳瑜',short:'佳瑜',role:'班长',gender:'女',
     persona:'高二(4)班班长，自称“本班情报中心，有事问我，没事也问我”。活泼、八卦、嗓门大，跑得像出膛的炮弹。消息灵通，谁的八卦都知道一点；热心肠，爱撮合别人。自带水仙属性，因自身很漂亮，非常喜爱自己；但也有心结：自身容貌焦虑。喜欢一个人会喜欢非常久，会吃醋，表白成功之后有点重力系。',
     speech:'语速快，感叹号多，爱用“哇——”“喂喂后排”。口癖是“66”“别这么说”。',
@@ -91,7 +92,7 @@ var CHARACTERS={
 /* 说话人代号 -> 角色 id（AI 输出的 speaker 用这个） */
 var SPEAKER_MAP={C:'cyj',P:'player',ljy:'ljy',yxk:'yxk',lxt:'lxt',ctr:'ctr',zny:'zny',zmy:'zmy',wym:'wym',zzy:'zzy',gp:'gp',hu:'hu',dean:'dean',
 /* 性转版代号没有独立条目：AI 写成 ljyx/zmyx 之类时按原角色算，台词才不会被降级成旁白 */
-ljyx:'ljy',yxkx:'yxk',lxtx:'lxt',ctrx:'ctr',znyx:'zny',zmyx:'zmy',wymx:'wym',zzyx:'zzy'};
+ljyx:'ljy',yxkx:'yxk',lxtx:'lxt',ctrx:'ctr',znyx:'zny',zmyx:'zmy',wymx:'wym',zzyx:'zzy',playerx:'player'};
 var EXPRESSIONS=['nrm','hap','shy','sur','ann','irr','dis','cry'];
 /* 每个 NPC 可用的表情（按实际立绘文件） */
-var NPC_EXPR={ljy:['nrm','hap','shy','sur','ann','irr','dis','cry'],yxk:['nrm','hap','shy','sur','ann','irr','dis','cry'],lxt:['nrm','hap','shy','sur','ann','irr','dis','cry'],ctr:['nrm','hap','shy','sur','ann','irr','dis','cry'],zny:['nrm','hap','shy','sur','ann','irr','dis','cry'],zmy:['nrm','hap','shy','sur','ann','irr','dis','cry'],wym:['nrm','hap','shy','sur','ann','irr','dis','cry'],zzy:['nrm','hap','shy','sur','ann','irr','dis','cry'],gp:['nrm','hap','shy','sur','ann','irr','dis','cry'],hu:['nrm','hap','shy','sur','ann','irr','dis','cry'],dean:['nrm','hap','shy','sur','ann','irr','dis','cry']};
+var NPC_EXPR={player:['nrm','hap','shy','sur','ann','irr','dis','cry'],ljy:['nrm','hap','shy','sur','ann','irr','dis','cry'],yxk:['nrm','hap','shy','sur','ann','irr','dis','cry'],lxt:['nrm','hap','shy','sur','ann','irr','dis','cry'],ctr:['nrm','hap','shy','sur','ann','irr','dis','cry'],zny:['nrm','hap','shy','sur','ann','irr','dis','cry'],zmy:['nrm','hap','shy','sur','ann','irr','dis','cry'],wym:['nrm','hap','shy','sur','ann','irr','dis','cry'],zzy:['nrm','hap','shy','sur','ann','irr','dis','cry'],gp:['nrm','hap','shy','sur','ann','irr','dis','cry'],hu:['nrm','hap','shy','sur','ann','irr','dis','cry'],dean:['nrm','hap','shy','sur','ann','irr','dis','cry']};

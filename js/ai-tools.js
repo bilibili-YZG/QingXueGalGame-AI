@@ -35,7 +35,7 @@ var AI_TOOLS=[
  {name:'switchScene',desc:'切换场景/背景。background 必须是素材目录（系统提示词第七节）里的背景名，或 keep（保持当前背景）。换了背景记得让不在这个场景的人 hideSprite。',params:{background:'string（必填，见素材目录或 keep）'},ex:{name:'switchScene',args:{background:'07_school_gate_sakura'}}},
  {name:'switchMusic',desc:'切换音乐/BGM。bgm 必须是素材目录里的音乐名，或 keep（保持当前音乐）。',params:{bgm:'string（必填，见素材目录或 keep）'},ex:{name:'switchMusic',args:{bgm:'Cozy1'}}},
  {name:'setWeather',desc:'改天气和时间。weather 只能是 clear（晴朗）/ rain（下雨）/ snow（下雪）/ petals（花瓣飘落）/ none（关掉天气效果）；time 只能是 morning（清晨）/ noon（正午）/ sunset（黄昏）/ night（夜晚）/ keep（保持当前时间）。天气是在画面上盖一层粒子（雨丝/雪花/花瓣），时间是盖一层颜色滤镜（清晨微亮、正午正常、黄昏暖色、夜晚深蓝），都不换背景图本身（换背景仍用 switchScene）。天气时间要跟着剧情和场景走：室内别突然下雨、夜里别突然变正午，别一天里来回横跳；同一回合最多调一次，调两次一样的不会重复叠加。换场景时天气时间保持不变，除非剧情需要再调。',params:{weather:'string（可选，clear|rain|snow|petals|none；不写保持当前天气）',time:'string（可选，morning|noon|sunset|night|keep；不写或 keep 保持当前时间）'},ex:{name:'setWeather',args:{weather:'rain',time:'sunset'}}},
- {name:'switchSprite',desc:'让一个角色上场/换表情。画面上有左右两个一样大的立绘位，所有角色一视同仁：常一江和其他角色一样，只有被叫上场才出现，不叫就不在画面上。position 决定站哪边：left 站左、right 站右；不写 position 时，已经在场的角色留在原位，新上场的站空着的那边（左空站左、右空站右）；两边都满时新上场的顶掉先上的那一个（先上先下，被顶掉的会记进剧情记录）。id=cyj 是常一江：可选 outfit 换装（sch 校服 / rst 运动服 / cas 便服·米色卫衣（男）或水手服（女）/ cas2 便服·黑色卫衣 / jul 朱丽叶戏服 / mad 男娘，jul 与 mad 只有男生版，女生常一江只有 sch、rst、cas、cas2），不写 outfit 就保持当前服装；表情 nrm 平常 / hap 开心 / shy 害羞 / sur 惊讶 / ann 生气 / irr 不耐烦 / dis 嫌弃 / cry 哭（jul 只有 nrm/hap/shy/sur/cry；mad 只有 nrm/hap/ann/shy/sur/cry，没有的表情自动回退 nrm）。id 是其他角色代号时表情只能用该角色实际有的（见素材目录），没有的自动回退 nrm；swapped=true 表示该角色喝了药水/汽水性转：同学（ljy/yxk/lxt/ctr/zny/zmy/wym/zzy 八位都有性转立绘，性转版 8 个表情全有）；对常一江 cyj 传 swapped:true 是让他在剧情里喝下药水变成女生，false 变回男生（和玩家点药水面板走同一套记录，性别状态/变性次数/剧情记录都会记）。不写则保持原状。',params:{id:'string（必填）',expression:'string（必填）',outfit:'string（可选，仅 id=cyj：sch|rst|cas|cas2|jul|mad）',position:'string（可选，left|right；不写时已在场留原位、新上场站空边、两边满顶掉先上的）',swapped:'boolean（可选，同学或主角 cyj）'},ex:{name:'switchSprite',args:{id:'ljy',expression:'hap',position:'left'}}},
+ {name:'switchSprite',desc:'【最常用，每回合至少调一次】让角色上台 / 换表情。不调就不在画面上；谁要开口，开口前必须先上台。\n  参数：id（必填，角色代号：cyj 常一江 / player 主角 / ljy / yxk / lxt / ctr / zny / zmy / wym / zzy / gp / hu / dean）；expression（必填：nrm 平常 / hap 开心 / shy 害羞 / sur 惊讶 / ann 生气 / irr 不耐烦 / dis 嫌弃 / cry 哭；按这一句的情绪选，别一直 nrm）；position（可选 left|right；不写：已在台上的留原位，新上台的站空边，两边都满就顶掉先上的）。\n  只有 id=cyj 可传 outfit：sch 校服 / rst 运动服 / cas 便服（男米色卫衣、女淡紫卫衣）/ cas2 黑色卫衣 / jul 朱丽叶戏服 / mad 男娘（jul、mad 仅男生版，只有部分表情，缺的自动回退 nrm）；不写就保持当前服装。id=player 只有便服，不用传 outfit。\n  swapped（可选 boolean，仅 cyj / player / ljy / yxk / lxt / ctr / zny / zmy / wym / zzy）：true=喝药水变成另一性别，false=变回；变性后表情照样 8 个全有；不写就保持原状。变性会记进【性别状态】，别每回合重复传。\n  同屏最多两人；不要写文件名，程序会按 id + outfit + expression 自己找图。',params:{id:'string（必填）',expression:'string（必填）',outfit:'string（可选，仅 id=cyj：sch|rst|cas|cas2|jul|mad）',position:'string（可选，left|right；不写时已在场留原位、新上场站空边、两边满顶掉先上的）',swapped:'boolean（可选，同学、常一江或主角）'},ex:{name:'switchSprite',args:{id:'ljy',expression:'hap',position:'left'}}},
  {name:'hideSprite',desc:'撤下某个角色的立绘（该角色离场）。及时退场：角色说完告别、离开，或者对话焦点已经转走、接下来几回合都不再出场时，同一回合的 actions 里就要调 hideSprite 让他退场，别让人一直杵在台上；换背景时先把不在新场景的人 hideSprite 再切（或同一切），别等新场景的人上场了旧人还站着；一场戏结束、转场、时间跳过时，台上的人能退就退，别留着凑数，需要时再叫回来。',params:{id:'string（必填）'},ex:{name:'hideSprite',args:{id:'ljy'}}},
  {name:'addAffection',desc:'好感增减。id 是角色代号：常一江（cyj）与七位同学（ljy/yxk/lxt/ctr/zny/zmy/zzy）都有好感度，闻一鸣、常爷爷、胡老师、教导主任没有好感度（调了会报错）；delta 是整数，每回合每人只能 -5..+5，超出会被截断；好感总分范围 -16..72。温柔/帮忙/真心话加好感，伤人/冷漠/食言扣好感。',params:{id:'string（必填）',delta:'number（必填，-5..+5）'},ex:{name:'addAffection',args:{id:'cyj',delta:2}}},
  {name:'giveItem',desc:'给玩家（或某个角色）一件道具，例如一杯豆浆、一个 U 盘、一张纸条。道具会进背包（道具面板里能看到），存进 AI 存档，下一回合的上下文会列出已有道具，AI 可以让角色使用或提到它。想给道具配一张小图时填 imagePrompt（用图片 API 生成，失败就只显示文字，不会卡住）；不填就只有文字。道具本身不加好感——想让道具带来好感变化时，再调一次 addAffection。',params:{name:'string（必填，道具名，如“一杯热豆浆”）',desc:'string（必填，一句话说明这是什么，有什么用）',to:'string（可选，给谁：player=玩家，cyj=常一江，或其他角色代号，默认 player）',imagePrompt:'string（可选，道具小图的画面描述，如“一杯冒着热气的豆浆，卡通贴纸风格”）'},ex:{name:'giveItem',args:{name:'一杯热豆浆',desc:'常一江请的豆浆，还冒着热气',to:'player',imagePrompt:'一杯冒着热气的豆浆，卡通贴纸风格'}}},
@@ -45,21 +45,21 @@ var AI_TOOLS=[
  {name:'generateCG',desc:'按当前/接下来的剧情生成一张 CG（关键时刻才用：新场景、情感高峰、结局）。prompt 用中文详细描写画面：谁在场、什么表情、什么场景、什么气氛、画风要和本作一致（清新校园、水彩感）。kind 只能是 cg。图片 API 未配置时会自动跳过，不会报错。如果 CG 没生成（没配图片 API 或生成失败），剧情照常继续，不要在台词里提 CG、不要追问、不要重画同一张。同一个场景、同一时刻不要重复生成 CG；已经生成过的画面不要再画一遍，想换画面就等场景或剧情明显变了再生成。',params:{prompt:'string（必填，画面描述）',moment:'string（必填，这张 CG 对应的剧情时刻，如“雨天共伞”）',kind:'string（固定为 cg）'},ex:{name:'generateCG',args:{prompt:'黄昏的樱花校门下，常一江和转学生并肩站着，两人共撑一把伞，清新校园水彩风格',moment:'雨天共伞',kind:'cg'}}},
  {name:'showCG',desc:'全屏弹出一张已有的 CG 大图。nameOrUrl 只填已有的 CG 名字（cg_gate/cg_storm/cg_sunrise/cg_umbrella）。generateCG 画好的图会自动全屏显示，不需要再调 showCG。',params:{nameOrUrl:'string（必填）',caption:'string（可选，CG 下方的小字）'},ex:{name:'showCG',args:{nameOrUrl:'cg_umbrella',caption:'一把伞，两个人'}}},
  {name:'sendPhoneMessage',desc:'让一个已出场的角色给玩家发一条短信。from 必须是已经出场的人（在剧情里露过面：说过话或上过场）；玩家不能发，李主任（教导主任）不给学生发短信。text 是短信内容，50 字内，超了会被截断。效果：手机界面弹出来显示这条短信，同时存进手机历史（之后能在菜单里再看），也记进剧情记录。每回合最多 1 条。只在剧情需要时用：角色有话想私下说、发来一张照片的留言、约时间地点，别每回合都发。',params:{from:'string（必填，已出场角色的代号）',text:'string（必填，50 字内）'},ex:{name:'sendPhoneMessage',args:{from:'ljy',text:'周六排练别迟到，我在小礼堂等你。'}}},
- {name:'setRelationship',desc:'改玩家和某个人的关系阶段。stage 只能是 同学/朋友/暧昧/恋人 四档；只能往上走、一次升一档（同学→朋友→暧昧→恋人），跳级或降级都会被拒绝。关系阶段存在存档里，好感页会显示，也会进每回合的上下文。关系阶段只是展示和参考：主线结局仍由好感度决定。',params:{id:'string（必填，攻略对象代号）',stage:'string（必填，同学|朋友|暧昧|恋人）'},ex:{name:'setRelationship',args:{id:'ljy',stage:'朋友'}}},
+ {name:'setRelationship',desc:'改玩家和某个人的关系阶段。stage 只能是 同学/朋友/暧昧/恋人 四档；只能往上走、一次升一档（同学→朋友→暧昧→恋人），跳级或降级都会被拒绝。关系阶段存在存档里，好感页会显示，也会进每回合的上下文。关系阶段只是展示和参考：结局看玩家实际追了谁、谁的好感最高。',params:{id:'string（必填，攻略对象代号）',stage:'string（必填，同学|朋友|暧昧|恋人）'},ex:{name:'setRelationship',args:{id:'ljy',stage:'朋友'}}},
  {name:'setAffectionCap',desc:'调某个人的好感上限。cap 只能是 40~100 的整数（默认 72，下限一直是 -16 不变）；每人每局最多调 2 次，超了会被拒绝。调完之后 addAffection 会按新上限截断（比如上限 40 时好感最多到 40）；上限低于当前好感时，当前好感会被压到新上限。好感页和每回合的上下文都会显示当前上限。',params:{id:'string（必填，攻略对象代号）',cap:'number（必填，40~100 的整数）'},ex:{name:'setAffectionCap',args:{id:'cyj',cap:80}}},
  {name:'closeUp',desc:'立绘脸部特写开/关。on=true：当前在场的立绘切成脸部特写（CSS 放大裁切当前立绘的脸，不换图）；on=false：恢复正常大小。特写只用于强调某个表情反应的时刻，用完就关，别一直开着。切立绘、撤下立绘或换场景时特写会自动恢复正常。',params:{on:'boolean（必填，true 开 / false 关）'},ex:{name:'closeUp',args:{on:true}}},
  {name:'showChapter',desc:'弹一张全屏章节标题卡（点一下继续）。title 是章节名，20 字内，超了会被截断，空的会报错。章节名记进存档的章节列表和剧情记录。只在场景或时间大转折时用（比如新的一天、换了大篇章），别每回合都弹。',params:{title:'string（必填，章节名，20 字内）'},ex:{name:'showChapter',args:{title:'第二章 · 雨后的天台'}}},
  {name:'unlockAchievement',desc:'AI 解锁一个 AI 成就。id 只能是已有的 8 个 AI 成就之一（ai_first 第一次 AI 对话 / ai_10 十回合 / ai_30 三十回合 / ai_heart 心动 / ai_cg 第一张 CG / ai_end 第一个 AI 结局 / ai_free 自由发挥 / ai_3char 众星捧月）。每回合最多解锁 1 个；两次 AI 解锁至少隔 5 回合；已经解锁过的重复调会被忽略，不重复记、不占每回合次数、不刷新 5 回合冷却。程序自动解锁（比如走满 10 回合）不受这些限制。别为刷成就硬编剧情：只在剧情里真的达成了再解锁。',params:{id:'string（必填，8 个 AI 成就 id 之一）'},ex:{name:'unlockAchievement',args:{id:'ai_heart'}}},
  {name:'playSound',desc:'放一个音效。name 只能是白名单里的 19 个（tick/click/pop/pick/heart/down/zap/thump/flash/magic/friend/hit/miss/ach/end/sad/bell/whoosh/rain），不在白名单报错；每回合最多 2 次；只在剧情需要时用（上课铃、门铃、雷声、心跳、神秘事件等），别每回合都放。音效是 WebAudio 合成的，无需素材文件，跟随主音量/静音设置（静音时不响）。',params:{name:'string（必填，白名单里的音效名）'},ex:{name:'playSound',args:{name:'bell'}}},
  {name:'playEffect',desc:'放一个画面特效。name 只能是白名单里的 8 个（shake/flash/bw/bwoff/bars/barsoff/fadeblack/pulse），不在白名单报错；每回合最多 2 次；bw 和 bars 是持久状态，打开后记得在合适的回合调 bwoff/barsoff 关掉；只在剧情需要时用，别每回合都放。',params:{name:'string（必填，白名单里的特效名）'},ex:{name:'playEffect',args:{name:'shake'}}},
- {name:'setPromise',desc:'立一个约定。who 是已出场角色的代号（主角常一江也可以）；what 是约定内容，50 字内，超了会被截断；when 是时间描述文字，如“周六下午”“明天放学后”，20 字内。同一人+同一内容重复立约会被拒绝；未完成的约定最多 5 条，满了会被拒绝。约定存在存档里，每回合的上下文都会列出未完成的约定，时间到了 AI 要主动提起来。',params:{who:'string（必填，已出场角色的代号）',what:'string（必填，约定内容，50 字内）',when:'string（必填，时间描述，如“周六下午”）'},ex:{name:'setPromise',args:{who:'ljy',what:'周六下午一起去小礼堂排练',when:'周六下午'}}},
+ {name:'setPromise',desc:'立一个约定。who 是已出场角色的代号（常一江也可以）；what 是约定内容，50 字内，超了会被截断；when 是时间描述文字，如“周六下午”“明天放学后”，20 字内。同一人+同一内容重复立约会被拒绝；未完成的约定最多 5 条，满了会被拒绝。约定存在存档里，每回合的上下文都会列出未完成的约定，时间到了 AI 要主动提起来。',params:{who:'string（必填，已出场角色的代号）',what:'string（必填，约定内容，50 字内）',when:'string（必填，时间描述，如“周六下午”）'},ex:{name:'setPromise',args:{who:'ljy',what:'周六下午一起去小礼堂排练',when:'周六下午'}}},
  {name:'cancelPromise',desc:'取消/完成一条约定。id 是约定的 id（setPromise 返回的那个）；done:true 表示完成了这条约定，done:false（或不写）表示取消了。不存在的 id 会报错；已经完成/取消过的约定再调也会报错。',params:{id:'string（必填，约定 id）',done:'boolean（可选，true 完成 / false 取消，默认 false）'},ex:{name:'cancelPromise',args:{id:'pr_1',done:true}}},
  {name:'endGame',viaField:true,desc:'打出 AI 结局，结束本局。endingId 只能是素材目录里列的 AI 结局 id：ai_good（真爱）/ ai_friend（友情）/ ai_distant（疏远）/ ai_funny（搞笑）/ ai_bitter（苦涩）/ ai_open（开放）。epilogue 是结局尾声文字。',params:{endingId:'string（必填）',epilogue:'string（必填，结局尾声）'},ex:{name:'endGame',args:{endingId:'ai_good',epilogue:'樱花落下来的时候，他终于把那句话说出口了。'}}}
 ];
 var AI_TOOL_NAMES=AI_TOOLS.map(function(t){return t.name});
 /* 主角各服装实际有的表情；有性转（x）立绘的八位同学，性转版 8 个表情全有 */
 var AI_CY_OUTFIT_EXPR={sch:['nrm','hap','shy','sur','ann','irr','dis','cry'],rst:['nrm','hap','shy','sur','ann','irr','dis','cry'],cas:['nrm','hap','shy','sur','ann','irr','dis','cry'],cas2:['nrm','hap','shy','sur','ann','irr','dis','cry'],jul:['nrm','hap','shy','sur','cry'],mad:['nrm','hap','ann','shy','sur','cry']};
-var AI_SWAPPABLE=['ljy','yxk','lxt','ctr','zny','zmy','wym','zzy'];
+var AI_SWAPPABLE=['ljy','yxk','lxt','ctr','zny','zmy','wym','zzy','cyj','player']; /* 可性转十位：七位同学 + 闻一鸣 + 常一江 + 主角 */
 /* 有好感度的角色：常一江 + 七位同学。闻一鸣、常爷爷、胡老师、教导主任不是攻略对象，没有好感度。 */
 var AI_ROMANCE=['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy'];
 /* 音效/特效白名单（playSound / playEffect 共用；名字必须和 engine.js 里 sfx/fx 的 switch 一致） */
@@ -224,10 +224,10 @@ function callTool(name,args,ctx){
                  AI 每回合重复传 swapped:true 不会重复记。 */
               if(ctx.state){
                 var _oldSw=!!(ctx.state.swp&&ctx.state.swp[id]);
-                if(_oldSw!==swp){
-                  var _orig=(typeof CHARACTERS!=='undefined'&&CHARACTERS[id])?CHARACTERS[id].gender:'男';
+                if(_oldSw!==swp){_genderChanged=true;
+                  var _orig=id==='player'?((ctx.state.pg==='f')?'女':'男'):((typeof CHARACTERS!=='undefined'&&CHARACTERS[id])?CHARACTERS[id].gender:'男'); /* 主角 gender 是“自定义”，本来性别看开局 pg */
                   if(!Array.isArray(ctx.state.genderLog))ctx.state.genderLog=[];
-                  ctx.state.genderLog.push({id:id,from:_oldSw?(_orig==='女'?'男':'女'):_orig,to:swp?(_orig==='女'?'男':'女'):_orig,turn:ctx.turnNo||((ctx.state.turn||0)+1),via:'汽水'});
+                  ctx.state.genderLog.push({id:id,from:_oldSw?(_orig==='女'?'男':'女'):_orig,to:swp?(_orig==='女'?'男':'女'):_orig,turn:ctx.turnNo||((ctx.state.turn||0)+1),via:'剧情药水'}); /* switchSprite 是剧情里喝药水，和常一江分支同一套说法 */
                 }
               }
               if(V1){V1.swp=V1.swp||{};V1.swp[id]=swp}
@@ -240,7 +240,7 @@ function callTool(name,args,ctx){
             /* 性转版实际有的表情从素材目录的 spr_<id>x_sch_* 文件名现场归纳（八位都是 8 个） */
             allowed=[];
             if(typeof AI_SPRITES!=='undefined'&&AI_SPRITES[id]&&AI_SPRITES[id].files){
-              AI_SPRITES[id].files.forEach(function(f){if(f.indexOf('spr_'+id+'x_sch_')===0)allowed.push(f.split('_').pop())});
+              AI_SPRITES[id].files.forEach(function(f){if(f.indexOf('spr_'+id+'x_')===0)allowed.push(f.split('_').pop())});
             }
             if(!allowed.length)allowed=['nrm'];
           }else{
@@ -248,6 +248,7 @@ function callTool(name,args,ctx){
           }
           if(allowed.indexOf(ex)<0)ex='nrm';
           if(EXPRESSIONS.indexOf(ex)<0)ex='nrm';
+          if(id==='player')_outfit='cas'; /* 主角只有便服 cas 一种服装 */
         }
         /* ---- 双槽位：所有角色一视同仁，position 直接定边 ----
            已在场：不写 position 留原位，写了就换到那一边（那一边有人就请他下场，不挤到对面）。
@@ -269,14 +270,14 @@ function callTool(name,args,ctx){
         }else{
           for(var j=slots.length-1;j>=0;j--)if(slots[j].side===side&&slots[j].id!==id){replaced=slots[j].id;slots.splice(j,1)}
         }
-        if(exSlot){exSlot.e=ex;exSlot.side=side;if(id==='cyj')exSlot.o=_outfit}
-        else{var _en={id:id,e:ex,side:side};if(id==='cyj')_en.o=_outfit;slots.push(_en)}
+        if(exSlot){exSlot.e=ex;exSlot.side=side;if(id==='cyj'||id==='player')exSlot.o=_outfit}
+        else{var _en={id:id,e:ex,side:side};if(id==='cyj'||id==='player')_en.o=_outfit;slots.push(_en)}
         /* 兜底去重：同一个角色（按基础代号）只留刚更新的这一条，旧的删掉，台上永远不会出现两个人 */
         var _curSlot=exSlot||slots[slots.length-1];
         for(var _di=slots.length-1;_di>=0;_di--)if(slots[_di]!==_curSlot&&aiBaseId(slots[_di].id)===aiBaseId(id))slots.splice(_di,1);
         if(B.setSprite)B.setSprite(id,ex,side,_outfit||undefined);
         var rr={id:id,expression:ex,position:side==='r'?'right':'left',swapped:id==='cyj'?_girl:isSw};
-        if(id==='cyj'){rr.outfit=_outfit;if(_genderChanged)rr.genderChanged=true}
+        if(id==='cyj'||id==='player'){rr.outfit=_outfit;if(_genderChanged)rr.genderChanged=true}
         if(replaced)rr.replaced=replaced;
         if(_warn)rr.warn=_warn;
         return ok(rr);
@@ -427,7 +428,7 @@ function callTool(name,args,ctx){
         return ok({name:_fx});
       }
       case 'setPromise':{
-        /* 立约定：who 必须是已出场角色的代号（主角常一江一直算在场）；what 50 字内（超了截断 + warn）；
+        /* 立约定：who 必须是已出场角色的代号（同桌常一江开局就算在场）；what 50 字内（超了截断 + warn）；
            when 是时间描述文字，20 字内；同一人+同一内容重复立约拒绝；未完成的约定最多 5 条。 */
         var _pw=String(args.who||'');
         if(_pw==='C')_pw='cyj';

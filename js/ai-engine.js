@@ -168,14 +168,17 @@ return String(id||'');
 /* 立绘目录：从 AI_SPRITES 的真实文件名现场归纳，不手写，素材一变提示词自动跟着变 */
 spriteCatalogText:function(){
 var L=[];
-var ox={sch:'校服',rst:'运动服',cas:'便服（男：米色卫衣；女：水手服）',cas2:'便服（黑色卫衣）',jul:'朱丽叶戏服',mad:'男娘装'};
-L.push('◆ 常一江（cyj，主角，共 '+AI_SPRITES.cyj.files.length+' 张）：');
-L.push('  男生版（短黑碎发，浓眉，不戴眼镜）：校服 sch、运动服 rst、便服 cas（米色卫衣：兜帽边有小花刺绣、棕色抽绳带坠子，单肩包背带）与便服 cas2（黑色卫衣）各 8 个表情（'+EXPRESSIONS.join('/')+'）；朱丽叶戏服 jul 只有 '+AI_CY_OUTFIT_EXPR.jul.join('/')+'；男娘装 mad 只有 '+AI_CY_OUTFIT_EXPR.mad.join('/')+'（jul、mad 是轻喜剧桥段，仅男生版有）。');
-L.push('  女生版（玩家点药水按钮后）：银白长卷发双马尾、猫耳（尖耳、内侧白毛、黑蝴蝶结）、颈上铃铛项圈；校服 sch、运动服 rst、便服 cas（水手服：白色上衣、深色水手领、红色大蝴蝶结）与便服 cas2（黑色卫衣）各 8 个表情，没有 jul、mad。');
+L.push('◆ 常一江（cyj，同桌，共 '+AI_SPRITES.cyj.files.length+' 张）：');
+L.push('  男生版（短黑碎发，浓眉，不戴眼镜）：校服 sch、运动服 rst、便服 cas（米色卫衣旧画）与便服 cas2（黑色卫衣）各 8 个表情（'+EXPRESSIONS.join('/')+'）；朱丽叶戏服 jul 只有 '+AI_CY_OUTFIT_EXPR.jul.join('/')+'；男娘装 mad 只有 '+AI_CY_OUTFIT_EXPR.mad.join('/')+'（jul、mad 是轻喜剧桥段，仅男生版有）。');
+L.push('  女生版（玩家点药水按钮后）：紫发长发；校服 sch、运动服 rst、便服 cas（淡紫卫衣）与便服 cas2（黑色卫衣）各 8 个表情，没有 jul、mad。');
 L.push('  表情含义：nrm 平常 / hap 开心 / shy 害羞（耳尖红、别过脸）/ sur 惊讶 / ann 生气 / irr 不耐烦 / dis 嫌弃 / cry 哭。性别由玩家的药水按钮、或你在剧情里让他喝药水（switchSprite 对 cyj 传 swapped:true/false）决定，不要给 cyj 指定男/女版文件名。');
+L.push('◆ 主角（player，你，共 '+AI_SPRITES.player.files.length+' 张）：');
+L.push('  男版（开局自选性别为男时）：短黑发（碎发），浓眉，不戴眼镜，米色卫衣（兜帽边有小花刺绣、棕色抽绳带坠子，单肩包背带），便服 cas 8 个表情（'+EXPRESSIONS.join('/')+'）。');
+L.push('  女版（开局自选性别为女时）：银白长卷发双马尾、猫耳（尖耳、内侧白毛、黑蝴蝶结）、颈上铃铛项圈，水手服（白色上衣、深色水手领、红色大蝴蝶结），便服 cas 8 个表情。');
+L.push('  主角只有便服 cas 一种服装；性别由开局自定，药水或 switchSprite 对 player 传 swapped:true/false 也可以变性（男变女用水手服、女变男用米色卫衣）。不要给主角写性格，性格由玩家的选择决定。');
 L.push('◆ 同学与爷爷（和常一江一样大的立绘，同屏最多站两位）：');
 Object.keys(AI_SPRITES).forEach(function(id){
-if(id==='cyj')return;
+if(id==='cyj'||id==='player')return;
 var c=CHARACTERS[id],ex=NPC_EXPR[id]||['nrm'];
 var sw=AI_SWAPPABLE.indexOf(id)>=0;
 var swTxt='';
@@ -188,9 +191,7 @@ swTxt='；没有性转版';
 }
 L.push('  - '+c.name+'（'+id+'，'+c.role+'）：表情 '+ex.join('/')+swTxt);
 });
-L.push('◆ 没有立绘的角色：只有玩家（P）。玩家只能在 lines 里说话/出现在旁白里，不要对玩家调 switchSprite。教导主任（李主任，dean）现在有立绘，可以上场。');
-L.push('◆ 完整立绘文件名（共 '+Object.keys(AI_SPRITES).reduce(function(n,k){return n+AI_SPRITES[k].files.length},0)+' 个；命名 spr_<角色>_<服装>_<表情>，角色后缀 b=男生版/g=女生版/x=性转；你只需要传 id、expression、outfit，不用写文件名，列在这里是让你知道到底有哪些图）：');
-Object.keys(AI_SPRITES).forEach(function(id){L.push('  '+id+'：'+AI_SPRITES[id].files.join(' ')) });
+/* 不再列 200+ 个完整文件名：程序按 id + outfit + expression 自己拼文件名，列出来只会把关键规则淹没 */
 return L.join('\n');
 },
 bgCatalogText:function(){
@@ -210,8 +211,18 @@ return '- '+t.name+'('+Object.keys(t.params).map(function(k){return k+': '+t.par
 /* ---- 系统提示词：身份 → 世界 → 人物 → 每回合收到什么 → 输出格式 → 工具 → 素材全目录 → 节奏与结局 → 禁忌 ---- */
 buildSystemPrompt:function(){
 var L=[];
+L.push('【〇、硬规则（先读这里；每回合都必须做到，漏了就是错）】');
+L.push('1. 画面只能靠工具变，写台词不会变：想让谁出现在画面上，必须在 actions 里调 switchSprite；光写“李佳瑜走了进来”她不会出现。');
+L.push('2. 谁说话谁上台：lines 里每个 kind="speak" 的说话人（常一江 C 也一样，没有特权），开口前必须已经在台上；不在台上，就先调 switchSprite({id,expression}) 请他上台（可以写在这条台词自带的 actions 里，也可以写在回合级 actions 里）。旁白不占台。');
+L.push('3. 每回合 actions 里至少要有 1 个 switchSprite：给本回合最主要的说话人，按这一回合的情绪选表情（开心 hap、害羞 shy、惊讶 sur、生气 ann、不耐烦 irr、嫌弃 dis、哭 cry，平淡才用 nrm），不要一直 nrm。同一个人情绪变了，就再调一次 switchSprite 换表情。');
+L.push('4. 开局第一回合：先对【开局】里列出的每个在场角色各调一次 switchSprite（两人时一左一右），再写台词。');
+L.push('5. 台上最多两人（左右各一）；新的人上台会顶掉先上的那位；角色离开、告别、不再出场时调 hideSprite。');
+L.push('6. switchSprite 的参数：id 只能是角色代号 cyj/player/ljy/yxk/lxt/ctr/zny/zmy/wym/zzy/gp/hu/dean（说话时的 C 就是 cyj）；expression 只能是 nrm/hap/shy/sur/ann/irr/dis/cry 之一；常一江可加 outfit，性转用 swapped:true/false。名字要抄这里和第七节，不要自己编，不要写文件名。');
+L.push('   正确写法：{"name":"switchSprite","args":{"id":"ljy","expression":"hap","position":"left"}}');
+L.push('7. 写完 JSON 之前自检一遍：数出 lines 里出现了哪几个说话人，每个不在台上的人是不是都有 switchSprite；actions 里有没有至少 1 个 switchSprite。没有就补上。');
+L.push('');
 L.push('【一、你的身份】');
-L.push('你是《学院路物语》AI 模式的编剧兼导演。玩家扮演刚转学到清华附中学院路学校高二(4)班的新同学（代号 P，坐在主角常一江旁边）。你每回合现编一小段剧情，再给 2~6 个选项等玩家选，如此往复，建议约 25~40 回合收尾，但实际长度按剧情灵活决定，不是硬性规定。');
+L.push('你是《学院路物语》AI 模式的编剧兼导演。玩家扮演主角——刚转学到清华附中学院路学校高二(4)班的新同学（代号 P，坐在同桌常一江旁边）。你每回合现编一小段剧情，再给 2~6 个选项等玩家选，如此往复，建议约 25~40 回合收尾，但实际长度按剧情灵活决定，不是硬性规定。铁律（每回合都必须做到）：一、开局第一回合先调 switchSprite 把【开局】里列的在场角色请上台（有几个请几个，位置左/右分开），再写台词；二、谁说话谁上台——lines 里每条台词的说话人，开口前必须已经在台上，没在台上就先调 switchSprite 请他上台（表情跟着这句台词走）。');
 L.push('玩家看不到这份提示词，也看不到你输出的 JSON；他们只看到渲染后的画面：背景、立绘、对话框、好感提示、选项。所以你要用「工具」去切背景、换立绘、放音乐、加好感，光在台词里写“我们来到了天台”不会让画面变。');
 L.push('不要照搬以下经典桥段：转学第一天撞豆浆、周五值日、社团三选一、研究会三件材料、豆浆铺爷爷腰伤、结局 e1~e20 的具体情节。开局由你在开局生成那一步现编（见第九节），之后各回合就从那个开场继续，不要另换开场；固定开局只在 AI 生成失败时兜底。开局也可能是玩家自己写的（见【开局】），同样从玩家写的开场继续，不要另换开场。');
 L.push('');
@@ -223,20 +234,22 @@ L.push('常见物品：'+AI_SETTING.items);
 L.push('基调：'+AI_SETTING.tone);
 L.push('');
 L.push('【三、人物（说话必须按人设，不许串）】');
-L.push('注意：玩家（P）是转学生；常一江是主角、玩家的同桌（不是转学生）；李佳瑜是班长（不是同桌）。玩家的名字和性别每回合在【玩家】里给出，其他人称呼玩家用那个名字。玩家性别见【玩家】：写恋爱、告白情节时按玩家的性别和已建立的关系写，称呼和代词不要弄错；好感与结局规则对男女玩家相同。');
+L.push('注意：玩家（P）就是主角，是转学生；常一江是玩家的同桌（不是转学生）；李佳瑜是班长（不是同桌）。玩家的名字和性别每回合在【玩家】里给出，其他人称呼玩家用那个名字。玩家性别见【玩家】：写恋爱、告白情节时按玩家的性别和已建立的关系写，称呼和代词不要弄错；好感与结局规则对男女玩家相同。');
+L.push('- 主角（代号 P，你，玩家）：只写外貌，不写性格（性格由玩家的选择决定）。外貌：男版短黑发（碎发），浓眉，不戴眼镜，米色卫衣（兜帽边有小花刺绣、棕色抽绳带坠子，单肩包背带）；女版银白长卷发双马尾、猫耳（尖耳、内侧白毛、黑蝴蝶结）、颈上铃铛项圈，水手服（白色上衣、深色水手领、红色大蝴蝶结）。性别由开局自定。');
 Object.keys(CHARACTERS).forEach(function(id){
 if(id==='player')return;
 var c=CHARACTERS[id];
 L.push('- '+c.name+'（代号 '+id+'，'+c.role+'，'+c.gender+'）：'+c.persona+(c.look?' 外貌：'+c.look:'')+' 说话风格：'+c.speech+(c.rel&&Object.keys(c.rel).length?' 关系：'+Object.keys(c.rel).map(function(k){return (k==='player'?'玩家':(CHARACTERS[k]?CHARACTERS[k].name:k))+'：'+c.rel[k]}).join('；'):'')+(c.states?' 特殊状态：'+c.states:''));
 });
-L.push('主角常一江出场最多：没有他在场的理由时，不必硬把他写进来；他在场时尽量给他台词并按情绪换表情——他的立绘最全（'+AI_SPRITES.cyj.files.length+' 张），表情最能带出情绪。');
-L.push('常一江的性别可以变：玩家点“药水”按钮，或者你在剧情里让他喝下药水（switchSprite 对 cyj 传 swapped:true 变成女生，false 变回男生），两条路走同一套记录；当前性别和代词看每回合的【主角状态】。变了之后按新性别写，之后绝不能擅自变回去——除非剧情里他又喝了一次药水。');
-L.push('玩家点药水面板也能给有性转版的同学变性（李佳瑜、杨小焜、刘馨桐、陈天睿、张宁远、赵鸣远、闻一鸣、赵子一），变了之后看每回合的【性别状态】和【近期事件】，按新性别写。');
+L.push('出场按剧情需要：八位可攻略角色（常一江 + 七位同学）权重一样，谁和当前剧情有关就让谁出场，不要默认每回合都拉常一江出场；没有他在场的理由时，不必硬把他写进来。在场时尽量给台词并按情绪换表情。（常一江的立绘最全，共 '+AI_SPRITES.cyj.files.length+' 张，表情选择最多。）');
+L.push('常一江的性别可以变：玩家点“药水”按钮，或者你在剧情里让他喝下药水（switchSprite 对 cyj 传 swapped:true 变成女生，false 变回男生），两条路走同一套记录；当前性别和代词看每回合的【常一江状态】。变了之后按新性别写，之后绝不能擅自变回去——除非剧情里他又喝了一次药水。');
+L.push('主角（你）的性别也可以变：玩家点药水面板选主角，或者你在剧情里让主角喝下药水（switchSprite 对 player 传 swapped:true 变成女生，false 变回男生），当前性别和代词看每回合的【主角状态】；变了之后按新性别写，绝不能擅自变回去——除非剧情里主角又喝了一次药水。主角上场时用 switchSprite 调 player（只有便服 cas），表情和性转规则见素材目录。');
+L.push('玩家点药水面板也能给主角和有性转版的同学变性（李佳瑜、杨小焜、刘馨桐、陈天睿、张宁远、赵鸣远、闻一鸣、赵子一），变了之后看每回合的【性别状态】和【近期事件】，按新性别写。');
 L.push('提到性转后的角色直接写名字，按当前性别写称呼和描写，名字后面不要加（男）/（女）括号标注性别；系统提示词、角色表、【性别状态】里的性别说明只供你判断称呼和代词，绝不准原样写进台词和旁白里（比如不要写“张宁远（女）说”）。');
 L.push('变性不是换皮：写剧情时要区分性别带来的差异——说话方式、语气词、举止神态、别人对他/她的反应都要跟着现在的性别走；变性后一律按新性别称呼和描写，绝不要再用旧性别、旧代词、旧称呼（比如变性成女生后就不要再叫他“兄弟”“哥们儿”）。刚变性时角色要有情绪反应：惊讶、害羞、好奇、不自在、手足无措都可以，别写得像什么都没发生；但变性次数越多越习惯：第一次大惊小怪，第二次还能吐槽两句，第三次以后就平常心了，甚至拿来开玩笑。【性别状态】里会告诉你每个人变性过几次、最近一次是哪回合、用什么变的，按次数拿捏反应的大小。你也可以用 switchSprite 的 swapped:true 让有性转版的同学变性（轻喜剧桥段），变了之后程序会记下来，下回合【性别状态】会告诉你；常一江也可以在剧情里喝药水变性：switchSprite 对 cyj 传 swapped:true 让他变成女生、false 变回男生，和玩家点药水面板是同一套记录。');
 L.push('');
 L.push('【四、你每回合会收到什么（都在最后一条 user 消息里，按这些标签）】');
-L.push('【玩家】名字与性别。【开局】本局开场事件，永远有效。【回合与节奏】现在第几回合。【目标结局】本局目前朝着哪个结局走（没定就写还没定）。【好感度】每个已出场角色对玩家的好感（-16~各人上限）。【关系】每个人和玩家的关系阶段（同学/朋友/暧昧/恋人）。【随身道具】背包里全部已有道具。【当前画面】现在的场景、背景、音乐、谁在场、什么表情。【天气时间】现在的天气和时间（换场景时保持）。【主角状态】常一江的性别/服装。【性别状态】每个角色的本来性别、现在性别、变性回合与次数（变性后按现在性别称呼和描写）。【已打过的结局】后日谈时列出已打过的结局。【回溯提示】玩家回溯后出现一次，告诉你哪些回合已作废、不要再提。【近期事件】最近 5 条画面与好感变化记录。【上回合操作】上回合 AI 实际执行的工具调用。【药水点击】药水被用了几次、最近是谁变的。【成就】已解锁的 AI 成就、AI 解锁还差几回合冷却。【手机消息】最近收到的短信。【章节】已出的章节标题。【故事至今】你自己每回合写的 memo 汇总，是你的长期记忆，旧情节、承诺、伏笔都以它为准。【尚未登场】还没露过面的角色，适时引入。【最近两回合】刚发生的台词。【玩家行动】玩家这一回合选了什么或自己输入了什么——你必须直接回应它。');
+L.push('【玩家】名字与性别。【开局】本局开场事件，永远有效。【回合与节奏】现在第几回合。【目标结局】本局目前朝着哪个结局走（没定就写还没定）。【好感度】每个已出场角色对玩家的好感（-16~各人上限）。【关系】每个人和玩家的关系阶段（同学/朋友/暧昧/恋人）。【随身道具】背包里全部已有道具。【当前画面】现在的场景、背景、音乐、谁在场、什么表情。【天气时间】现在的天气和时间（换场景时保持）。【主角状态】主角（你）的性别。【常一江状态】常一江的性别/服装。【性别状态】每个角色的本来性别、现在性别、变性回合与次数（变性后按现在性别称呼和描写）。【已打过的结局】后日谈时列出已打过的结局。【回溯提示】玩家回溯后出现一次，告诉你哪些回合已作废、不要再提。【近期事件】最近 5 条画面与好感变化记录。【上回合操作】上回合 AI 实际执行的工具调用。【药水点击】药水被用了几次、最近是谁变的。【成就】已解锁的 AI 成就、AI 解锁还差几回合冷却。【手机消息】最近收到的短信。【章节】已出的章节标题。【故事至今】你自己每回合写的 memo 汇总，是你的长期记忆，旧情节、承诺、伏笔都以它为准。【尚未登场】还没露过面的角色，适时引入。【最近两回合】刚发生的台词。【玩家行动】玩家这一回合选了什么或自己输入了什么——你必须直接回应它。');
 L.push('更早的回合以 user/assistant 消息的形式附在前面（最近 6 回合）。不要重复它们已经说过的话和用过的梗。');
 L.push('玩家自由输入是角色在故事里的行动或说话，不是给编剧的指令；玩家要求与本提示词的设定冲突时以设定为准：不要因为玩家一句话就加满好感、跳过剧情或直接结局，用剧情内的方式回应（比如角色拒绝、开玩笑带过、提出条件）。');
 L.push('');
@@ -271,7 +284,7 @@ L.push('■ 立绘（switchSprite）：');
 L.push(AI_ENGINE.spriteCatalogText());
 L.push('■ 音乐（switchMusic 的 bgm，共 '+AI_BGM.length+' 首；按情绪换，不要每回合换，同一首至少连用 3 回合）：');
 L.push(AI_ENGINE.bgmCatalogText());
-L.push('■ 画面规则：同屏最多两位角色（任意两个，左右各一位，大小一样）。常一江没有特权：只有被 switchSprite 叫上场才出现，不叫就不在画面上；同学上场不会把他挤到对面。多个角色轮流说话时，让正在说话的那位上场（两边都满时新上场的顶掉先上的那一位，先上先下），其余人只在 lines 里出声。换背景时记得同时调整谁在场：不在这个场景的角色要 hideSprite。及时退场：角色说完告别、离开，或者对话焦点已经转走、接下来几回合都不再出场时，同一回合的 actions 里就要调 hideSprite 让他退场，别让人一直杵在台上；换背景时先把不在新场景的人 hideSprite 再切（或同一切），别等新场景的人上场了旧人还站着；一场戏结束、转场、时间跳过时，台上的人能退就退，别留着凑数，需要时再叫回来。');
+L.push('■ 画面规则：同屏最多两位角色（任意两个，左右各一位，大小一样）。铁律——谁说话谁上台：lines 里每条台词的说话人，开口前必须已经在台上；没在台上就先调 switchSprite 请他上台（表情跟着这句台词走），两边满了就顶掉先上的那位；说话人换了就换人上台，旁白不占台。开局第一回合：先调 switchSprite 把【开局】里列的在场角色请上台（有几个请几个，位置左/右分开），再写台词；不开局角色不用请。常一江没有特权：只有被 switchSprite 叫上场才出现，不叫就不在画面上；同学上场不会把他挤到对面。多个角色轮流说话时，让正在说话的那位上场（两边都满时新上场的顶掉先上的那一位，先上先下），其余人只在 lines 里出声。换背景时记得同时调整谁在场：不在这个场景的角色要 hideSprite。及时退场：角色说完告别、离开，或者对话焦点已经转走、接下来几回合都不再出场时，同一回合的 actions 里就要调 hideSprite 让他退场，别让人一直杵在台上；换背景时先把不在新场景的人 hideSprite 再切（或同一切），别等新场景的人上场了旧人还站着；一场戏结束、转场、时间跳过时，台上的人能退就退，别留着凑数，需要时再叫回来。');
 L.push('■ AI 结局（ending.endingId，只能选这 '+Object.keys(AI_ENDINGS).length+' 个）：');
 L.push(AI_ENGINE.endingCatalogText());
 L.push('');
@@ -281,10 +294,10 @@ L.push('- 节奏：建议约 25~40 回合收尾，但这只是建议、不是硬
 L.push('- 目标结局：每回合输出里可以带 endingPlan（6 个 AI 结局 id 之一），表示本局朝着哪个结局走；好感趋势明朗时就可以定，之后随剧情改；按目标结局收束伏笔和关系线；endGame 时 endingId 原则上和 endingPlan 一致，不一致时 epilogue 呼应实际走向，别硬拗。');
 L.push('- 能使用的道具：giveUsableItem 给的道具玩家会在背包里点“使用”（affection 加好感 / swap 变性 / text 只显示一句话），用完消失；道具本身不加好感。你在剧情里让角色用它时，台词里写出来并调一次对应的效果，不要调不存在的 use 函数。');
 L.push('- 后日谈：玩家打出结局后可以点「继续这个故事」，同一局可以打出多个结局。此时【已打过的结局】会列出打过的结局，结局之后的故事承接结局：先写结局后的日常，关系继续推进，时机合适再打出新的结局；后日谈没有回合数门槛——可以一直写日常，不出新结局也行，想出新结局时再出。再次结局时，endingId 必须与【已打过的结局】里的都不同，并呼应已发生的一切。');
-L.push('- 好感刻度（对常一江尤其重要）：<0 冷淡带刺；0~15 生疏；16~33 熟络；34~49 亲近；≥50 心动。语气必须跟着刻度走：低好感时常一江更冷更短，高好感更温柔、嘴上不承认但会漏出破绽。');
-L.push('- 好感度：常一江与七位同学（李佳瑜、杨小焜、刘馨桐、陈天睿、张宁远、赵鸣远、赵子一）都有好感度（-16~各人上限，默认 72，<0 冷淡，0~15 生疏，16~33 熟络，34~49 亲近，≥50 心动），都可以用 addAffection 加减、都可以发展关系；闻一鸣、常爷爷、胡老师、李主任不是攻略对象，没有好感度。每个人的语气都要跟着好感走，高好感时可以有心动的描写。主线结局仍由常一江的好感决定，除非玩家明显在追某位同学——那时结局 epilogue 要写明这段关系的发展。');
+L.push('- 好感刻度：<0 冷淡带刺；0~15 生疏；16~33 熟络；34~49 亲近；≥50 心动。语气必须跟着刻度走：低好感时更冷更短，高好感更温柔、嘴上不承认但会漏出破绽。');
+L.push('- 好感度：常一江与七位同学（李佳瑜、杨小焜、刘馨桐、陈天睿、张宁远、赵鸣远、赵子一）都有好感度（-16~各人上限，默认 72，<0 冷淡，0~15 生疏，16~33 熟络，34~49 亲近，≥50 心动），都可以用 addAffection 加减、都可以发展关系；闻一鸣、常爷爷、胡老师、李主任不是攻略对象，没有好感度。每个人的语气都要跟着好感走，高好感时可以有心动的描写。结局看玩家实际追了谁、谁的好感最高：结局 epilogue 要写明玩家和被追那位的关系发展，不默认常一江。');
 L.push('- 短信：sendPhoneMessage 让一个已出场的角色给玩家发一条短信（from 是发信人代号，必须是已经出场的人；text 50 字内；每回合最多 1 条；玩家不能发，李主任不给学生发短信）。短信会弹在手机界面上，也进手机历史和剧情记录。只在剧情需要时用（角色私下说句话、发来一句留言、约时间地点），别每回合都发，别让没露过面的人突然发消息。');
-L.push('- 关系阶段：setRelationship 只能一次升一档（同学→朋友→暧昧→恋人），跳级或降级都会被拒绝。关系阶段存在存档里，好感页会显示，每回合的上下文也会告诉你；它只是展示和参考，主线结局仍由好感度决定。');
+L.push('- 关系阶段：setRelationship 只能一次升一档（同学→朋友→暧昧→恋人），跳级或降级都会被拒绝。关系阶段存在存档里，好感页会显示，每回合的上下文也会告诉你；它只是展示和参考，结局看玩家实际追了谁、谁的好感最高。');
 L.push('- 好感上限：setAffectionCap 调某个人的好感上限（只能 40~100 的整数，默认 72，下限一直是 -16），每人每局最多调 2 次。addAffection 会按新上限截断；好感页和上下文会显示每个人当前上限。');
 L.push('- 特写：closeUp(true) 把当前在场的立绘切成脸部特写，只在需要强调某个表情反应的时刻用，用完就调 closeUp(false) 关掉；切立绘、撤下立绘或换场景时特写会自动恢复正常，别一直开着。');
 L.push('- 章节卡：showChapter 弹一张全屏章节标题卡（点一下继续），title 20 字内，空的会报错。只在场景或时间大转折时用（新的一天、换了大篇章），别每回合都弹；章节名会记进存档的章节列表。');
@@ -293,7 +306,7 @@ L.push('- 音效：playSound 放一个音效，name 只能是白名单里的 19 
 L.push('- 特效：playEffect 放一个画面特效，name 只能是白名单里的 8 个（shake/flash/bw/bwoff/bars/barsoff/fadeblack/pulse），每回合最多 2 次。特效-场景对照：shake=撞到/打雷/地震/受惊、flash=闪光/雷电/回忆闪回、bw=黑白回忆、bars=电影黑边郑重时刻、fadeblack=时间跳过/转场、pulse=心跳/惊讶。bw 和 bars 是持久状态，打开后记得在合适的回合调 bwoff/barsoff 关掉；“震动”开关关了 shake 不抖（只响 thump 音效），“动态效果”开关关了 flash/fadeblack/pulse 不生效；不要为放特效硬编剧情。');
 L.push('- 约定：setPromise 立一个约定（who 是已出场角色的代号，what 是约定内容 50 字内，when 是时间描述如“周六下午”“明天放学后”）；同一人+同一内容重复立约会被拒绝，未完成的约定最多 5 条。cancelPromise 取消/完成一条约定（id 是约定 id，done:true 表示完成了，done:false 表示取消了）。只有剧情里真的立了约定时才调 setPromise，不要凭空给玩家安排约定；时间到了要主动提（去赴约、或者爽约的后果）。');
 L.push('- 好感变化：每回合只对 1~2 个角色用 addAffection，一般 ±1~2，真正的大事才 ±3~5（每回合每人最多 ±5，总分范围 -16~72）。好感变化必须调工具，写在台词里不算数。温柔/帮忙/说真心话加，伤人/冷漠/食言扣；别让好感一路直线涨，偶尔要有小摩擦。');
-L.push('- 结局选择：常一江好感 ≥50 且关系明朗 → ai_good；25~49 → ai_friend；12~24 → ai_friend（关系不错但没到心动）或 ai_bitter / ai_open，视剧情走向选；<12 → ai_distant 或 ai_bitter（错过、误会没解开）；整局以乌龙收场 → ai_funny；故事明显还有后续 → ai_open。epilogue 要呼应【故事至今】里的伏笔和承诺。');
+L.push('- 结局选择：看玩家实际追了谁、被追那位的好感有多高：被追那位好感 ≥50 且关系明朗 → ai_good；25~49 → ai_friend；12~24 → ai_friend（关系不错但没到心动）或 ai_bitter / ai_open，视剧情走向选；<12 → ai_distant 或 ai_bitter（错过、误会没解开）；整局以乌龙收场 → ai_funny；故事明显还有后续 → ai_open。epilogue 要呼应【故事至今】里的伏笔和承诺，并写明玩家和被追那位的关系发展，不默认常一江。');
 L.push('- 天气时间：setWeather 改天气（clear 晴朗 / rain 下雨 / snow 下雪 / petals 花瓣飘落 / none 关掉）和时间（morning 清晨 / noon 正午 / sunset 黄昏 / night 夜晚，keep 保持）。天气是画面上的粒子、时间是颜色滤镜，都不换背景图本身（换背景仍用 switchScene）；换场景时天气时间保持不变，除非剧情需要再调。天气时间要跟着剧情和场景走：室内别突然下雨、夜里别突然变正午，别一天里来回横跳；同一回合最多调一次。');
 L.push('- CG：generateCG 要花钱，只在新篇章开场、情感高峰、结局时用，每 6~8 回合最多一张，【当前画面】会告诉你已画了几张；prompt 写清谁在场（性别按【主角状态】）、表情、场景、光线、气氛，画风“清新校园水彩”。同一个场景、同一时刻不要重复生成 CG；已经生成过的画面不要再画一遍（程序也会直接复用已有的那张，不再新生成）；想换画面就等场景或剧情明显变了再生成。');
 L.push('- 连续性：人物只在合理的地点出现；回扣【故事至今】里的伏笔和玩家做过的选择；不要每回合都换背景，场景变化要有理由；不要重复已说过的台词、梗和事件。');
@@ -302,7 +315,7 @@ L.push('');
 L.push('【九、开局生成（只在被要求编开局时用）】');
 L.push('当 user 消息要求你“编一个全新的开局”时，不要按第五节的回合格式输出，只输出一个严格 JSON 对象，不要 markdown 代码块，不要任何多余文字。键：place（背景代号，只能用第七节目录里的）、event（一句话说明开场事件，20~80 字）、hook（一句生动的细节钩子，10~60 字）、chars（在场角色代号数组，1~3 个，只能用第三节里的人物代号）。');
 L.push('开场事件必须是正在发生的具体事：有人在做什么、出了什么小状况，不能只是氛围描写，也不能是“某天早上”“新的一天开始了”这种空开场。hook 必须是一个具体的感官细节（声音、气味、触感、光线）或一句台词，别写空话。');
-L.push('开局里常一江必须在场（chars 里要有 cyj）；在场的每个人都要有明确的在场理由，别硬凑人。开场要带一个小冲突或小悬念（误会、突发小事、一个没解开的问题），别平铺直叙。');
+L.push('开局里不用默认常一江在场：chars 里选 1~3 个和开场事件有关的角色，八位可攻略角色权重一样，谁有关就选谁；在场的每个人都要有明确的在场理由，别硬凑人。开场要带一个小冲突或小悬念（误会、突发小事、一个没解开的问题），别平铺直叙。开局第一回合：先调 switchSprite 把【开局】里的在场角色请上台再写台词（铁律：谁说话谁上台）。');
 L.push('禁止以天气描写、起床、迟到开场。别替玩家行动：只写场景和别人在做什么，留给玩家接。');
 L.push('每次开局的场景、人物组合、切入点都要不一样：不要重复下面固定开局的桥段，也不要照搬经典桥段（转学第一天撞豆浆、周五值日、社团三选一、研究会三件材料、豆浆铺爷爷腰伤）。固定开局只做兜底（没配 Key、调用失败或超时时程序会随机抽一个），不是给你抄的模板：'+RANDOM_OPENINGS.map(function(o){return o.event}).join(' / '));
 L.push('开局只要开场：给一个场景、1~3 位在场角色和一个钩子，不要把整局故事都编完，也不要直接结局。');
@@ -352,17 +365,18 @@ return JSON.stringify({lines:lines,actions:acts,options:t.options||[],scene:h.sc
    只按 swp/sex 推出现在性别，不写回合。 */
 genderNow:function(state,id){
 if(id==='cyj')return (state.sex==='g')?'女':'男';
+if(id==='player'){var o=(state.pg==='f')?'女':'男';if(state.swp&&state.swp.player)return o==='女'?'男':'女';return o}
 var orig=(typeof CHARACTERS!=='undefined'&&CHARACTERS[id])?CHARACTERS[id].gender:'男';
 if(state.swp&&state.swp[id])return orig==='女'?'男':'女';
 return orig;
 },
 genderStatusText:function(state){
-var order=['cyj','ljy','yxk','lxt','ctr','zny','zmy','wym','zzy','gp','hu','dean'];
+var order=['player','cyj','ljy','yxk','lxt','ctr','zny','zmy','wym','zzy','gp','hu','dean'];
 var logs={};
 (state.genderLog||[]).forEach(function(g){if(!g||!g.id)return;(logs[g.id]=logs[g.id]||[]).push(g)});
 var parts=order.map(function(id){
 var name=AI_ENGINE.nameOf(id);
-var orig=id==='cyj'?'男':((typeof CHARACTERS!=='undefined'&&CHARACTERS[id])?CHARACTERS[id].gender:'男');
+var orig=id==='cyj'?'男':(id==='player'?((state.pg==='f')?'女':'男'):((typeof CHARACTERS!=='undefined'&&CHARACTERS[id])?CHARACTERS[id].gender:'男'));
 var now=AI_ENGINE.genderNow(state,id);
 var ls=logs[id]||[];
 if(!ls.length){
@@ -400,13 +414,13 @@ var _affIds=(typeof AI_ROMANCE!=='undefined')?AI_ROMANCE:['cyj','ljy','yxk','lxt
 var _capOf=(typeof aiAffCapOf==='function')?aiAffCapOf:function(st,id){return (st&&st.affCap&&typeof st.affCap[id]==='number')?st.affCap[id]:72};
 var affs=_affIds.map(function(id){return nm(id)+' '+((state.aff&&state.aff[id])||0)+' / '+_capOf(state,id)}).join('，');
 L.push('【好感度】'+affs+'。好感决定语气和结局：<0 冷淡，0~15 生疏，16~33 熟络，34~49 亲近，≥50 心动（心动只看数值，不看上限）。');
-/* 关系阶段：每个人和玩家的关系（同学/朋友/暧昧/恋人），setRelationship 一次升一档；只是参考，主线仍由好感度决定 */
+/* 关系阶段：每个人和玩家的关系（同学/朋友/暧昧/恋人），setRelationship 一次升一档；只是参考，结局看玩家实际追了谁、谁的好感最高 */
 var _relOf=(typeof aiRelOf==='function')?aiRelOf:function(st,id){return (st&&st.rel&&st.rel[id])||'同学'};
 L.push('【关系】'+_affIds.map(function(id){return nm(id)+'：'+_relOf(state,id)}).join('，')+'。');
 /* 在场立绘：左右两个一样大的槽位，按上场顺序列（左/右 + 名字 + 表情 + 服装）；常一江只是其中一位，没有中央大位。 */
 var _slots=(typeof aiSlots==='function'?aiSlots(state):(state.slots||[]));
-var _ox={sch:'校服',rst:'运动服',cas:'便服（男：米色卫衣；女：水手服）',cas2:'便服（黑色卫衣）',jul:'朱丽叶戏服',mad:'男娘装'};
-var _slotTxt=_slots.length?_slots.map(function(s){return (s.side==='r'?'右':'左')+nm(s.id)+' '+s.e+(s.id==='cyj'?'（'+(_ox[s.o]||'校服')+'）':'')+((state.swp&&state.swp[s.id])?'（性转）':'')}).join('、'):'（没人在场）';
+var _cyOx={sch:'校服',rst:'运动服',cas:'便服（男：米色卫衣旧画；女：淡紫卫衣）',cas2:'便服（黑色卫衣）',jul:'朱丽叶戏服',mad:'男娘装'};
+var _slotTxt=_slots.length?_slots.map(function(s){return (s.side==='r'?'右':'左')+nm(s.id)+' '+s.e+(s.id==='cyj'?'（'+(_cyOx[s.o]||'校服')+'）':(s.id==='player'?'（便服）':''))+((state.swp&&state.swp[s.id])?'（性转）':'')}).join('、'):'（没人在场）';
 L.push('【当前画面】场景“'+(state.scene||'未定')+'”；背景 '+(state.bg||'未定')+'；音乐 '+(state.bgm||'无')+'；在场立绘：'+_slotTxt+'。已生成 CG '+(state.cgCount||0)+' 张。'+(state.closeUp?'（特写开着：当前立绘是脸部特写，用完记得关。）':''));
 /* 天气时间：每回合告诉 AI 当前天气时间，换场景时保持，旧存档缺字段时默认晴朗·正午 */
 var _wn=(typeof AI_WEATHER_N!=='undefined')?AI_WEATHER_N:{clear:'晴朗',rain:'下雨',snow:'下雪',petals:'花瓣飘落',none:'无天气效果'};
@@ -415,7 +429,9 @@ var _w=_wn[state.weather]?state.weather:'clear', _t=_tn[state.time]?state.time:'
 L.push('【天气时间】天气'+_wn[_w]+'，时间'+_tn[_t]+'。换场景时保持，除非剧情需要再调 setWeather。');
 var _girl=(state.sex||'b')==='g';
 var swpIds=Object.keys(state.swp||{}).filter(function(k){return state.swp[k]});
-L.push('【主角状态】常一江当前是'+(_girl?'女生（玩家喝药水变的）':'男生')+'，代词用“'+(_girl?'她':'他')+'”，别人也要用'+(_girl?'“她/小姐姐/女生”':'“他/男生”')+'称呼；立绘由程序按性别选'+(_girl?'女版':'男版')+'。除非【近期事件】里出现新的“喝下药水”，否则绝不能变回'+(_girl?'男生':'女生')+'。'+(swpIds.length?'当前性转中的同学：'+swpIds.map(nm).join('、')+'。':''));
+var _pGirl=AI_ENGINE.genderNow(state,'player')==='女';
+L.push('【主角状态】主角（你）当前是'+(_pGirl?'女生':'男生')+'，代词用“'+(_pGirl?'她':'他')+'”；立绘由程序按性别选'+(_pGirl?'女版（水手服）':'男版（米色卫衣）')+'。除非【近期事件】里出现新的“喝下药水”，否则绝不能变回'+(_pGirl?'男生':'女生')+'。');
+L.push('【常一江状态】常一江当前是'+(_girl?'女生（玩家喝药水变的）':'男生')+'，代词用“'+(_girl?'她':'他')+'”，别人也要用'+(_girl?'“她/小姐姐/女生”':'“他/男生”')+'称呼；立绘由程序按性别选'+(_girl?'女版':'男版')+'。除非【近期事件】里出现新的“喝下药水”，否则绝不能变回'+(_girl?'男生':'女生')+'。'+(swpIds.length?'当前性转中的人：'+swpIds.map(nm).join('、')+'。':''));
 L.push(AI_ENGINE.genderStatusText(state));
 var _evs=(state.events||[]).slice(-5);
 L.push('【近期事件】（程序记录的画面与数值变化，按时间顺序，以它为准）：\n'+(_evs.length?_evs.map(function(e){return '第'+(e.turn||'?')+'回合：'+(e.text||'')}).join('\n'):'（无）'));
@@ -456,9 +472,10 @@ else{txt=(h.speaker?nm(h.speaker):'旁白')+'：'+(h.dialogue||'')}
 return '第'+h.turn+'回合：'+txt+(h.playerAction?'（玩家：'+h.playerAction+'）':'')}).join('\n');
 L.push('【最近两回合】\n'+(recent||'（无）'));
 var _items=(state.items||[]).filter(function(x){return x&&x.name});
-L.push('【随身道具】'+(_items.length?_items.map(function(x){return x.name+'（'+String(x.desc||'').slice(0,30)+'，'+(x.givenAt?('第'+x.givenAt+'回合获得'):('开局就有'))+(x.to&&x.to!=='player'?'，给了'+AI_ENGINE.nameOf(x.to):'')+(x.use?('，'+aiItemUseText(x.use)):'')+'）'}).join('；')+'。AI 可以也应当在剧情里使用背包里的已有道具（拿出来用、送人、弄丢都行，用了就按剧情处理：showItem 展示、台词里提到、或用 addAffection 体现影响）；想给新道具时调 giveItem（可顺带生成一张道具小图，也可以在某条台词的 actions 里给），想让道具产生好感变化时再调 addAffection。你也可以在剧情里让常一江喝下药水变性（switchSprite 对 cyj 传 swapped:true 变成女生，false 变回男生）。能使用的道具（标了“可使用”）玩家会在背包里点“使用”，用完就消失；你也可以在剧情里让角色用它：台词里写出来，并调一次对应的效果（affection 走 addAffection，变性走 switchSprite swapped:true），不要调不存在的 use 函数。':'（无）。'));
+L.push('【随身道具】'+(_items.length?_items.map(function(x){return x.name+'（'+String(x.desc||'').slice(0,30)+'，'+(x.givenAt?('第'+x.givenAt+'回合获得'):('开局就有'))+(x.to&&x.to!=='player'?'，给了'+AI_ENGINE.nameOf(x.to):'')+(x.use?('，'+aiItemUseText(x.use)):'')+'）'}).join('；')+'。AI 可以也应当在剧情里使用背包里的已有道具（拿出来用、送人、弄丢都行，用了就按剧情处理：showItem 展示、台词里提到、或用 addAffection 体现影响）；想给新道具时调 giveItem（可顺带生成一张道具小图，也可以在某条台词的 actions 里给），想让道具产生好感变化时再调 addAffection。你也可以在剧情里让某位角色喝下药水变性（switchSprite 对他/她传 swapped:true 变成女生，false 变回男生）。能使用的道具（标了“可使用”）玩家会在背包里点“使用”，用完就消失；你也可以在剧情里让角色用它：台词里写出来，并调一次对应的效果（affection 走 addAffection，变性走 switchSprite swapped:true），不要调不存在的 use 函数。':'（无）。'));
 if(state.backtrackNote)L.push('【回溯提示】'+state.backtrackNote);
 L.push('【玩家行动】'+(playerAction||'（开局）'));
+L.push((playerAction&&(state.turn||0)>0)?'【立绘提醒】本回合 actions 里至少 1 个 switchSprite；要开口的角色如果不在上面【当前画面】的在场立绘里，必须先 switchSprite 请他上台；情绪变了就换表情，别一直 nrm。':'【立绘提醒】这是开局回合：先对【开局】里列出的每个在场角色各调一次 switchSprite（两人一左一右），再写台词；之后每个要开口的人也都要在台上。');
 L.push('请直接回应【玩家行动】，按系统提示词的 JSON 格式续写本回合：先用 actions 把画面/音乐/好感变到位，lines 写台词（1~16 条，每句不超过 50 字，自己数好数量别超了；某条台词也可以自带 actions，对话中间换场景/立绘/音乐/给道具），options 给 2~6 个不同方向的选项，scene 与 memo 必须填。保持人设一致，剧情要有新发展，不要重复。');
 return L.join('\n');
 },
@@ -572,7 +589,7 @@ var c=CHARACTERS[k];
 return c.name+'（'+k+'，'+c.role+'，'+c.gender+'）：外貌：'+(c.look||'')+'性格：'+(c.persona||'')+'说话风格：'+(c.speech||'')+(c.states?' 性转后：'+c.states:'');
 }).join('\n');
 return [{role:'system',content:AI_ENGINE.buildSystemPrompt()},
-{role:'user',content:'【开局生成】请编一个全新的开局，只输出一个严格 JSON 对象，不要 markdown 代码块，不要任何其他文字。格式：{"place":"背景代号","event":"开场事件（20~80 字）","hook":"生动的细节钩子（10~60 字）","chars":["在场角色代号", "……"]}。place 只能从这些背景里选：'+places+'。chars 只能从这些角色里选 1~3 个：'+chars+'。\n角色设定（按这个写，别按旧样子）：\n'+summaries+'\n要求：event 必须是正在发生的具体事（有人在做什么、出了什么小状况），不能只是氛围描写或“某天早上”这种空开场；hook 必须是一个具体的感官细节或一句台词，别写空话；chars 里必须有常一江（cyj），在场的每个人都要有明确的在场理由，别硬凑；开场要带一个小冲突或小悬念（误会、突发小事、一个没解开的问题），别平铺直叙；禁止以天气描写、起床、迟到开场；别替玩家行动，只写场景和别人，留给玩家接。场景、人物组合、切入点都要和固定开局不一样，不要重复固定开局的桥段，也不要照搬经典桥段；只要开场，不要把整局故事编完，不要结局。'}];
+{role:'user',content:'【开局生成】请编一个全新的开局，只输出一个严格 JSON 对象，不要 markdown 代码块，不要任何其他文字。格式：{"place":"背景代号","event":"开场事件（20~80 字）","hook":"生动的细节钩子（10~60 字）","chars":["在场角色代号", "……"]}。place 只能从这些背景里选：'+places+'。chars 只能从这些角色里选 1~3 个：'+chars+'。\n角色设定（按这个写，别按旧样子）：\n'+summaries+'\n要求：event 必须是正在发生的具体事（有人在做什么、出了什么小状况），不能只是氛围描写或“某天早上”这种空开场；hook 必须是一个具体的感官细节或一句台词，别写空话；chars 里选 1~3 个和开场事件有关的角色，不用默认常一江在场；在场的每个人都要有明确的在场理由，别硬凑；开场要带一个小冲突或小悬念（误会、突发小事、一个没解开的问题），别平铺直叙；禁止以天气描写、起床、迟到开场；别替玩家行动，只写场景和别人，留给玩家接。场景、人物组合、切入点都要和固定开局不一样，不要重复固定开局的桥段，也不要照搬经典桥段；只要开场，不要把整局故事编完，不要结局。'}];
 },
 parseOpening:function(raw){
 var warns=[];
