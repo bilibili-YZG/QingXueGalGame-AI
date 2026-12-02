@@ -27,7 +27,7 @@ jobs:
           echo "CNAME=$CNAME_VALUE"
           test "$CNAME_VALUE" = "aigal.slpd.club"
           echo "检查 API 密钥（仅允许 sk-test 占位符）..."
-          if grep -RInE 'sk-[A-Za-z0-9]' /tmp/project | grep -v 'sk-test'; then
+          if grep -RInE '(^|[^A-Za-z0-9_-])sk-(proj-|ant-)?[A-Za-z0-9_-]{20,}' /tmp/project; then
             echo "发现疑似真实 sk- API 密钥，已中止"
             exit 1
           fi
