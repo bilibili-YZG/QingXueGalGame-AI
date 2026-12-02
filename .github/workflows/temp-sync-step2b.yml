@@ -1,0 +1,100 @@
+name: Temp Sync Step2b
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Download and unzip release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/extracted"
+          gh release download temp-sync-step2b-20261202 --pattern '*.zip' --dir "$RUNNER_TEMP"
+          ZIP_FILE="$(ls "$RUNNER_TEMP"/*.zip | head -n 1)"
+          echo "ZIP_FILE=$ZIP_FILE"
+          unzip -o "$ZIP_FILE" -d "$RUNNER_TEMP/extracted"
+          if [ -f "$RUNNER_TEMP/extracted/index.html" ]; then
+            echo "SRC_DIR=$RUNNER_TEMP/extracted" >> "$GITHUB_ENV"
+          else
+            TOP="$(find "$RUNNER_TEMP/extracted" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
+            if [ -n "$TOP" ] && [ -f "$TOP/index.html" ]; then
+              echo "Using top-level folder: $TOP"
+              echo "SRC_DIR=$TOP" >> "$GITHUB_ENV"
+            else
+              echo "SRC_DIR=$RUNNER_TEMP/extracted" >> "$GITHUB_ENV"
+            fi
+          fi
+          echo "SRC_DIR is set"
+
+      - name: Verify extracted contents
+        run: |
+          set -euo pipefail
+          SRC="$SRC_DIR"
+          echo "Project root: $SRC"
+          ls -la "$SRC"
+          if [ ! -f "$SRC/CNAME" ]; then
+            echo "::error::Verification failed (a): CNAME file is missing"
+            exit 1
+          fi
+          CNAME_CONTENT="$(cat "$SRC/CNAME")"
+          if [ "$CNAME_CONTENT" != "aigal.slpd.club" ]; then
+            echo "::error::Verification failed (a): CNAME content is '$CNAME_CONTENT', expected 'aigal.slpd.club'"
+            exit 1
+          fi
+          echo "CNAME OK: $CNAME_CONTENT"
+          if [ ! -f "$SRC/index.html" ]; then
+            echo "::error::Verification failed (b): index.html is missing"
+            exit 1
+          fi
+          echo "index.html OK"
+          if [ ! -f "$SRC/precache.json" ]; then
+            echo "::error::Verification failed (c): precache.json is missing"
+            exit 1
+          fi
+          if ! grep -Eq '"version"[[:space:]]*:[[:space:]]*"b5e7eee01b"' "$SRC/precache.json"; then
+            echo "::error::Verification failed (c): precache.json version is not b5e7eee01b"
+            grep -o '"version"[[:space:]]*:[[:space:]]*"[^"]*"' "$SRC/precache.json" | head -n 5 || true
+            exit 1
+          fi
+          echo "precache.json version OK: b5e7eee01b"
+          : > "$RUNNER_TEMP/apikey-hits.txt"
+          for D in js tools; do
+            if [ -d "$SRC/$D" ]; then
+              grep -rInE --exclude='*test*' '(^|[^A-Za-z0-9_.-])(sk-proj-|sk-ant-|sk-)[A-Za-z0-9_-]{20,}' "$SRC/$D" | grep -v 'sk-test' >> "$RUNNER_TEMP/apikey-hits.txt" || true
+            fi
+          done
+          if [ -s "$RUNNER_TEMP/apikey-hits.txt" ]; then
+            echo "::error::Verification failed (d): possible real API key found in js/ or tools/"
+            cat "$RUNNER_TEMP/apikey-hits.txt"
+            exit 1
+          fi
+          echo "No real API key found in js/ or tools/"
+          echo "All verifications passed."
+
+      - name: Sync files to repo root and push
+        run: |
+          set -euo pipefail
+          git config user.name "bilibili-YZG"
+          git config user.email "bilibili-YZG@users.noreply.github.com"
+          rsync -a --delete --exclude '.git/' --exclude '.github/' --exclude '*.zip' --exclude 'extracted/' "$SRC_DIR/" ./
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git commit -m "Update: 5 new AI tools, achievement limits, potion gate, duplicate-sprite fix, exit reminder, affection page fix"
+          git push origin main
+          echo "Pushed commit: $(git rev-parse HEAD)"
