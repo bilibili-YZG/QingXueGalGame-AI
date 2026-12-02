@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0c0a1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>学院路物语</title>
+<meta name="description" content="清华附中学院路学校校园恋爱冒险：高二(4)班的转学生，与同桌常一江的一年。">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="bgfill"></div>
+<div id="safe"></div>
+<div id="wrap">
+<div id="stage">
+  <div class="bg" id="bg0"></div><div class="bg" id="bg1"></div>
+  <div id="npc"><img id="npi" alt=""></div>
+  <div id="spr"><div class="sh"></div><img id="si0" alt=""><img id="si1" alt=""></div>
+  <div id="fl"></div><div id="fk"></div>
+  <div id="hud" role="button" tabindex="0" aria-label="查看好感度"><i>♥</i><b id="hudn">0</b><span id="hudl"></span></div>
+  <div id="sr" class="sr" aria-live="polite" aria-atomic="true"></div>
+  <div id="box"><div id="nm" aria-hidden="true"></div><div id="tx" aria-hidden="true"></div><div id="nx">▼</div></div>
+  <div id="menu">
+    <button class="mb" id="mAff">好感</button><button class="mb" id="mPlot">剧情记录</button><button class="mb" id="mItems">道具</button><button class="mb" id="mRw">回溯</button><button class="mb" id="mAuto">自动</button><button class="mb" id="mSkip">快进</button><button class="mb" id="mMore">☰ 菜单</button>
+    <button class="mb mx" id="mLog">日志</button><button class="mb mx" id="mSave">存档</button><button class="mb mx" id="mLoad">读档</button><button class="mb mx" id="mAch">成就</button><button class="mb mx" id="mCG">CG</button><button class="mb mx" id="mSet">设置</button><button class="mb mx" id="mHide">隐藏</button><button class="mb mx" id="mTitle">标题</button>
+  </div>
+  <div id="chs"></div>
+  <div id="aiBadge">🤖 AI 模式</div>
+  <button id="potionBtn" style="display:none">🧪 药水（男）</button>
+  <div id="aiFree"><input id="aiInput" maxlength="120" autocomplete="off" placeholder="想说点别的？在这里自由输入…（回车发送）"><button class="mb" id="aiSend">发送</button><button class="mb dup" id="aiSaveBtn">💾 存档</button><button class="mb dup" id="aiGalBtn">🖼 CG</button><button class="mb dup" id="aiPlotBtn">📖 剧情记录</button><button class="mb dup" id="aiItemsBtn">🎒 道具</button><button class="mb dup" id="aiBackBtn">↶ 回溯</button><button class="mb dup" id="aiTitleBtn">标题</button></div>
+  <div id="cap"><small id="cA"></small><b id="cB"></b><i></i></div>
+  <div id="big"><span id="bigt"></span></div>
+
+  <div id="qm"><div class="g">
+    <button data-q="mSave">存档</button><button data-q="mLoad">读档</button><button data-q="mAch">成就</button><button data-q="mCG">CG</button><button data-q="mSet">设置</button>
+    <button data-q="exFile">备份</button><button data-q="mHide">隐藏</button><button data-q="mTitle">标题</button><button data-q="">返回</button>
+  </div></div>
+
+  <div class="scr on" id="title">
+    <div class="tbg" id="tbg"></div>
+    <img class="tsp" id="tsp" alt="">
+    <div class="ttl"><small>清华附中学院路学校 · 高二(4)班</small><h1>学院路<br>物语</h1><p>我的同桌，是常一江</p></div>
+    <div class="tm">
+      <button class="btn" id="bNew">开始游戏</button>
+      <button class="btn" id="bCont">继续游戏</button>
+      <button class="btn" id="bPlotLog">📖 剧情记录</button>
+      <button class="btn" id="bAiGal">🖼 AI CG 鉴赏</button>
+      <button class="btn" id="bAch">成就</button>
+      <button class="btn" id="bSet">设置</button>
+    </div>
+    <div class="ft" id="tft"></div>
+    <div id="ldbar" aria-hidden="true"><i></i></div>
+  </div>
+
+  <div class="scr" id="setup"><div class="panel">
+    <h2>你的名字</h2>
+    <div class="row"><label for="pn">名字</label><input id="pn" maxlength="6" autocomplete="off" enterkeyhint="done" placeholder="最多6个字"></div>
+    <div class="row"><label>性别</label><div class="seg" id="sg"><button data-g="m" class="on" id="gm">男生</button><button data-g="f" id="gf">女生</button></div></div>
+    <div id="cp"></div>
+    <div class="row"><button class="btn" id="sGo" style="width:260px">进入学院路</button><button class="btn" id="sBack" style="width:200px">返回</button></div>
+  </div></div>
+
+  <div class="scr" id="aiSetup"><div class="panel"><button class="mb x" data-close="aiSetup">关闭 ✕</button><h2>AI 模式 · 选择开局</h2>
+    <div class="hint">AI 会现编一个全新的随机故事（不走原剧本）。三种开局方式：AI 现编、自己写、固定开局随机抽；也可以继续上次没讲完的 AI 故事。</div>
+    <div class="row ai-mode-row"><button class="btn ai-mode on" id="aiModeAI" style="width:170px">🤖 AI 现编</button><button class="btn ai-mode" id="aiModeCustom" style="width:170px">✍️ 自己写开局</button><button class="btn ai-mode" id="aiModeFixed" style="width:170px">🎲 固定开局</button></div>
+    <div id="aiCustomBox" style="display:none">
+      <div class="row"><label for="aiCustomPlace">场景</label><select id="aiCustomPlace" style="flex:1"></select></div>
+      <div class="row" style="align-items:flex-start"><label>在场角色</label><div id="aiCustomChars" class="ai-chars"></div></div>
+      <div class="row" style="align-items:flex-start"><label for="aiCustomText">开局剧情</label><textarea id="aiCustomText" rows="4" maxlength="120" placeholder="写一段开局：比如在哪里、发生了什么、谁在场（5~120 字）。AI 会从你写的开场继续往下编。"></textarea></div>
+      <div class="hint">写了一半可以先切去别的模式再回来，草稿不会丢；空着不写点开始会提示你先写点东西。</div>
+    </div>
+    <div id="aiOpenTxt" class="ai-open"></div>
+    <div id="aiOpenNote" class="ai-open-note"></div>
+    <div class="row"><button class="btn" id="aiReRoll" style="width:260px">🎲 随机开局（重抽）</button><button class="btn" id="aiStart" style="width:260px">开始 AI 故事</button></div>
+    <div class="row"><button class="btn" id="aiContinue" style="width:260px;display:none">继续上次的 AI 故事</button><button class="btn" id="aiSetupBack" style="width:200px">返回</button></div>
+  </div></div>
+  <div class="scr" id="aiGal"><div class="panel"><button class="mb x" data-close="aiGal">关闭 ✕</button><h2>AI CG 鉴赏</h2>
+    <div class="hint">AI 按剧情生成的 CG，只属于 AI 模式（与剧本鉴赏分开）。点一张可以全屏看。</div>
+    <div id="aiGalGrid" class="gal"></div>
+  </div></div>
+  <div class="scr" id="aiItems"><div class="panel"><button class="mb x" data-close="aiItems">关闭 ✕</button><h2>🎒 道具</h2>
+    <div class="hint" style="margin-bottom:12px">AI 给你的道具都在这里：点一张看大图。道具会跟着 AI 存档保存；回溯到更早的回合时，之后才得到的道具会消失。</div>
+    <div id="aiItemsList" class="gal"></div>
+  </div></div>
+  <div class="scr" id="aiPotion"><div class="panel"><button class="mb x" data-close="aiPotion">关闭 ✕</button><h2>🧪 药水</h2>
+    <div class="hint" style="margin-bottom:12px">点一行就变，变完立绘立刻换、AI 下一回合也会按新性别写。每个角色独立，互不影响；关掉面板游戏继续。</div>
+    <div id="aiPotionList"></div>
+  </div></div>
+  <div class="scr" id="aiPlotLog"><div class="panel"><div class="lhead"><h2>剧情记录</h2><button class="mb x" data-close="aiPlotLog">关闭 ✕</button></div>
+    <div class="hint" id="aiPlotHint" style="margin-bottom:12px">AI 模式每回合的剧情都在这里：谁说了什么、你选了什么、好感变了多少。最新在最下面。</div>
+    <div class="ai-plot-bar">
+      <input id="aiPlotFilter" maxlength="40" autocomplete="off" placeholder="按角色名或关键词筛选…">
+      <button class="dbtn" id="aiPlotScope">看上一局</button>
+      <button class="dbtn" id="aiPlotExport">导出 .txt</button>
+      <button class="dbtn warn" id="aiPlotClear">清空记录</button>
+    </div>
+    <div id="aiPlotList"></div>
+  </div></div>
+  <div class="scr" id="rw"><div class="panel"><button class="mb x" data-close="rw">关闭 ✕</button><h2>↶ 回溯</h2><div class="hint" id="rwh" style="margin-bottom:16px">回到之前某个回合重新选：好感、场景、立绘、音乐、道具都会还原到那一回合，之后的剧情作废，AI 也不会再记得。点一行直接跳回去，也可以按「回退一回合」一步一步退。</div><div id="rwl"></div></div></div>
+  <div id="cgv" role="dialog" aria-label="CG 大图"></div>
+  <div class="scr" id="achp"><div class="panel"><button class="mb x" data-close="achp">关闭 ✕</button><h2>成就</h2><div class="hint" id="achc"></div><div class="prog"><i id="achb"></i></div><div class="ach" id="achg"></div></div></div>
+
+  <div class="scr" id="affp"><div class="panel">
+    <button class="mb x" data-close="affp">关闭 ✕</button>
+    <div class="seg" id="affTabs"><button class="on" data-aff="cyj">常一江</button><button data-aff="zny">张宁远</button><button data-aff="ljy">李佳瑜</button></div>
+    <div class="pv"><img id="affi" alt=""></div>
+    <div>
+      <h2>回忆手帐</h2>
+      <div class="sub" id="affSub">常一江的好感度</div>
+      <div class="hearts"><b id="affn">0</b><small id="affm"></small></div>
+      <div class="meter" id="affbar"><i></i></div>
+      <div class="lvl" id="affl"></div>
+      <p class="lvd" id="affd"></p>
+      <div id="affB">
+        <div class="sub">校园混乱度</div>
+        <div class="meter ch" id="chbar"><i></i></div>
+        <p class="lvd" id="chd" style="margin-top:-14px"></p>
+        <div class="sub">仪式材料</div>
+        <div class="chips" id="items"></div>
+      </div>
+      <div class="sub">🎒 道具</div>
+      <div class="chips" id="affItems"></div>
+    </div>
+  </div></div>
+
+  <div class="scr" id="set"><div class="panel"><button class="mb x" data-close="set">关闭 ✕</button><h2>设置</h2>
+    <div class="tabs" role="tablist">
+      <button class="tab on" data-t="pS">声音</button>
+      <button class="tab" data-t="pT">文字</button>
+      <button class="tab" data-t="pV">画面</button>
+      <button class="tab" data-t="pP">游玩</button>
+      <button class="tab" data-t="pD">数据</button>
+      <button class="tab" data-t="pAI">AI 设置</button>
+    </div>
+    <div>
+      <div class="pane on" id="pS">
+        <div class="opt"><label for="vol">总音量</label><div class="rng"><input type="range" id="vol" min="0" max="100"><span class="val" id="volv"></span></div></div>
+        <div class="opt"><label for="bgv">音乐</label><div class="rng"><input type="range" id="bgv" min="0" max="100"><span class="val" id="bgvv"></span></div></div>
+        <div class="opt"><label for="sev">音效</label><div class="rng"><input type="range" id="sev" min="0" max="100"><span class="val" id="sevv"></span></div></div>
+        <div class="opt"><span>静音</span><div class="seg" data-k="mute"><button data-v="0">关</button><button data-v="1">开</button></div></div>
+        <div class="opt"><span>切换后台</span><div class="seg" data-k="bgPause"><button data-v="1">自动暂停</button><button data-v="0">继续播放</button></div></div>
+        <div class="opt"><span>正在播放</span><span id="nowp">—</span></div>
+      </div>
+      <div class="pane" id="pT">
+        <div class="opt"><label for="spd">文字速度</label><div class="rng"><input type="range" id="spd" min="0" max="100"><span class="val" id="spdv"></span></div></div>
+        <div class="opt"><label for="aut">自动播放间隔</label><div class="rng"><input type="range" id="aut" min="0" max="100"><span class="val" id="autv"></span></div></div>
+        <div class="opt"><span>字号</span><div class="seg" data-k="font"><button data-v="s">小</button><button data-v="m">中</button><button data-v="l">大</button></div></div>
+        <div class="opt"><label for="opa">对话框不透明度</label><div class="rng"><input type="range" id="opa" min="20" max="100"><span class="val" id="opav"></span></div></div>
+        <div id="pvw"></div>
+      </div>
+      <div class="pane" id="pV">
+        <div class="opt"><span>界面布局</span><div class="seg" data-k="ui"><button data-v="auto">自动</button><button data-v="pc">电脑</button><button data-v="mob">手机</button></div></div>
+        <div class="opt"><span>竖屏时</span><div class="seg" data-k="rot"><button data-v="1">自动横置画面</button><button data-v="0">提示旋转</button></div></div>
+        <div class="opt"><span>画面震动</span><div class="seg" data-k="shake"><button data-v="1">开</button><button data-v="0">关</button></div></div>
+        <div class="opt"><span>闪光与动效</span><div class="seg" data-k="motion"><button data-v="1">开</button><button data-v="0">减弱</button></div></div>
+        <div class="opt" id="fsRow"><span>全屏</span><div><button class="dbtn" id="fsB">进入全屏</button></div></div>
+      </div>
+      <div class="pane" id="pP">
+        <div class="opt"><span>预设方案</span><div id="presets"><button class="dbtn" data-p="def">默认</button> <button class="dbtn" data-p="read">阅读舒适</button> <button class="dbtn" data-p="quiet">安静省电</button> <button class="dbtn" data-p="fast">快速重玩</button></div></div>
+        <div class="opt"><span>快进范围</span><div class="seg" data-k="skipAll"><button data-v="0">仅已读</button><button data-v="1">全部</button></div></div>
+        <div class="opt"><span>遇到选项后</span><div class="seg" data-k="keepMode"><button data-v="0">停止自动/快进</button><button data-v="1">保持</button></div></div>
+        <div class="opt"><span>好感徽章</span><div class="seg" data-k="hud"><button data-v="1">显示</button><button data-v="0">隐藏</button></div></div>
+        <div class="opt"><span>数值变化提示</span><div class="seg" data-k="afft"><button data-v="1">显示</button><button data-v="0">隐藏</button></div></div>
+        <div class="opt"><span>已读文字</span><div class="seg" data-k="rdc"><button data-v="1">变淡显示</button><button data-v="0">不区分</button></div></div>
+      </div>
+      <div class="pane" id="pD">
+        <h3 class="ai-sec">缓存</h3>
+        <div class="opt"><span>离线资源</span><div class="drow"><span id="offSt">—</span><button class="dbtn" id="offBtn">下载全部资源</button></div></div>
+        <div class="opt"><span>清除缓存</span><div class="drow"><span class="dnote" id="cacheSt">离线资源、模型列表缓存</span><button class="dbtn warn" id="cacheClearBtn">清除缓存</button></div></div>
+        <h3 class="ai-sec">数据</h3>
+        <div class="opt"><span>导出存档</span><div class="drow"><span class="dnote">下载 AI 存档文件</span><button class="dbtn" id="aiExBtn">导出</button></div></div>
+        <div class="opt"><span>游戏数据</span><div class="drow"><span class="dnote">AI 存档、成就、CG、剧情记录</span><button class="dbtn warn" id="aiClearBtn">清除数据</button></div></div>
+        <div class="opt"><span>恢复默认</span><div class="drow"><span class="dnote">声音、文字、画面等设置</span><button class="dbtn" id="rsSet">重置设置</button></div></div>
+        <div class="opt"><span>全部清空</span><div class="drow"><span class="dnote">含模型库与 Key，回到初始状态</span><button class="dbtn warn" id="allClearBtn">清空全部</button></div></div>
+        <div class="hint">AI 存档、成就、剧情记录、道具都只保存在这台设备的浏览器里。想换设备或防止丢失，请先「导出存档」，再到新设备用模型库里同样的设置继续玩。</div>
+      </div>
+      <div class="pane" id="pAI">
+        <h3 class="ai-sec">AI 模型库</h3>
+        <div class="hint">一个库里存多个模型：每个条目有名字、类型、Base、Key、模型名。文字用当前生效的文字模型，图片用当前生效的图片模型。点「设为文字 / 设为图片」切换，Key 只存在这台设备的浏览器里。</div>
+        <div id="aiLibList"></div>
+        <div class="opt"><span>模型库</span><div><button class="dbtn" id="aiLibAdd">＋ 新增模型</button></div></div>
+        <div id="aiLibForm" style="display:none;flex-direction:column;gap:10px;border:1.5px solid rgba(185,169,255,.7);border-radius:12px;padding:12px;margin:6px 0">
+          <div class="opt"><label for="aiLibName">名字</label><div class="aifield"><input type="text" id="aiLibName" autocomplete="off" placeholder="比如：Agnes 默认"></div></div>
+          <div class="opt"><label for="aiLibType">类型</label><div class="aifield"><select id="aiLibType" style="flex:1;padding:9px 12px;border-radius:10px;border:1.5px solid rgba(185,169,255,.7);background:rgba(28,22,56,.72);color:#fff;font:15px var(--f-ui)"><option value="both">文字 + 图片</option><option value="text">只文字</option><option value="image">只图片</option></select></div></div>
+          <div class="opt"><label for="aiLibBase">API Base</label><div class="aifield"><input type="text" id="aiLibBase" autocomplete="off" placeholder="https://apihub.agnes-ai.com/v1"></div></div>
+          <div class="opt"><label for="aiLibKey">API Key</label><div class="aifield"><input type="text" id="aiLibKey" autocomplete="off" placeholder="填 Key，不填也能保存，玩的时候再填"></div></div>
+          <div class="opt"><label for="aiLibModel">文字模型</label><div class="aifield"><input type="text" id="aiLibModel" autocomplete="off" placeholder="agnes-3.0-flash"></div></div>
+          <div class="opt"><label for="aiLibImageModel">图片模型</label><div class="aifield"><input type="text" id="aiLibImageModel" autocomplete="off" placeholder="agnes-image-2.5-flash"></div></div>
+          <div class="opt"><label for="aiLibTemp">Temperature</label><div class="aifield"><input type="number" id="aiLibTemp" step="0.1" min="0" max="2" placeholder="0.9"></div></div>
+          <div class="opt"><label for="aiLibMaxTokens">Max Tokens</label><div class="aifield"><input type="number" id="aiLibMaxTokens" step="100" min="100" placeholder="1200"></div></div>
+          <div class="opt"><label for="aiLibSize">图片尺寸</label><div class="aifield"><input type="text" id="aiLibSize" autocomplete="off" placeholder="1024x1024"></div></div>
+          <div class="opt"><span>拉取模型列表</span><div><button class="dbtn" id="aiLibFetch" type="button">从 API 拉取</button><select id="aiLibModelPick" style="display:none;padding:8px 12px;border-radius:10px;border:1.5px solid rgba(185,169,255,.7);background:rgba(28,22,56,.72);color:#fff;font:15px var(--f-ui)"></select><span id="aiLibFetchStat" class="ai-stat"></span></div></div>
+          <div class="opt"><span></span><div><button class="dbtn" id="aiLibSave">保存</button> <button class="dbtn" id="aiLibCancel">取消</button></div></div>
+        </div>
+        <div class="opt"><span>预设</span><div><select id="aiPreset" style="padding:8px 12px;border-radius:10px;border:1.5px solid rgba(185,169,255,.7);background:rgba(28,22,56,.72);color:#fff;font:16px var(--f-ui)"><option value="">选择预设…</option><option value="agnes">Agnes（默认）</option><option value="openai">OpenAI</option><option value="deepseek">DeepSeek（文字）</option><option value="custom">自定义 / 其他兼容服务</option></select></div></div>
+        <h3 class="ai-sec">当前生效的模型（文字 / 图片）</h3>
+        <div class="hint">下面两栏只选模型，不填 Base / Key。Base、Key、模型名都在上面的「AI 模型库」里改，改完这里自动同步。</div>
+        <h3 class="ai-sec">文字生成 API（对话 / 剧情 / 选项 / 好感）</h3>
+        <div class="hint">走 OpenAI 兼容的 /v1/chat/completions。这里只选模型，不填 Base / Key——Base 和 Key 都在上面的「AI 模型库」里填。Key 只存在这台设备的浏览器里，不会提交到网上。</div>
+        <div class="opt"><label for="aiTSelect">从模型库选择</label><div class="aifield"><select id="aiTSelect" style="flex:1;padding:9px 12px;border-radius:10px;border:1.5px solid rgba(185,169,255,.7);background:rgba(28,22,56,.72);color:#fff;font:15px var(--f-ui)"></select><button class="dbtn" id="aiTEdit">编辑</button></div></div>
+        <div class="opt"><span>当前模型</span><span id="aiTCur" class="ai-cur">—</span></div>
+        <div class="opt"><span>测试</span><div><button class="dbtn" id="aiTTest">测试文字连接</button><span id="aiTStat" class="ai-stat"></span></div></div>
+        <h3 class="ai-sec">图片生成 API（AI 按剧情生成 CG，可选）</h3>
+        <div class="hint">走 OpenAI 兼容的 /v1/images/generations。不填也能玩，AI 只用现有背景和 CG；填了之后 AI 会在关键剧情时刻现画 CG。这里只选模型，不填 Base / Key——都在上面的「AI 模型库」里填。</div>
+        <div class="opt"><label for="aiISelect">从模型库选择</label><div class="aifield"><select id="aiISelect" style="flex:1;padding:9px 12px;border-radius:10px;border:1.5px solid rgba(185,169,255,.7);background:rgba(28,22,56,.72);color:#fff;font:15px var(--f-ui)"></select><button class="dbtn" id="aiIEdit">编辑</button></div></div>
+        <div class="opt"><span>当前模型</span><span id="aiICur" class="ai-cur">—</span></div>
+        <div class="opt"><span>测试</span><div><button class="dbtn" id="aiITest">测试图片连接</button><span id="aiIStat" class="ai-stat"></span></div></div>
+      </div>
+    </div>
+  </div></div>
+
+  <div id="endc"><small id="eT"></small><h2 id="eN"></h2><p id="eG"></p><p id="eC"></p><div id="eChart"></div><div class="eBtns"><button class="btn" id="eCont" style="display:none">继续这个故事</button><button class="btn" id="eB">回到标题</button></div></div>
+  <div id="cfm"><div class="cb"><p id="cfmt"></p><div class="row"><button class="dbtn warn" id="cfmY">确定</button><button class="dbtn" id="cfmZ" style="display:none"></button><button class="dbtn" id="cfmN">取消</button></div></div></div>
+  <div id="mg"><div class="mgb"><h3 id="mgt"></h3><p id="mgh"></p><div id="mgbar"><i id="mgz"></i><b id="mgm"></b></div><div id="mgs"></div><button class="btn" id="mgbtn">点击！</button><button class="btn" id="mgsk" style="width:160px;font-size:20px;padding:8px 0">跳过</button></div></div>
+  <div id="ph"><div class="pb"><div class="pt" id="pht"></div><div id="phm"></div><div class="pn">点击继续 ▶</div></div></div>
+  <div id="toast"></div>
+</div>
+</div>
+<div id="rot">横屏游玩体验更佳（旋转手机，或在设置 › 画面里开启“自动横置画面”）</div>
+<script src="js/config.js"></script>
+<script src="js/dsl.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/data/characters.js"></script>
+<script src="js/data/story-bible.js"></script>
+<script src="js/data/ai-assets.js"></script>
+<script src="js/ai-config.js"></script>
+<script src="js/ai-tools.js"></script>
+<script src="js/ai-engine.js"></script>
+<script src="js/ai-ui.js"></script>
+</body>
+</html>

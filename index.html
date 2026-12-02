@@ -65,8 +65,15 @@
     <div class="row"><button class="btn" id="sGo" style="width:260px">进入学院路</button><button class="btn" id="sBack" style="width:200px">返回</button></div>
   </div></div>
 
-  <div class="scr" id="aiSetup"><div class="panel"><button class="mb x" data-close="aiSetup">关闭 ✕</button><h2>AI 模式 · 随机开局</h2>
-    <div class="hint">AI 会现编一个全新的随机故事（不走原剧本）。下面是本次的随机开局，不喜欢可以重抽；也可以继续上次没讲完的 AI 故事。</div>
+  <div class="scr" id="aiSetup"><div class="panel"><button class="mb x" data-close="aiSetup">关闭 ✕</button><h2>AI 模式 · 选择开局</h2>
+    <div class="hint">AI 会现编一个全新的随机故事（不走原剧本）。三种开局方式：AI 现编、自己写、固定开局随机抽；也可以继续上次没讲完的 AI 故事。</div>
+    <div class="row ai-mode-row"><button class="btn ai-mode on" id="aiModeAI" style="width:170px">🤖 AI 现编</button><button class="btn ai-mode" id="aiModeCustom" style="width:170px">✍️ 自己写开局</button><button class="btn ai-mode" id="aiModeFixed" style="width:170px">🎲 固定开局</button></div>
+    <div id="aiCustomBox" style="display:none">
+      <div class="row"><label for="aiCustomPlace">场景</label><select id="aiCustomPlace" style="flex:1"></select></div>
+      <div class="row" style="align-items:flex-start"><label>在场角色</label><div id="aiCustomChars" class="ai-chars"></div></div>
+      <div class="row" style="align-items:flex-start"><label for="aiCustomText">开局剧情</label><textarea id="aiCustomText" rows="4" maxlength="120" placeholder="写一段开局：比如在哪里、发生了什么、谁在场（5~120 字）。AI 会从你写的开场继续往下编。"></textarea></div>
+      <div class="hint">写了一半可以先切去别的模式再回来，草稿不会丢；空着不写点开始会提示你先写点东西。</div>
+    </div>
     <div id="aiOpenTxt" class="ai-open"></div>
     <div id="aiOpenNote" class="ai-open-note"></div>
     <div class="row"><button class="btn" id="aiReRoll" style="width:260px">🎲 随机开局（重抽）</button><button class="btn" id="aiStart" style="width:260px">开始 AI 故事</button></div>

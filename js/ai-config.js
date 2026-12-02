@@ -75,9 +75,9 @@ return lib;
 function aiModelDefaults(){
 var now=Date.now();
 return [
-{id:'m-agnes',name:'Agnes 默认',type:'both',base:'https://apihub.agnes-ai.com/v1',apiKey:'sk-NrLx1vpkfG6Mq4ERP9lalxbrVJ04dDsMsglTwQlHp2kKrahI',model:'agnes-3.0-flash',imageModel:'agnes-image-2.5-flash',temperature:0.9,maxTokens:1200,size:'1024x1024',createdAt:now},
-{id:'m-OpenAI',name:'OpenAI',type:'both',base:'https://cc.nuoda.vip/v1',apiKey:'sk-TkAFVr1BAtWK7zyYmCrTad1lhy25zfOwJlpGEMJxwDoxxTE5',model:'gpt-4o-mini',imageModel:'dall-e-3',temperature:0.9,maxTokens:1200,size:'1024x1024',createdAt:now+1},
-{id:'m-deepseek',name:'DeepSeek',type:'text',base:'https://cc.nuoda.vip/v1',apiKey:'sk-TkAFVr1BAtWK7zyYmCrTad1lhy25zfOwJlpGEMJxwDoxxTE5',model:'deepseek-chat',imageModel:'',temperature:0.9,maxTokens:1200,size:'1024x1024',createdAt:now+2}
+{id:'m-agnes',name:'Agnes 默认',type:'both',base:'https://apihub.agnes-ai.com/v1',apiKey:'',model:'agnes-3.0-flash',imageModel:'agnes-image-2.5-flash',temperature:0.9,maxTokens:1200,size:'1024x1024',createdAt:now},
+{id:'m-openai',name:'OpenAI',type:'both',base:'https://api.openai.com/v1',apiKey:'',model:'gpt-4o-mini',imageModel:'dall-e-3',temperature:0.9,maxTokens:1200,size:'1024x1024',createdAt:now+1},
+{id:'m-deepseek',name:'DeepSeek',type:'text',base:'https://api.deepseek.com/v1',apiKey:'',model:'deepseek-chat',imageModel:'',temperature:0.9,maxTokens:1200,size:'1024x1024',createdAt:now+2}
 ];
 }
 function aiModelsRaw(){

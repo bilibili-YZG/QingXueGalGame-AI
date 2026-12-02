@@ -475,6 +475,14 @@ body{background:#0c0a1a;color:var(--paper);font-family:var(--f-ui);overflow:hidd
 #stage.mob .ai-plot-turn .ph,#stage.mob .ai-plot-turn .meta{font-size:19px}
 .ai-open{white-space:pre-line;padding:18px 22px;border-radius:14px;border:1.5px solid rgba(185,169,255,.5);background:rgba(255,255,255,.04);font-size:19px;line-height:1.7;color:rgba(233,227,255,.92);margin:6px 0 10px}
 .ai-open-note{font-size:15px;line-height:1.5;color:rgba(233,227,255,.62);margin:0 4px 8px;min-height:20px}
+.ai-mode-row{margin:4px 0 8px}
+.ai-mode-row .ai-mode{opacity:.65}
+.ai-mode-row .ai-mode.on{opacity:1;border-color:rgba(185,169,255,.9);background:rgba(185,169,255,.18)}
+#aiCustomBox textarea{flex:1;min-height:88px;resize:vertical;border-radius:10px;border:1.5px solid rgba(185,169,255,.5);background:rgba(255,255,255,.05);color:rgba(233,227,255,.92);font-size:16px;line-height:1.6;padding:10px 12px;font-family:inherit}
+#aiCustomBox select{border-radius:10px;border:1.5px solid rgba(185,169,255,.5);background:#2a2440;color:rgba(233,227,255,.92);font-size:16px;padding:8px 10px}
+.ai-chars{display:flex;flex-wrap:wrap;gap:6px;flex:1}
+.ai-chars label{display:flex;align-items:center;gap:4px;font-size:15px;color:rgba(233,227,255,.85);border:1px solid rgba(185,169,255,.4);border-radius:999px;padding:4px 10px;cursor:pointer}
+.ai-chars input{accent-color:#b9a9ff}
 .ai-sec{font:600 22px var(--f-ui);color:#fff;margin:10px 0 -4px;letter-spacing:.08em}
 .aifield{flex:1;display:flex;gap:8px;min-width:0}
 .aifield input{flex:1;min-width:0;padding:9px 12px;border-radius:10px;border:1.5px solid rgba(185,169,255,.7);background:rgba(28,22,56,.72);color:#fff;font:15px var(--f-ui)}

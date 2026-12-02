@@ -34,8 +34,9 @@ var i=Math.floor(Math.random()*RANDOM_OPENINGS.length);
 return RANDOM_OPENINGS[i];
 }
 function aiOpeningText(o){
-var names=o.chars.map(function(id){return CHARACTERS[id]?CHARACTERS[id].name:id}).join('、');
-return '\n在场：'+names+'\n'+o.hook;
+var names=(o.chars||[]).map(function(id){return CHARACTERS[id]?CHARACTERS[id].name:id}).join('、');
+/* 开场事件必须写进开局文本：【开局】上下文和设置面板都靠它，不然 AI 不知道本局从什么事件开始 */
+return '\n开场事件：'+(o.event||'')+'\n在场：'+names+'\n'+(o.hook||'');
 }
 /* ---- 新局 / 继续 ---- */
 function aiNewState(pn,pg,opening){
@@ -43,7 +44,7 @@ return {v:1,pn:pn,pg:pg,sex:'b',aff:{cyj:0},bg:'07_school_gate_sakura',bgm:'Upbe
 cy:{on:false,o:'sch',e:'nrm'},np:{on:false,id:'',e:'nrm',side:'l'},
 scene:'开场',turn:0,seed:opening.id+'-'+Date.now(),opening:opening.id,
 openingText:aiOpeningText(opening),history:[],summary:'',memos:[],swp:{},met:{},ended:false,cgCount:0,endings:[],epiFrom:null,
-events:[],items:[],snaps:[],genderLog:[],backtrackNote:null /* 喂给 AI 的近期事件：变性/场景/好感/CG/结局，按时间顺序；buildAiContext 每回合取最近 5 条 */};
+events:[],items:[{id:'it_potion',name:'神秘小药水',desc:'喝下去会变性（男变女、女变男）。在背包里点“给常一江喝”，和点药水面板一样；AI 也能在剧情里让常一江喝下它。',to:'player',givenAt:0}],snaps:[],genderLog:[],lastToolCalls:[],backtrackNote:null /* 喂给 AI 的近期事件：变性/场景/好感/CG/结局，按时间顺序；buildAiContext 每回合取最近 5 条 */};
 }
 function aiSave(){
 if(!AIS)return;
@@ -65,6 +66,7 @@ if(s.epiFrom===undefined)s.epiFrom=null;
 if(!Array.isArray(s.items))s.items=[];
 if(!Array.isArray(s.snaps))s.snaps=[];
 if(!Array.isArray(s.genderLog))s.genderLog=[]; /* 旧存档没有变性记录时补上 */
+if(!Array.isArray(s.lastToolCalls))s.lastToolCalls=[]; /* 旧存档没有上回合操作记录时补上 */
 s.busy=false; /* 读档永远从“不在回合中”开始 */
 return s}catch(e){return null}
 }
@@ -73,9 +75,11 @@ return s}catch(e){return null}
    以前回调直接丢了，选项永远出不来、故事就卡住了。现在跳过也会跑完回调。 */
 var aiTyping=false,aiTmr=null,aiFull='',aiCi=0,aiDoneCb=null;
 /* 点一下推进一句：每句打完字先停住等玩家点（aiWaiting），点舞台/按空格回车才播下一句；
-   只有自动播放（aiAuto）开着时才按句长自动往下播，快进（aiSkipTurn / fast）则整回合直接播完。
+   只有自动播放（aiAuto）开着时才按句长自动往下播；快进（aiFFOn）是本回合的临时加速：
+   打字变快、每句播完停 250ms 就自动进下一句，但每句仍然逐句出现、能看清，播完才出选项。
    aiWaitCb 存的是“播完这句后要做的事”（下一句 / 出选项），和 aiDoneCb 一样不能丢。 */
 var aiWaiting=false,aiWaitCb=null,aiWaitTmr=null,aiFastLine=false;
+var aiFFOn=false,aiFFTimer=null,aiFFCb=null; /* 快进进行中：aiFFOn 本回合有效；aiFFTimer 是句间 250ms 的定时器 */
 function aiAutoDelay(len){var B=aiBridge(),st=B.getSettings?B.getSettings():{};return 500+len*(120-(st.aut==null?60:st.aut))}
 function aiAdvance(){
 if(!aiWaiting)return;
@@ -91,8 +95,9 @@ else if(aiWaitTmr){clearTimeout(aiWaitTmr);aiWaitTmr=null}
 }
 function aiType(text,name,done,fast){
 var B=aiBridge(), st=B.getSettings?B.getSettings():{};
-fast=fast||aiSkipTurn;aiFastLine=!!fast; /* 快进是按本回合算的：中途按了快进，后面的句也直接播完 */
-var sp=(st.spd>=100||aiAuto||fast)?0:Math.max(8,70-(st.spd||60)*.62);
+if(aiSkipTurn){fast=true;aiFFOn=true;aiSkipTurn=false} /* 中途按了快进：立刻接管本回合，顺便清掉触发器，免得漏到下一回合 */
+fast=fast||aiFFOn;aiFastLine=!!fast; /* 快进只管本回合 */
+var sp=fast?6:((st.spd>=100||aiAuto)?0:Math.max(8,70-(st.spd||60)*.62)); /* 快进：每字 6ms，比正常约 33ms 快得多，但字是逐个打出来的，不是瞬间整句 */
 aiEl('nm').textContent=name||'';aiEl('nm').className=name?'':'none';
 aiEl('tx').className=name?'':'nar';aiEl('tx').textContent='';
 aiEl('box').classList.add('on');aiShowMenu(); /* 底栏常驻：打字时菜单栏也留着，不再收起来 */
@@ -110,20 +115,24 @@ if(!aiTyping&&!aiDoneCb)return;
 aiTyping=false;aiEl('tx').textContent=aiFull;aiEl('nx').style.visibility='visible';
 var cb=aiDoneCb;aiDoneCb=null;
 if(!cb)return;
-if(aiSkipTurn||aiFastLine){aiFastLine=false;cb();return} /* 快进：不等点，直接播下一句 */
+if(aiFFOn||aiFastLine){aiFastLine=false;aiFFCb=cb;aiFFTimer=setTimeout(function(){aiFFTimer=null;aiFFCb=null;cb()},250);return} /* 快进：不等点，停 250ms 就自动播下一句（逐句出现，不是跳过） */
 aiWaitCb=cb;aiWaiting=true;
 if(aiAuto)aiWaitTmr=setTimeout(aiAdvance,aiAutoDelay(aiFull.length)); /* 自动播放：按句长停一会儿再自己往下播 */
 }
 /* ---- 逐句播放一回合：lines 一条一条来，每条换说话人/旁白 ----
    每句打完字先停住（nx ▼ 亮着），等玩家点一下舞台/按空格回车才播下一句；
-   自动播放开着时按句长自己往下播，快进时整回合直接播完。
+   自动播放开着时按句长自己往下播；快进时本回合加速播放（打字变快、句间停 250ms 自动进下一句），
+   播完本回合快进自动关掉，下一回合恢复等点击。
    done=false 的下一条是同一个人接着说（一条长话被拆成两条）；
    只有最后一条 done=true 时整回合才算讲完（解析器已保证），点完它才出选项。 */
 function aiLineName(sp){
 if(!sp)return '';
 if(sp==='C'||sp==='cyj')return '常一江';
 if(sp==='P'||sp==='player')return (AIS&&AIS.pn)?AIS.pn:'你';
-return CHARACTERS[sp]?CHARACTERS[sp].name:sp;
+if(CHARACTERS[sp])return CHARACTERS[sp].name;
+/* 性转版代号（zmyx/ljyx 等）没有独立条目，按原角色显示名字 */
+if(typeof sp==='string'&&/x$/.test(sp)&&CHARACTERS[sp.slice(0,-1)])return CHARACTERS[sp.slice(0,-1)].name;
+return sp;
 }
 function aiTurnLines(turn){
 if(turn&&turn.lines&&turn.lines.length)return turn.lines;
@@ -139,10 +148,10 @@ var chs=aiEl('chs');if(chs)chs.classList.remove('on');
 var free=aiEl('aiFree');if(free)free.classList.add('on'); /* 台词出来时输入行回到对话框上方 */
 aiShowMenu(); /* 正常模式的菜单栏也回来：台词出现时和剧本模式一样显示 */
 aiSyncPotionBtn(); /* m13：状态变了，同步一次药水按钮 */
-var fast=aiSkipTurn;aiSkipTurn=false; /* 快进只管本回合，播完就清掉 */
+var fast=aiSkipTurn;aiSkipTurn=false;aiFFOn=!!fast; /* 快进只管本回合：进回合时接管，播完就清掉 */
 var i=0;
 (function next(){
-if(i>=lines.length){if(done)done();return}
+if(i>=lines.length){aiFFOn=false;aiSkipTurn=false;if(done)done();return}
 var ln=lines[i++];
 /* 台词级 actions：播到这句先执行它的 actions 再打字（换场景/立绘/音乐/给道具立即生效，
    CG 生成失败只记、不弹窗不卡回合——runActions 内部已经 catch 成 {ok:false}）。
@@ -227,8 +236,19 @@ set('mLog',function(){aiPlotOpen()});
 /* 自动：打字机自动播完每句（选项还是玩家自己选，不替玩家选）；
    开着时正在等的这句也按句长自动往下播，关掉就停住等点。 */
 set('mAuto',function(){aiSetAuto(!aiAuto);aiToast(aiAuto?'自动播放：开（台词自动往下播，选项还是你选）':'自动播放：关（每句等你点一下再往下播）')});
-/* 快进：本回合直接播完（只管本回合）；正在等点时也直接往下冲 */
-set('mSkip',function(){aiSkipTurn=true;if(aiTyping)aiDoneTyping();else if(aiWaiting)aiAdvance();aiToast('快进：本回合直接播完')});
+/* 快进：本回合加速播放（打字变快、句间自动进下一句），播完本回合自动关掉；
+   再点一次就取消，回到正常速度。自动播放开关的状态不动，快进只是临时加速。 */
+set('mSkip',function(){
+if(aiFFOn||aiSkipTurn||aiFFTimer){
+aiFFOn=false;aiSkipTurn=false;aiFastLine=false;
+if(aiFFTimer){clearTimeout(aiFFTimer);aiFFTimer=null}
+var cb=aiFFCb;aiFFCb=null;
+if(cb){cb();aiToast('快进已取消，恢复正常速度')}
+else if(aiTyping){aiDoneTyping();aiToast('快进已取消，恢复正常速度')}
+else aiToast('快进已取消，恢复正常速度');
+return;
+}
+aiSkipTurn=true;if(aiTyping)aiDoneTyping();else if(aiWaiting)aiAdvance();aiToast('快进：本回合加速播放')});
 /* 回溯：真回退到之前某回合，好感/场景/立绘/音乐/道具都还原，未来的剧情作废，AI 也不再记得 */
 set('mRw',function(){aiBacktrackOpen()});
 /* 存档/读档：走 AI 存档，不走剧本的存档槽 */
@@ -258,7 +278,8 @@ Object.keys(aiMenuOrig).forEach(function(k){
 if(k.indexOf('qm:')===0){var sel=k==='qm:qs'?'#qm [data-f="qs"]':k==='qm:ql'?'#qm [data-f="ql"]':'#qm [data-q="exFile"]';var b=document.querySelector(sel);if(b)b.onclick=aiMenuOrig[k]}
 else{var e=aiEl(k);if(e)e.onclick=aiMenuOrig[k]}
 });
-aiMenuOrig={};aiAuto=false;aiSkipTurn=false;aiHidden=false;
+aiMenuOrig={};aiAuto=false;aiSkipTurn=false;aiHidden=false;aiFFOn=false;aiFastLine=false;
+if(aiFFTimer){clearTimeout(aiFFTimer);aiFFTimer=null}aiFFCb=null;
 var a=aiEl('mAuto');if(a)a.classList.remove('act');
 }
 /* ---- 回合主流程 ----
@@ -340,9 +361,19 @@ if(id!=='cyj')aiSyncAffToBridge();
 if(id==='cyj'&&nv>=50)aiAchUnlock('ai_heart');
 },
 onImage:function(url,prompt,moment){
+if(cgList.some(function(c){return c.url===url}))return; /* 同一张图只记一次：回合级 + 台词级重复调用时复用的那次不进这里，万一漏网也拦住 */
 cgList.push({url:url,moment:moment||''});
 aiAddCG(url,prompt,moment);
 aiShowCG(url,'AI 生成 · '+moment);
+},
+findCG:function(prompt,moment){ /* 跨回合复用：同一画面（prompt 或 moment 相同）之前生成过就返回那张的 url */
+var norm=function(s){return String(s||'').replace(/\s+/g,' ').trim().toLowerCase().slice(0,120)};
+var pk=norm(prompt),mk=norm(moment);
+var pool=aiCGSession.concat(aiGet(AI_CG_KEY,[]));
+for(var i=0;i<pool.length;i++){var c=pool[i];if(!c||!c.url)continue;
+if(pk&&norm(c.prompt)===pk)return {url:c.url,moment:c.moment||''};
+if(mk&&norm(c.moment)===mk)return {url:c.url,moment:c.moment||''}}
+return null;
 },
 showCG:function(u,cap){aiShowCG(u,cap)},
 requestItemImage:function(it,p){aiItemImage(it,p)},
@@ -394,7 +425,9 @@ if(r.tool==='giveItem'&&r.item)changes.push('获得道具：'+r.item.name);
 });
 aiPlotRecord({turn:AIS.turn,time:Date.now(),playerAction:playerAction,scene:AIS.scene,bg:AIS.bg,bgm:AIS.bgm,
 lines:JSON.parse(JSON.stringify(turn.lines||[])),options:turn.options||[],aff:affDeltas,cg:cgList.map(function(c){return {moment:c.moment||''}}),cgFail:!!turn._cgFail,changes:changes,
+tools:(turn._plotResults||[]).map(aiToolSummary).filter(function(s){return !!s}),
 ending:turn.ending?{id:turn.ending.endingId,epilogue:turn.ending.epilogue||''}:null});
+AIS.lastToolCalls=((turn._plotResults||[]).map(aiToolSummary).filter(function(s){return !!s}));
 })();
 AIS.busy=false;
 AIS.options=(turn.options&&turn.options.length)?turn.options.slice():AIS.options; /* M8：记住本回合的选项，读档后才能恢复 */
@@ -449,8 +482,10 @@ aiDoTurn(text,false);
 var aiCGSession=[];
 function aiAddCG(url,prompt,moment){
 var item={url:url,prompt:prompt,moment:moment||'',turn:AIS?AIS.turn:0,time:Date.now()};
-if(String(url||'').indexOf('data:')===0){aiCGSession.push(item);aiToast('CG 已生成（本局内可看，base64 图不进本地存档）')}
-else{var g=aiGet(AI_CG_KEY,[]);g.push(item);aiSet(AI_CG_KEY,g)}
+if(String(url||'').indexOf('data:')===0){
+if(aiCGSession.some(function(c){return c.url===url}))return; /* 同一张图只收一次 */
+aiCGSession.push(item);aiToast('CG 已生成（本局内可看，base64 图不进本地存档）')}
+else{var g=aiGet(AI_CG_KEY,[]);if(g.some(function(c){return c.url===url}))return;g.push(item);aiSet(AI_CG_KEY,g)}
 if(AIS)AIS.cgCount=(AIS.cgCount||0)+1;
 aiAchUnlock('ai_cg');
 aiRenderGal();
@@ -467,6 +502,7 @@ function aiRenderGal(){
 var g=aiEl('aiGalGrid');if(!g)return;
 var list=aiGet(AI_CG_KEY,[]);
 var all=aiCGSession.slice().reverse().concat(list.slice().reverse()); /* 本局内存里的 base64 图在前，已存的在后 */
+var seen={};all=all.filter(function(c){if(!c||!c.url||seen[c.url])return false;seen[c.url]=1;return true}); /* 画廊按 url 去重：同一张只显示一次（旧存档里已有的重复也拦住） */
 g.innerHTML=all.length?'':'<p class="hint">还没有 AI 生成的 CG。AI 在关键剧情时刻会自动生成。</p>';
 all.forEach(function(c){
 var d=document.createElement('div');d.className='ai-cgc'; /* m4：AI 画廊用专属类名，别再和剧本鉴赏的 .cgc 共用 */
@@ -517,6 +553,7 @@ return l;
 function aiPlotEntryEvents(entry){
 var evs=[];
 if(!entry)return evs;
+if(entry.opening)evs.push({turn:entry.turn||0,time:entry.time||Date.now(),kind:'opening',text:'开局：'+String(entry.opening)});
 if(entry.event)evs.push({turn:entry.turn||0,time:entry.time||Date.now(),kind:'gender',text:String(entry.event)});
 if(entry.aff&&entry.aff.length)evs.push({turn:entry.turn||0,time:entry.time||Date.now(),kind:'aff',text:'好感变化：'+entry.aff.map(function(a){return aiLineName(a.id)+' '+(a.delta>0?'+':'')+a.delta+'（现在 '+a.now+' / 72）'}).join('，')});
 if(entry.changes&&entry.changes.length)evs.push({turn:entry.turn||0,time:entry.time||Date.now(),kind:'change',text:'变化：'+entry.changes.join('；')});
@@ -531,12 +568,37 @@ if(!r)return {tool:'',ok:false};
 var m={tool:r.tool||'',ok:!!r.ok,moment:r.moment||'',error:r.error||''};
 if(r.id!==undefined)m.id=r.id;
 if(r.expression!==undefined)m.expression=r.expression;
+if(r.outfit!==undefined)m.outfit=r.outfit;
+if(r.swapped!==undefined)m.swapped=r.swapped;
+if(r.genderChanged!==undefined)m.genderChanged=r.genderChanged;
 if(r.background!==undefined)m.background=r.background;
 if(r.bgm!==undefined)m.bgm=r.bgm;
 if(r.delta!==undefined)m.delta=r.delta;
 if(r.now!==undefined)m.now=r.now;
 if(r.item&&r.item.name)m.item={name:r.item.name};
+if(r.shown!==undefined)m.shown=r.shown;
+if(r.endingId!==undefined)m.endingId=r.endingId;
+if(r.reused!==undefined)m.reused=r.reused; /* CG 复用：剧情记录里不再重复记一张 */
 return m;
+}
+/* 工具调用一句话：剧情记录 + 下回合上下文用（工具名 + 关键参数）。 */
+function aiToolSummary(r){
+if(!r||!r.ok||!r.tool)return '';
+switch(r.tool){
+case 'switchScene':return '切换场景：'+(r.background||'');
+case 'switchMusic':return '切换音乐：'+(r.bgm||'');
+case 'switchSprite':{
+if(r.id==='cyj'&&r.genderChanged)return '🧪 常一江喝下药水，变成'+(r.swapped?'女生':'男生');
+return '立绘：'+aiLineName(r.id)+'（'+(r.expression||'nrm')+(r.outfit?'·'+r.outfit:'')+(r.swapped?'·性转':'')+'）'}
+case 'hideSprite':return '撤下立绘：'+aiLineName(r.id);
+case 'addAffection':return '好感：'+aiLineName(r.id)+' '+(r.delta>0?'+':'')+r.delta+'（现在 '+r.now+'）';
+case 'giveItem':return '获得道具：'+(r.item?r.item.name:'');
+case 'showItem':return '展示道具：'+(r.item?r.item.name:'');
+case 'generateCG':return r.reused?'':('生成 CG：'+(r.moment||'AI CG'));
+case 'showCG':return '展示 CG：'+(r.shown||'');
+case 'endGame':return '结局：'+(r.endingId||'');
+default:return r.tool;
+}
 }
 function aiPlotRecord(entry){
 if(!AIS)return;
@@ -572,10 +634,12 @@ if(r.tool==='switchSprite')changes.push('立绘：'+aiLineName(r.id)+'（'+r.exp
 if(r.tool==='hideSprite')changes.push('立绘撤下：'+aiLineName(r.id));
 if(r.tool==='giveItem'&&r.item)changes.push('获得道具：'+r.item.name);
 if(r.tool==='addAffection'&&r.id!==undefined)affs.push({id:r.id,delta:r.delta,now:r.now});
-if(r.tool==='generateCG')cgs.push({moment:r.moment||''});
+if(r.tool==='generateCG'&&!r.reused)cgs.push({moment:r.moment||''});
 });
 (turn._plotResults||[]).forEach(function(r){if(r&&r.tool==='generateCG'&&!r.ok)cgFail=true});
 entry.changes=changes;entry.aff=affs;entry.cg=cgs;entry.cgFail=cgFail;
+entry.tools=(turn._plotResults||[]).map(aiToolSummary).filter(function(s){return !!s});
+AIS.lastToolCalls=entry.tools.slice(); /* 下回合上下文【上回合操作】就读它；回溯/读档靠快照恢复 */
 entry.bg=AIS.bg;entry.bgm=AIS.bgm;
 var lineChanges=[],lineAffs=[],lineCgs=[];
 if(AIS.bg!==oldBg)lineChanges.push('背景：'+AIS.bg);
@@ -586,7 +650,7 @@ if(r.tool==='switchSprite')lineChanges.push('立绘：'+aiLineName(r.id)+'（'+r
 if(r.tool==='hideSprite')lineChanges.push('立绘撤下：'+aiLineName(r.id));
 if(r.tool==='giveItem'&&r.item)lineChanges.push('获得道具：'+r.item.name);
 if(r.tool==='addAffection'&&r.id!==undefined)lineAffs.push({id:r.id,delta:r.delta,now:r.now});
-if(r.tool==='generateCG')lineCgs.push({moment:r.moment||''});
+if(r.tool==='generateCG'&&!r.reused)lineCgs.push({moment:r.moment||''});
 });
 if(!Array.isArray(AIS.events))AIS.events=[];
 aiPlotEntryEvents({turn:AIS.turn,time:Date.now(),aff:lineAffs,changes:lineChanges,cg:lineCgs}).forEach(function(e){AIS.events.push(e)});
@@ -601,10 +665,11 @@ return l.turns||[];
 function aiPlotMatch(t,q){
 if(!q)return true;
 q=String(q).toLowerCase(); /* m20：搜索不区分大小写，还能搜代号（ljy） */
-var hay=[t.playerAction||'',t.scene||'',t.event||''];
+var hay=[t.playerAction||'',t.scene||'',t.event||'',t.opening||''];
 (t.lines||[]).forEach(function(ln){hay.push(ln.speaker||'');hay.push(aiLineName(ln.speaker));hay.push(ln.text||'')});
 (t.aff||[]).forEach(function(a){hay.push(a.id||'');hay.push(aiLineName(a.id))});
 (t.changes||[]).forEach(function(c){hay.push(c)});
+(t.tools||[]).forEach(function(c){hay.push(c)});
 (t.cg||[]).forEach(function(c){hay.push(c.moment||'')});
 return hay.join(' ').toLowerCase().indexOf(q)>=0;
 }
@@ -629,14 +694,15 @@ if(!aiPlotMatch(t,q))return;
 shown++;
 var d=document.createElement('div');d.className='ai-plot-turn'+(t.undone?' undone':'');
 var h=document.createElement('div');h.className='ph';
-h.textContent='第 '+t.turn+' 回合 · '+new Date(t.time).toLocaleString()+(t.scene?' · '+t.scene:'')+(t.undone?' · （已回溯作废）':'');
+h.textContent=(t.turn===0?'开局':('第 '+t.turn+' 回合'))+' · '+new Date(t.time).toLocaleString()+(t.scene?' · '+t.scene:'')+(t.undone?' · （已回溯作废）':'');
 d.appendChild(h);
-if(aiPlotScope==='cur'&&!t.undone&&AIS&&t.turn<AIS.turn&&(AIS.snaps||[]).some(function(sn){return sn.turn===t.turn})){
+if(t.turn>0&&aiPlotScope==='cur'&&!t.undone&&AIS&&t.turn<AIS.turn&&(AIS.snaps||[]).some(function(sn){return sn.turn===t.turn})){
 var jb=document.createElement('button');jb.className='dbtn';jb.textContent='↶ 回到这一回合';
 jb.onclick=function(e){e.stopPropagation();var p=aiEl('aiPlotLog');if(p)p.classList.remove('on');aiBacktrackTo(t.turn)};
 d.appendChild(jb);
 }
 if(t.cgFail){var cf=document.createElement('p');cf.className='meta';cf.textContent='🖼 CG 生成失败（图片 API 未配置或生成失败），本回合没有 CG，剧情继续。';d.appendChild(cf)}
+if(t.opening){var op=document.createElement('p');op.className='ev';op.textContent='🎬 开局：'+t.opening;d.appendChild(op)}
 if(t.event){var ev=document.createElement('p');ev.className='ev';ev.textContent=t.event;d.appendChild(ev)}
 if(t.playerAction){var pa=document.createElement('p');pa.className='cho';pa.textContent='你选了：'+t.playerAction;d.appendChild(pa)}
 (t.lines||[]).forEach(function(ln){
@@ -652,6 +718,9 @@ d.appendChild(m);
 }
 if(t.changes&&t.changes.length){
 var c=document.createElement('p');c.className='meta';c.textContent=t.changes.join('　·　');d.appendChild(c);
+}
+if(t.tools&&t.tools.length){
+var tl=document.createElement('p');tl.className='meta';tl.textContent='🔧 操作：'+t.tools.join('；');d.appendChild(tl);
 }
 if(t.cg&&t.cg.length){
 var g=document.createElement('p');g.className='meta';g.textContent='🖼 CG：'+t.cg.map(function(x){return x.moment||'AI CG'}).join('、');d.appendChild(g);
@@ -689,12 +758,14 @@ if(!turns.length){aiToast('还没有记录可以导出',1);return}
 var l=aiPlotGet();
 var L=['学院路物语 · AI 模式剧情记录','导出时间：'+new Date().toLocaleString()+'　本局开始：'+(aiPlotScope==='prev'&&l.prev?new Date(l.prev.storyStart).toLocaleString():(l.storyStart?new Date(l.storyStart).toLocaleString():'—')),''];
 turns.forEach(function(t){
-L.push('第 '+t.turn+' 回合 · '+new Date(t.time).toLocaleString()+(t.scene?' · 场景：'+t.scene:''));
+L.push((t.turn===0?'开局':('第 '+t.turn+' 回合'))+' · '+new Date(t.time).toLocaleString()+(t.scene?' · 场景：'+t.scene:''));
+if(t.opening)L.push('【开局】'+t.opening);
 if(t.event)L.push(t.event);
 if(t.playerAction)L.push('【你选了】'+t.playerAction);
 (t.lines||[]).forEach(function(ln){L.push(ln.kind==='narrate'?'（旁白）'+ln.text:aiLineName(ln.speaker)+'：'+ln.text)});
 if(t.aff&&t.aff.length)L.push('【好感】'+t.aff.map(function(a){return aiLineName(a.id)+' '+(a.delta>0?'+':'')+a.delta+'（'+a.now+'）'}).join('，'));
 if(t.changes&&t.changes.length)L.push('【变化】'+t.changes.join('；'));
+if(t.tools&&t.tools.length)L.push('【操作】'+t.tools.join('；'));
 if(t.cg&&t.cg.length)L.push('【CG】'+t.cg.map(function(x){return x.moment||'AI CG'}).join('、'));
 if(t.cgFail)L.push('【CG】生成失败，已跳过（剧情继续）');
 if(t.ending)L.push('【结局】'+(AI_ENDINGS[t.ending.id]?AI_ENDINGS[t.ending.id].n:t.ending.id)+'——'+(t.ending.epilogue||''));
@@ -787,6 +858,7 @@ var sn={turn:AIS.turn,aff:JSON.parse(JSON.stringify(AIS.aff||{})),bg:AIS.bg,bgm:
 cy:JSON.parse(JSON.stringify(AIS.cy||{})),np:JSON.parse(JSON.stringify(AIS.np||{})),sex:AIS.sex||'b',
 swp:JSON.parse(JSON.stringify(AIS.swp||{})),met:JSON.parse(JSON.stringify(AIS.met||{})),
 genderLog:JSON.parse(JSON.stringify(AIS.genderLog||[])),
+lastToolCalls:(AIS.lastToolCalls||[]).slice(),
 summary:AIS.summary||'',epiFrom:(AIS.epiFrom===undefined?null:AIS.epiFrom),cgCount:AIS.cgCount||0,
 options:(AIS.options||[]).slice(),lastAction:AIS.lastAction||''};
 if(!Array.isArray(AIS.snaps))AIS.snaps=[];
@@ -834,6 +906,7 @@ AIS.turn=sn.turn;AIS.aff=JSON.parse(JSON.stringify(sn.aff));AIS.bg=sn.bg;AIS.bgm
 AIS.cy=JSON.parse(JSON.stringify(sn.cy));AIS.np=JSON.parse(JSON.stringify(sn.np));AIS.sex=sn.sex;
 AIS.swp=JSON.parse(JSON.stringify(sn.swp));AIS.met=JSON.parse(JSON.stringify(sn.met));
 AIS.genderLog=JSON.parse(JSON.stringify(sn.genderLog||[])).filter(function(g){return (g.turn||0)<=targetTurn});
+AIS.lastToolCalls=(sn.lastToolCalls||[]).slice(); /* 上回合操作记录跟着快照走，回溯后不留作废回合的操作 */
 AIS.summary=sn.summary;AIS.epiFrom=sn.epiFrom;AIS.cgCount=sn.cgCount;
 AIS.options=sn.options.slice();AIS.lastAction=sn.lastAction;
 AIS.history=(AIS.history||[]).filter(function(h){return h.turn<=targetTurn});
@@ -913,12 +986,19 @@ var u=aiItemImgUrl(it);
 if(u){var im=document.createElement('img');im.src=u;im.alt=it.name;im.style.cssText='max-width:120px;max-height:120px;border-radius:8px';im.onerror=function(){im.remove()};d.appendChild(im)}
 var b=document.createElement('b');b.textContent=it.name;d.appendChild(b);
 var s=document.createElement('span');s.textContent=it.desc||'';d.appendChild(s);
-var m=document.createElement('em');m.textContent='第 '+(it.givenAt||'?')+' 回合获得'+(it.to&&it.to!=='player'?' · 给了'+AI_ENGINE.nameOf(it.to):'');d.appendChild(m);
+var m=document.createElement('em');m.textContent=(it.givenAt?('第 '+it.givenAt+' 回合获得'):('开局就有'))+(it.to&&it.to!=='player'?' · 给了'+AI_ENGINE.nameOf(it.to):'');d.appendChild(m);
+if(it.name==='神秘小药水'){var u=document.createElement('button');u.className='dbtn';u.textContent='🧪 给常一江喝';u.onclick=function(e){e.stopPropagation();aiUsePotionItem(it)};d.appendChild(u)}
 d.onclick=function(e){e.stopPropagation();aiShowItem(it)};
 list.appendChild(d);
 });
 }
 function aiOnItem(it){aiToast('🎒 获得道具：'+it.name);aiRenderItems()}
+/* 背包里的神秘小药水：点“给常一江喝”就走和药水面板同一套（aiPotion：变性 + genderLog + 剧情记录 + 特效，1500ms 共用冷却防连点）。药水喝不完，面板也一直能点。 */
+function aiUsePotionItem(it){
+if(!AIS||!window.XYL_AI_MODE)return;
+if(!it||it.name!=='神秘小药水')return;
+aiPotion();
+}
 function aiItemImage(it,prompt){
 if(typeof aiCfgHasImage!=='function'||!aiCfgHasImage())return;
 var cfg=aiCfgGet('img');
@@ -975,13 +1055,14 @@ var btn=aiEl('potionBtn');if(btn)btn.textContent=isGirl?'🧪 药水（女）':'
 if(window.XYL_AI_MODE&&AIS){
 aiRecordGender('cyj',isGirl?'女':'男','药水'); /* 先记（读的是改之前的 AIS.sex），再改 */
 AIS.sex=sex;
+var _pc=((AIS.genderLog||[]).filter(function(g){return g.id==='cyj'})).length; /* 这是第几次变（刚记完这条） */
 AIS.summary=((AIS.summary?AIS.summary+' ':'')+'（常一江喝下药水，变成了'+(isGirl?'女生':'男生')+'。）').slice(-900);
 if(!Array.isArray(AIS.memos))AIS.memos=[];
 AIS.memos.push({t:aiGenderTurnNo(),m:'玩家让常一江喝下药水，他/她变成了'+(isGirl?'女生':'男生'),a:''});
 /* M7：药水事件只记剧情记录 + 故事摘要 + AIS.events（buildAiContext 会喂给 AI），
    不再往 AIS.history 里推一条——之前那条和上一回合 turn 号重复，
    还会变成一条空 assistant 消息发给 API（有的接口直接 400）。 */
-aiPlotRecord({turn:aiGenderTurnNo(),time:Date.now(),playerAction:'',scene:AIS.scene,event:'🧪 常一江喝下药水，变成了'+(isGirl?'女生':'男生')+'。',lines:[],options:[],aff:[],cg:[],changes:[]});
+aiPlotRecord({turn:aiGenderTurnNo(),time:Date.now(),playerAction:'',scene:AIS.scene,event:'🧪 常一江喝下药水，变成了'+(isGirl?'女生':'男生')+'（第 '+_pc+' 次）。',lines:[],options:[],aff:[],cg:[],changes:[]});
 aiSave();
 aiRenderPotion(); /* 药水面板开着时，行里的性别也要跟着变 */
 }
@@ -1042,7 +1123,8 @@ AIS.swp=AIS.swp||{};AIS.swp[id]=toSw;
 if(AIS.np&&AIS.np.on&&AIS.np.id===id&&B.setNPC)B.setNPC(id,AIS.np.e||'nrm',AIS.np.side||'l');
 if(B.fx)B.fx('flash');if(B.sfx)B.sfx('magic');
 aiToast('🧪 '+nm+'喝下药水，变成了'+toGender+'。',1);
-var evTxt='🧪 '+nm+'喝下药水，变成了'+toGender+'。';
+var _pc2=((AIS.genderLog||[]).filter(function(g){return g.id===id})).length; /* 这是第几次变（刚记完这条） */
+var evTxt='🧪 '+nm+'喝下药水，变成了'+toGender+'（第 '+_pc2+' 次）。';
 AIS.summary=((AIS.summary?AIS.summary+' ':'')+'（'+evTxt+'）').slice(-900);
 if(!Array.isArray(AIS.memos))AIS.memos=[];
 AIS.memos.push({t:aiGenderTurnNo(),m:'玩家让'+nm+'喝下药水，他/她变成了'+toGender,a:''});
@@ -1067,13 +1149,13 @@ aiEl('aiBadge').classList.add('on');
 aiEl('aiFree').classList.add('on');
 aiSyncPotionBtn(); /* m13：进 AI 模式，同步一次药水按钮 */
 aiShowSetup();
-aiRefreshOpening(); /* 进设置面板就让 AI 现编一个全新开局（失败/没 Key 时兜底固定开局） */
+if(aiOpenMode==='ai')aiRefreshOpening(); /* AI 模式进设置面板就现编一个全新开局（失败/没 Key 时兜底固定开局）；自己写/固定模式不编 */
 }
 function aiShowSetup(){
 var saved=aiLoad();
 aiEl('aiContinue').style.display=saved?'':'none';
-aiShowOpening(AIS.openingObj||(AIS.openingObj=aiPickOpening()));
 aiEl('aiSetup').classList.add('on');
+aiSetOpenMode(aiOpenMode); /* 按当前开局方式渲染面板：AI 现编 / 自己写 / 固定开局 */
 }
 function aiShowOpening(o,note){
 AIS.openingObj=o;
@@ -1084,6 +1166,49 @@ function aiOpenNote(t){var n=aiEl('aiOpenNote');if(n)n.textContent=t||''}
 /* ---- AI 现编开局：调一次文字 API 编全新开局；没 Key、失败、超时都兜底固定开局，绝不卡死 ----
    aiOpeningGen 是代号：用户点了两次“重抽”，迟到的旧响应直接丢弃，只用最新一次的结果。 */
 var aiOpeningGen=0, aiOpeningBusy=false;
+/* ---- 开局三种方式：ai=AI 现编 / custom=自己写 / fixed=固定开局随机抽 ----
+   自己写的草稿存在 aiCustomDraft 里，切模式、关面板都不会丢，再回来照样在。 */
+var aiOpenMode='ai';
+var aiCustomDraft={place:'07_school_gate_sakura',chars:['cyj'],text:''};
+var aiCustomFormBuilt=false;
+function aiCustomFormBuild(){
+if(aiCustomFormBuilt)return;aiCustomFormBuilt=true;
+var sel=aiEl('aiCustomPlace');
+if(sel&&(typeof AI_BG!=='undefined')){AI_BG.forEach(function(b){var o=document.createElement('option');o.value=b.n;o.textContent=b.n+'（'+String(b.d||'').slice(0,14)+'）';sel.appendChild(o)})}
+var box=aiEl('aiCustomChars');
+if(box&&(typeof CHARACTERS!=='undefined')){Object.keys(CHARACTERS).forEach(function(id){if(id==='player')return;var lb=document.createElement('label');var cb=document.createElement('input');cb.type='checkbox';cb.value=id;lb.appendChild(cb);lb.appendChild(document.createTextNode(CHARACTERS[id].name));box.appendChild(lb)})}
+if(sel)sel.addEventListener('change',function(){aiCustomDraft.place=sel.value});
+if(box)box.addEventListener('change',function(){aiCustomFormRead()});
+var tx=aiEl('aiCustomText');
+if(tx)tx.addEventListener('input',function(){aiCustomDraft.text=tx.value});
+}
+function aiCustomFormRead(){
+var sel=aiEl('aiCustomPlace'),tx=aiEl('aiCustomText'),box=aiEl('aiCustomChars');
+if(sel)aiCustomDraft.place=sel.value;
+if(tx)aiCustomDraft.text=tx.value;
+if(box){var cs=[];box.querySelectorAll('input[type=checkbox]:checked').forEach(function(c){cs.push(c.value)});if(cs.length)aiCustomDraft.chars=cs}
+}
+function aiCustomFormFill(){
+aiCustomFormBuild();
+var sel=aiEl('aiCustomPlace'),tx=aiEl('aiCustomText'),box=aiEl('aiCustomChars');
+if(sel)sel.value=aiCustomDraft.place||'07_school_gate_sakura';
+if(tx)tx.value=aiCustomDraft.text||'';
+if(box)box.querySelectorAll('input[type=checkbox]').forEach(function(c){c.checked=(aiCustomDraft.chars||[]).indexOf(c.value)>=0});
+}
+function aiSetOpenMode(m){
+aiCustomFormRead(); /* 切模式前先把正在写的草稿存下来，别丢了 */
+aiOpenMode=m;
+['ai','custom','fixed'].forEach(function(k){var b=aiEl('aiMode'+(k==='ai'?'AI':k==='custom'?'Custom':'Fixed'));if(b)b.classList.toggle('on',k===m)});
+var box=aiEl('aiCustomBox'),txt=aiEl('aiOpenTxt'),note=aiEl('aiOpenNote'),re=aiEl('aiReRoll');
+if(m==='custom'){
+if(box)box.style.display='';if(txt)txt.style.display='none';if(note)note.style.display='none';if(re)re.style.display='none';
+aiCustomFormFill();
+}else{
+if(box)box.style.display='none';if(txt)txt.style.display='';if(note)note.style.display='';if(re)re.style.display='';
+if(m==='fixed'){aiShowOpening(aiPickOpening(),'固定开局（随机抽一个）；点🎲可以换一个，点“开始 AI 故事”就按它开。')}
+else if(m==='ai'){if(AIS.openingObj)aiShowOpening(AIS.openingObj);else aiRefreshOpening()}
+}
+}
 function aiCallTimeout(promise,ms){
 return Promise.race([promise,new Promise(function(_,rej){setTimeout(function(){rej(new Error('AI 编开局超时了'))},ms||60000)})]);
 }
@@ -1126,6 +1251,12 @@ aiToast('AI 开局没编出来，先用固定开局',1)}
 });
 }
 function aiStartFromOpening(){
+if(aiOpenMode==='custom'){
+aiCustomFormRead();
+var r=AI_ENGINE.buildCustomOpening(aiCustomDraft.place,aiCustomDraft.chars,aiCustomDraft.text);
+if(r.error){aiToast(r.error,1);return} /* 自己写的开局没写内容/没选角色/场景不对时不开始 */
+aiShowOpening(r.opening);
+}
 var o=AIS.openingObj||aiPickOpening();
 AIS.opening=o.id;
 AIS.openingText=aiOpeningText(o); /* m19：重抽/换开局后开局文本也要同步，不然上下文里的【开局】还是旧的 */
@@ -1136,6 +1267,7 @@ var B=aiBridge();
 if(B.setBg)B.setBg(o.place&&AI_BG_NAMES.indexOf(o.place)>=0?o.place:'07_school_gate_sakura');
 AIS.bg=o.place||AIS.bg;AIS.scene=o.event;
 aiPlotEnsureStory(); /* 新开一局：旧记录归档到「上一局」，本局从空开始记 */
+aiPlotRecord({turn:0,time:Date.now(),opening:o.event+' '+(o.hook||''),scene:'',playerAction:'',lines:[],options:[],aff:[],cg:[],changes:[],tools:[],ending:null}); /* 开局事件单独记一条（第 0 条），不然剧情记录里开局那一节是空的 */
 aiDoTurn('开局：'+o.event+' '+o.hook,false);
 }
 function aiContinueSaved(){
@@ -1408,7 +1540,8 @@ var bn=aiEl('bNew');if(bn)bn.click();
 var sBack=aiEl('sBack');
 if(sBack)sBack.addEventListener('click',function(){window.XYL_AI_START=false});
 var re=aiEl('aiReRoll');
-if(re)re.onclick=function(){aiRefreshOpening()}; /* 🎲 重抽 = 让 AI 重新编一个开局（失败时兜底固定开局） */
+if(re)re.onclick=function(){if(aiOpenMode==='fixed')aiShowOpening(aiPickOpening(),'固定开局（随机抽一个）；点🎲可以换一个，点“开始 AI 故事”就按它开。');else aiRefreshOpening()}; /* 🎲 重抽：AI 模式重新编一个，固定模式再抽一个 */
+['AI','Custom','Fixed'].forEach(function(k){var b=aiEl('aiMode'+k);if(b)b.onclick=function(){aiSetOpenMode(k==='AI'?'ai':k==='Custom'?'custom':'fixed')}}); /* 开局方式切换：AI 现编 / 自己写 / 固定开局 */
 var st=aiEl('aiStart');
 if(st)st.onclick=function(){aiStartFromOpening()};
 var ct=aiEl('aiContinue');

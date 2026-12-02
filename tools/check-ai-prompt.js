@@ -59,14 +59,14 @@ r=X.callTool('switchSprite',{id:'cyj',expression:'nrm',outfit:'xxx'},m.ctx);
 ok(r.ok&&r.warn,'非法 outfit 回退并给 warn');
 let g=mk('g');r=X.callTool('switchSprite',{id:'cyj',expression:'nrm',outfit:'mad'},g.ctx);
 ok(r.outfit==='sch'&&g.V.cd==='','女生版没有男娘装，回退校服');
-r=X.callTool('switchSprite',{id:'yxk',expression:'cry',position:'right'},m.ctx);
+r=X.callTool('switchSprite',{id:'wym',expression:'cry',position:'right'},m.ctx);
 ok(r.expression==='nrm'&&r.position==='right','同学没有的表情回退 nrm，right 生效');
 r=X.callTool('switchSprite',{id:'ljy',expression:'cry'},m.ctx);
 ok(r.expression==='cry','李佳瑜现在 8 个表情全有，cry 不回退');
 r=X.callTool('switchSprite',{id:'ljy',expression:'hap',swapped:true},m.ctx);
 ok(r.swapped===true&&r.expression==='hap'&&m.V.swp.ljy===true,'李佳瑜性转版 8 个表情全有，hap 不回退');
-r=X.callTool('switchSprite',{id:'yxk',expression:'hap',swapped:true},m.ctx);
-ok(r.swapped===true&&r.expression==='nrm','性转版只有 nrm 的同学，hap 回退 nrm');
+r=X.callTool('switchSprite',{id:'zmy',expression:'hap',swapped:true},m.ctx);
+ok(r.swapped===true&&r.expression==='hap'&&m.V.swp.zmy===true,'赵鸣远性转版 8 个表情全齐（兔耳套），hap 不回退');
 r=X.callTool('switchSprite',{id:'wym',expression:'hap',swapped:true},m.ctx);
 ok(r.swapped===false,'没有性转立绘的同学 swapped 被忽略');
 r=X.callTool('switchSprite',{id:'hu',expression:'nrm'},m.ctx);
@@ -157,7 +157,7 @@ ok(/12~24/.test(sys)&&/ai_friend/.test(sys),'结局好感区间补上 12~24 的�
 ok(/只保留前 15 句加最后一句/.test(sys),'截断措辞与实际行为一致：只保留前 15 句加最后一句');
 ok(/最后一条的 done 正常应为 true（程序会兜底）/.test(sys),'done 说明改成“程序会兜底”');
 ok(/endingId 必须与【已打过的结局】里的都不同/.test(sys),'后日谈再次结局的 endingId 必须与已打过结局不同');
-ok(/你也可以用 switchSprite 的 swapped:true 让有性转版的同学变性/.test(sys)&&/常一江的性别你不能换/.test(sys),'提示词说明 AI 可用 swapped 让同学变性、但不能换常一江性别');
+ok(/你也可以用 switchSprite 的 swapped:true 让有性转版的同学变性/.test(sys)&&/常一江也可以在剧情里喝药水变性/.test(sys)&&/switchSprite 对 cyj 传 swapped:true/.test(sys),'提示词说明 AI 可用 swapped 让同学变性、常一江也能在剧情里喝药水变性');
 ok(/玩家性别见【玩家】/.test(sys)&&/好感与结局规则对男女玩家相同/.test(sys),'提示词有玩家性别指引');
 ok(/没有他在场的理由时，不必硬把他写进来/.test(sys),'“每回合尽量让他在场”已软化');
 ok(/如果 CG 没生成/.test(sys)&&/不要在台词里提 CG/.test(sys),'generateCG 描述补了 CG 失败时不要提、不要追问、不要重画');
@@ -175,4 +175,65 @@ const pMemo=X.AI_ENGINE.parseTurn(JSON.stringify({lines:[{kind:'speak',speaker:'
 ok(pMemo.turn&&pMemo.turn.memo.length===40,'parseTurn 里 memo 统一截到 40 字');
 ok(X.CHARACTERS.ljy.rel.cyj.indexOf('同桌的')<0,'ljy.rel.cyj 去掉“同桌的”');
 ok(X.CHARACTERS.ctr.sprite&&X.CHARACTERS.ctr.sprite.swap===true,'ctr.sprite 加上 swap:true');
+ok(/【上回合操作】/.test(sys)&&/【药水点击】/.test(sys),'§4 标签清单补齐上回合操作/药水点击');
+ok(/同一个场景、同一时刻不要重复生成 CG/.test(sys)&&/已经生成过的画面不要再画一遍/.test(sys),'CG 规则补了同一场景/时刻不重复生成');
+ok(/神秘小药水/.test(sys)&&/从背包里给他喝神秘小药水/.test(sys),'提示词说明背包里有神秘小药水、玩家能从背包给常一江喝');
+ok(X.CHARACTERS.yxk.look==='体型偏胖，乱黑发，不戴眼镜，穿校服，胸口有神秘学风格的五角星徽章。','杨小焜 look 定下来：体型偏胖、不戴眼镜，校服胸口五角星徽章');
+ok(X.CHARACTERS.yxk.states&&X.CHARACTERS.yxk.states.indexOf('乱黑发低马尾')>=0,'杨小焜性转版 look：乱黑发低马尾、不戴眼镜');
+ok(X.CHARACTERS.lxt.look&&X.CHARACTERS.lxt.look.indexOf('紫色猫咪发夹')>=0&&X.CHARACTERS.lxt.look.indexOf('红蝴蝶结')<0,'刘馨桐 look 按新立绘：紫色发带+猫咪发夹，没有红蝴蝶结');
+ok(X.CHARACTERS.lxt.states&&X.CHARACTERS.lxt.states.indexOf('紫色蝴蝶结领结')>=0,'刘馨桐性转版：黑色碎短发、猫咪发夹、紫色蝴蝶结领结');
+ok(X.CHARACTERS.ctr.look&&X.CHARACTERS.ctr.look.indexOf('贝雷帽')>=0&&X.CHARACTERS.ctr.look.indexOf('斗篷')>=0,'陈天睿 look 按新立绘：卷棕发、红贝雷帽、红斗篷');
+ok(X.CHARACTERS.zmy.look&&X.CHARACTERS.zmy.look.indexOf('短黑发')>=0&&X.CHARACTERS.zmy.look.indexOf('圆脸')>=0,'赵鸣远 look 按用户照片：短黑发、圆脸、笑起来眼睛弯弯');
+ok(X.CHARACTERS.zmy.states&&X.CHARACTERS.zmy.states.indexOf('银白长卷发双马尾')>=0&&X.CHARACTERS.zmy.states.indexOf('垂耳兔耳')>=0&&X.CHARACTERS.zmy.states.indexOf('金铃铛')>=0,'赵鸣远性转版按实际贴图：银白长卷发双马尾、垂耳兔耳、铃铛蝴蝶结');
+ok(X.CHARACTERS.wym.look&&X.CHARACTERS.wym.look.indexOf('手机不离手')>=0,'闻一鸣 look：手机不离手');
+ok(X.CHARACTERS.gp.look&&X.CHARACTERS.gp.look.indexOf('围裙')>=0,'常爷爷 look：灰色短发、围裙、毛巾');
+ok(X.CHARACTERS.cyj.look&&X.CHARACTERS.cyj.look.indexOf('短黑发')>=0,'常一江 look：短黑发、校服、单肩包');
+ok(!X.CHARACTERS.bun&&X.AI_SPRITES.zmy.files.filter(function(f){return f.indexOf('spr_zmyx')===0}).length===8,'赵鸣远性转版 8 张全齐（旧 bun 临时登记已删，兔耳套就是 zmyx）');
+ok(['yxk','lxt','ctr','zmy'].every(function(id){return X.CHARACTERS[id].sprite.expr.length===8}),'yxk/lxt/ctr/zmy 的 sprite.expr 已同步到 8 个表情');
+ok(X.CHARACTERS.zzy.look.indexOf('长发')>=0,'赵子一 look 仍按用户新设定（长发睡神），不因旧立绘改回');
+ok(X.CHARACTERS.zny.look.indexOf('不戴眼镜')>=0&&X.CHARACTERS.zny.look.indexOf('也不拿手机')>=0,'张宁远 look 明写不戴眼镜、不拿手机');
+// 7 性转立绘表情一致：五处（文件、AI_SPRITES、NPC_EXPR、提示词）都按 8 个表情对齐，不再写“只有 nrm”
+ok(sys.indexOf('性转版只有 nrm')<0&&X.AI_TOOLS.filter(function(t){return t.name==='switchSprite'})[0].desc.indexOf('性转版只有 nrm')<0,'提示词和 switchSprite 描述里不再写“性转版只有 nrm”');
+['ljy','yxk','lxt','ctr','zny','zmy'].forEach(function(id){
+ok(X.AI_SPRITES[id].files.filter(function(f){return f.indexOf('spr_'+id+'x_sch_')===0}).length===8&&X.CHARACTERS[id].sprite.expr.length===8&&new RegExp(X.CHARACTERS[id].name+'（'+id+'.*性转版表情.*（8 个）').test(sys),id+' 性转版：文件/AI_SPRITES/NPC_EXPR/提示词都是 8 个表情');
+});
+// 8 兔耳少女能说话：性转版代号按原角色算，说话人/名字/记录都不掉成旁白或原样代号
+ok(ctx.aiLineSpeaker('zmyx')==='zmy'&&ctx.aiLineSpeaker('ljyx')==='ljy'&&ctx.aiLineSpeaker('zmy')==='zmy','aiLineSpeaker 把 zmyx/ljyx 映射回原角色代号');
+ok(X.AI_ENGINE.nameOf('zmyx')==='赵鸣远'&&X.AI_ENGINE.nameOf('ljyx')==='李佳瑜','AI_ENGINE.nameOf 把性转版代号映射回原角色名字');
+ok(/性转后的角色说话仍用原来代号/.test(sys),'提示词写明性转后说话仍用原来代号（不要写 zmyx）');
+const zmyxTurn=X.AI_ENGINE.parseTurn(JSON.stringify({lines:[{kind:'speak',speaker:'zmyx',text:'兔耳少女发言测试',done:true}],actions:[],options:['好'],scene:'x',memo:''}));
+ok(zmyxTurn.turn&&zmyxTurn.turn.lines[0].speaker==='zmy'&&zmyxTurn.turn.lines[0].kind==='speak','parseTurn 里 zmyx 的台词不降级成旁白，speaker 归回 zmy');
+// 9 开局带开场事件：aiOpeningText 含 event；parseOpening 保留 event
+ok(ctx.aiOpeningText({event:'天台修吉他',hook:'弦断了',chars:['cyj','ljy']}).indexOf('开场事件：天台修吉他')===1,'aiOpeningText 包含开场事件（上下文/设置面板不再缺事件）');
+ok(po.opening&&po.opening.event==='天台上，常一江在修一把旧吉他。','parseOpening 保留 event 字段');
+// 10 自己写开局：buildCustomOpening 校验 + 正常返回的 opening 能走同一条开局路
+const co=X.AI_ENGINE.buildCustomOpening('07_school_gate_sakura',['cyj','ljy'],'开局文字内容在这里写五字以上');
+ok(co.opening&&/^custom-/.test(co.opening.id)&&co.opening.place==='07_school_gate_sakura'&&co.opening.chars.length===2&&co.opening.event.indexOf('开局文字')===0,'buildCustomOpening 合法输入返回 opening（id 以 custom- 开头，含 place/event/chars）');
+ok(X.AI_ENGINE.buildCustomOpening('07_school_gate_sakura',['cyj'],'  ').error,'自己写开局空着不写返回 error（不开始）');
+ok(X.AI_ENGINE.buildCustomOpening('07_school_gate_sakura',[],'开局文字内容在这里写五字以上').error,'自己写开局没选在场角色返回 error');
+ok(X.AI_ENGINE.buildCustomOpening('no_such_bg',['cyj'],'开局文字内容在这里写五字以上').error,'自己写开局场景不在目录里返回 error');
+ok(ctx.aiOpeningText(co.opening).indexOf('开场事件：开局文字')===1,'自己写的开局也能拼出带开场事件的开局文本（进上下文/存档/记录同一条路）');
+// 主角剧情喝药水：switchSprite 对 cyj 传 swapped
+let cy=mk('b');cy.ctx.state.turn=3;cy.ctx.turnNo=4;
+r=X.callTool('switchSprite',{id:'cyj',expression:'hap',swapped:true},cy.ctx);
+ok(r.ok&&r.genderChanged===true&&r.swapped===true&&cy.ctx.state.sex==='g'&&cy.ctx.state.genderLog&&cy.ctx.state.genderLog.length===1&&cy.ctx.state.genderLog[0].id==='cyj'&&cy.ctx.state.genderLog[0].from==='男'&&cy.ctx.state.genderLog[0].to==='女'&&cy.ctx.state.genderLog[0].via==='剧情药水'&&cy.ctx.state.genderLog[0].turn===4,'剧情里常一江喝药水变成女生（switchSprite swapped:true），记 genderLog（via 剧情药水）');
+r=X.callTool('switchSprite',{id:'cyj',expression:'hap',swapped:true},cy.ctx);
+ok(r.ok&&cy.ctx.state.genderLog.length===1,'重复传 swapped:true 不重复记');
+r=X.callTool('switchSprite',{id:'cyj',expression:'nrm',swapped:false},cy.ctx);
+ok(r.ok&&r.genderChanged===true&&cy.ctx.state.sex==='b'&&cy.ctx.state.genderLog.length===2&&cy.ctx.state.genderLog[1].to==='男','swapped:false 变回男生，也记一条');
+// 6 CG 去重：runActions 同一回合重复生成只调一次图片接口；跨回合 findCG 找到就复用
+(async function(){
+ctx.localStorage={_d:{},getItem:function(k){return this._d[k]||null},setItem:function(k,v){this._d[k]=String(v)},removeItem:function(k){delete this._d[k]}};
+ctx.localStorage.setItem('xyl_ai_models',JSON.stringify({v:1,models:[{id:'m1',name:'T',type:'both',base:'https://mock.test/v1',apiKey:'sk-test',model:'agnes-3.0-flash',imageModel:'agnes-image-2.5-flash',temperature:0.9,maxTokens:1200,size:'1024x1024',createdAt:1}],activeTextId:'m1',activeImageId:'m1'}));
+let fetchN=0;
+const fakeFetch=async()=>{fetchN++;return {ok:true,json:async()=>({data:[{url:'https://mock.test/cg-dup.png'}]})}};
+let seen=[];
+const cgCtx={bridge:{},state:{sex:'b',cy:{on:false,o:'sch',e:'nrm'},np:{on:false},aff:{},swp:{},items:[],turn:1},fetchFn:fakeFetch,onImage:function(u){seen.push(u)}};
+const res=await X.AI_ENGINE.runActions({actions:[{name:'generateCG',args:{prompt:'雨天共伞',moment:'雨天共伞',kind:'cg'}},{name:'generateCG',args:{prompt:'雨天共伞',moment:'雨天共伞',kind:'cg'}}]},cgCtx);
+ok(fetchN===1&&res.length===2&&res[1].reused===true&&seen.length===1,'同一回合重复 generateCG 只调一次图片接口，第二次复用（reused），只入库/展示一次');
+fetchN=0;seen=[];
+const cgCtx2={bridge:{},state:{sex:'b',cy:{on:false,o:'sch',e:'nrm'},np:{on:false},aff:{},swp:{},items:[],turn:2},fetchFn:fakeFetch,findCG:function(){return {url:'https://mock.test/cg-old.png',moment:'雨天共伞'}},onImage:function(u){seen.push(u)}};
+const res2=await X.AI_ENGINE.runActions({actions:[{name:'generateCG',args:{prompt:'雨天共伞，换个说法',moment:'雨天共伞',kind:'cg'}}]},cgCtx2);
+ok(fetchN===0&&res2[0].reused===true&&res2[0].url==='https://mock.test/cg-old.png'&&seen.length===0,'跨回合同一 moment 已有 CG 就复用，不调接口、不重复入库');
 console.log(fails?('FAILED '+fails):'ALL PASS');process.exit(fails?1:0);
+})();
