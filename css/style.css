@@ -91,6 +91,11 @@ body{background:#0c0a1a;color:var(--paper);font-family:var(--f-ui);overflow:hidd
 .mb:focus-visible,.btn:focus-visible,.ch:focus-visible,.seg button:focus-visible,.tab:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #mMore{display:none}
 
+/* 游戏内时钟日期：好感徽章下方，小字，不挡事；不点、不吃点击 */
+#dateHud{position:absolute;left:26px;top:70px;z-index:15;display:none;padding:5px 14px;border-radius:999px;background:rgba(28,22,56,.78);border:1.5px solid rgba(255,159,189,.75);font:600 16px var(--f-ui);letter-spacing:.08em;color:var(--paper);pointer-events:none;white-space:nowrap}
+#dateHud::before{content:'\01F4C5\00A0'} /* 小日历图标（和 #hud 一样的 pill，别再用半透明小字飘着） */
+#stage.mob #dateHud{left:20px;top:76px;font-size:18px;padding:6px 16px}
+
 /* 好感徽章 */
 #hud{position:absolute;left:26px;top:22px;display:none;align-items:center;gap:10px;padding:7px 18px 7px 12px;border-radius:999px;background:rgba(28,22,56,.78);border:1.5px solid rgba(255,159,189,.75);color:var(--paper);font:600 18px var(--f-ui);cursor:pointer;z-index:15}
 #hud.on{display:flex}
@@ -159,7 +164,7 @@ body{background:#0c0a1a;color:var(--paper);font-family:var(--f-ui);overflow:hidd
 #title .ttl small{display:block;font:500 22px var(--f-ui);letter-spacing:.42em;color:var(--lav)}
 #title .ttl h1{font:400 90px/1.05 var(--f-disp);letter-spacing:.08em;margin:12px 0 10px;color:#fff;text-shadow:0 4px 0 var(--sakura),0 0 40px rgba(185,169,255,.6)}
 #title .ttl p{font:500 26px var(--f-ui);letter-spacing:.2em;margin:0;color:var(--lav2)}
-#title .tm{position:absolute;left:84px;top:356px;display:flex;flex-direction:column;gap:8px}
+#title .tm{position:absolute;left:84px;top:356px;display:grid;grid-template-columns:repeat(2,300px);gap:14px}
 #title .tm .btn{padding:6px 0}
 #title .ft{position:absolute;right:24px;bottom:16px;font-size:15px;color:var(--lav2);letter-spacing:.06em;background:rgba(18,14,40,.78);padding:5px 14px;border-radius:999px}
 .petal{position:absolute;top:-30px;width:16px;height:12px;background:var(--sakura);border-radius:80% 0 80% 0;opacity:.85;animation:fall linear infinite}
@@ -402,11 +407,11 @@ body{background:#0c0a1a;color:var(--paper);font-family:var(--f-ui);overflow:hidd
 .bgr{display:flex;align-items:center;gap:14px;padding:8px 14px;border-radius:12px;border:1.5px solid rgba(185,169,255,.4);background:rgba(255,255,255,.04);font-size:20px}
 .bgr span{flex:1}.bgr small{color:var(--lav);font-size:15px}.bgr.lock{opacity:.55}
 .bgr .mb{min-width:104px}
-#cgv{position:absolute;inset:0;z-index:90;display:none;background:#000 center/contain no-repeat;cursor:zoom-out}
-#cgv.on{display:block}
+#cgv{position:absolute;inset:0;z-index:90;background:#000 center/contain no-repeat;cursor:zoom-out;opacity:0;visibility:hidden;transition:opacity .6s ease,visibility 0s linear .6s} /* 全屏 CG 淡入约 600ms：display 不能过渡，改用 opacity+visibility */
+#cgv.on{opacity:1;visibility:visible;transition:opacity .6s ease}
 /* CG 生成状态：调图片接口期间在画面中央显示，别让用户干等以为卡住了 */
-#cgGen{position:absolute;left:50%;top:36%;transform:translate(-50%,-50%);z-index:85;display:none;flex-direction:column;align-items:center;gap:10px;padding:18px 26px;border-radius:16px;background:rgba(20,14,44,.88);border:1.5px solid rgba(185,169,255,.55);color:#fff;text-align:center;max-width:82%}
-#cgGen.on{display:flex}
+#cgGen{position:absolute;left:50%;top:36%;transform:translate(-50%,-50%);z-index:85;display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px 26px;border-radius:16px;background:rgba(20,14,44,.88);border:1.5px solid rgba(185,169,255,.55);color:#fff;text-align:center;max-width:82%;opacity:0;visibility:hidden;transition:opacity .3s ease,visibility 0s linear .3s} /* 生成提示也淡入 */
+#cgGen.on{opacity:1;visibility:visible;transition:opacity .3s ease}
 #cgGen .cg-spin{width:34px;height:34px;border-radius:50%;border:4px solid rgba(185,169,255,.35);border-top-color:#fff;animation:cgspin 1s linear infinite}
 #cgGen.fail .cg-spin{display:none}
 @keyframes cgspin{to{transform:rotate(360deg)}}
@@ -482,9 +487,16 @@ body{background:#0c0a1a;color:var(--paper);font-family:var(--f-ui);overflow:hidd
 /* ---------- AI 模式 ---------- */
 #aiBadge{position:absolute;right:26px;top:22px;display:none;padding:7px 16px;border-radius:999px;background:rgba(28,22,56,.85);border:1.5px solid rgba(255,216,138,.8);color:var(--gold);font:600 17px var(--f-ui);z-index:38} /* 38：高于选项层 #chs 的 36，出选项时徽章和药水按钮也看得见、点得到，低于 .scr 面板的 40 */
 #aiBadge.on{display:block}
-#potionBtn{position:absolute;left:26px;top:86px;z-index:38;font:600 18px var(--f-ui);padding:8px 16px;border-radius:999px;border:1.5px solid rgba(255,159,189,.75);background:rgba(28,22,56,.85);color:#ffd7e4;cursor:pointer}
+#potionBtn{position:absolute;left:26px;top:112px;z-index:38;font:600 18px var(--f-ui);padding:8px 16px;border-radius:999px;border:1.5px solid rgba(255,159,189,.75);background:rgba(28,22,56,.85);color:#ffd7e4;cursor:pointer}
+#stage.mob #potionBtn{left:20px;top:118px} /* 手机：日期 pill 底边约 109px，药水按钮 118px 留出空隙 */
 #potionBtn:hover{background:rgba(120,60,110,.9)}
 #potionBtn:disabled{opacity:.45;cursor:not-allowed} /* 药水门禁：不在选项时间灰掉点不了 */
+/* 舞台常驻隐藏按钮：右上角徽章下方（和左边药水按钮对称），小一号、半透明；
+   只在局里显示（菜单/输入行亮着时），点一下藏 UI，对话框 #box 不藏 */
+#hideBtn{position:absolute;right:26px;top:86px;display:none;z-index:38;padding:7px 14px;border-radius:999px;border:1.5px solid rgba(185,169,255,.55);background:rgba(28,22,56,.55);color:rgba(233,227,255,.9);font:600 15px var(--f-ui);cursor:pointer;opacity:.75}
+#hideBtn:hover{opacity:1;background:rgba(28,22,56,.85)}
+#stage:has(#menu.on) #hideBtn,#stage:has(#aiFree.on) #hideBtn{display:block}
+#stage.mob #hideBtn{padding:10px 18px;font-size:19px}
 #aiFree{position:absolute;left:50px;right:50px;bottom:calc(var(--fs)*4.86 + 132px);display:none;gap:10px;z-index:14}
 #aiFree.on{display:flex}
 #aiFree input{flex:1;min-width:0;padding:10px 14px;border-radius:999px;border:1.5px solid rgba(185,169,255,.7);background:rgba(28,22,56,.85);color:#fff;font:16px var(--f-ui)}
@@ -606,6 +618,18 @@ body{background:#0c0a1a;color:var(--paper);font-family:var(--f-ui);overflow:hidd
 .drow{display:flex;align-items:center;justify-content:space-between;gap:16px;min-width:0}
 .drow .dnote,.drow>span{font-size:17px;color:rgba(233,227,255,.7);min-width:0}
 .drow .dbtn{flex:none;min-width:150px;text-align:center}
+/* 函数调用器：主函数下拉 + 参数表单（级联选择）；提示独占一行，不再和按钮挤在同一行 */
+.ai-dev-sel,.ai-dev-in{width:100%;min-width:0;padding:9px 12px;border-radius:10px;border:1.5px solid rgba(185,169,255,.7);background:rgba(28,22,56,.72);color:#fff;font:15px var(--f-ui)}
+.ai-dev-sel option{background:#2a2440;color:#fff}
+.ai-dev-params{display:flex;flex-direction:column;gap:10px;min-width:0}
+.ai-dev-param{display:flex;align-items:center;gap:10px;min-width:0}
+.ai-dev-param>span{flex:none;width:104px;font-size:16px;color:rgba(233,227,255,.75);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ai-dev-param select,.ai-dev-param input,.ai-dev-param textarea{flex:1;min-width:0;padding:8px 10px;border-radius:10px;border:1.5px solid rgba(185,169,255,.7);background:rgba(28,22,56,.72);color:#fff;font:15px var(--f-ui)}
+.ai-dev-param textarea{resize:vertical;min-height:38px}
+.ai-dev-param select option{background:#2a2440;color:#fff}
+.ai-dev-btns{display:flex;gap:12px;flex-wrap:wrap}
+.ai-dev-btns .dbtn{min-width:0;padding:10px 20px}
+#stage.mob .ai-dev-param>span{font-size:19px;width:120px}
 #stage.mob .drow .dnote,#stage.mob .drow>span{font-size:21px}
 #pD .ai-sec{margin:6px 0 0}
 
@@ -613,7 +637,8 @@ body{background:#0c0a1a;color:var(--paper);font-family:var(--f-ui);overflow:hidd
 #aiFree.on{display:none}
 #stage:has(#chs.on) #aiFree.on{display:flex}
 
-/* 底栏只留 好感 / 剧情记录 / 道具 / 回溯 / 自动 / 快进 / ☰菜单；其余（存档 读档 成就 CG 设置 隐藏 标题）都在 ☰ 里。日志 = 剧情记录（重复），快存/快读 = 存档/读档（重复），已删。 */
+/* 底栏只留每组最常用的：回溯（进度）/ 剧情记录（剧情）/ CG（鉴赏）/ 好感（互动）/ 自动+快进（播放）/ ☰菜单；
+   其余（存档 读档 日志 鉴赏阁 成就 手机 约定 道具 设置 隐藏 标题）都在 ☰ 里。日志 = 剧情记录（重复），快存/快读 = 存档/读档（重复），已删。 */
 #menu .mx{display:none!important}
 #mMore{display:block}
 #qm .g{grid-template-columns:repeat(5,200px)}
@@ -663,3 +688,32 @@ body{background:#0c0a1a;color:var(--paper);font-family:var(--f-ui);overflow:hidd
 #aiChapter .ch-no{font-size:22px;letter-spacing:.5em;color:var(--lav);margin-bottom:14px}
 #aiChapter h2{font:400 64px var(--f-disp);letter-spacing:.12em;color:#fff;text-shadow:0 0 40px var(--sakura);margin:0}
 #aiChapter .ch-hint{margin-top:26px;font-size:17px;color:rgba(233,227,255,.6);letter-spacing:.2em}
+
+/* ===== 菜单按六组整理：进度（存档/读档/备份/回溯）→ 剧情（剧情记录/日志）→ 鉴赏（鉴赏阁/CG/成就）
+   → 互动（手机/约定/道具/好感）→ 播放（自动/快进）→ 系统（设置/隐藏/标题）=====
+   三处菜单的 DOM 已按同一组序排（index.html），这里只定排布；按钮 id / data-q / 接线一律不动。
+   隐藏（mHide）在系统组里（设置、隐藏、标题），只排位置，功能下一件再做。 */
+/* 底栏：flex-wrap，7 个按钮等分一行；真窄了按文字宽度干净换两行，不挤、不溢出、不裁字 */
+#menu.on{display:flex;flex-wrap:wrap}
+#menu .mb{flex:1 1 96px;min-width:auto} /* min-width:auto 顶掉 v28 的 min-width:0：按钮不缩到比文字窄，窄了就换行而不是裁字 */
+#stage.mob #menu .mb{flex-basis:96px}
+/* 快捷菜单：纵向六组，每组一个小标题 + 分隔线；组内按钮自适应网格（不再写死 5 列 × 200px），
+   放不下就整块滚动，不再左右溢出 */
+#qm{background:rgba(12,10,26,.85)} /* 底色加深一点：小组标题是小字，旧的 .72 透出后面的 HUD/立绘会糊 */
+#qm .g{display:flex;flex-direction:column;gap:8px;width:min(1060px,94%);max-height:96%;overflow-y:auto;padding:4px}
+#qm .qmg{margin:0}
+#qm .qmg h3{display:flex;align-items:center;gap:10px;margin:0 2px 4px;font:600 15px var(--f-ui);letter-spacing:.4em;color:var(--lav);text-align:left}
+#qm .qmg h3::after{content:"";flex:1;height:1px;background:rgba(185,169,255,.4)}
+#qm .qmg-b{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+#qm .qmg-b button{font-size:28px;padding:12px 0}
+#qm .qm-back{align-self:center;font-size:22px;padding:8px 48px;margin-top:0}
+#stage.mob #qm .qmg h3{font-size:16px} /* 手机竖屏会整台旋转：舞台 720 高映射到 390 宽的屏上，内容超一点底部的返回就被切掉；手机上组标题/按钮内边距收一收，让六组 + 返回一次放得下 */
+#stage.mob #qm .qmg-b{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+#stage.mob #qm .qmg-b button{padding:8px 0}
+#stage.mob #qm .g{gap:6px}
+#stage.mob #qm .qm-back{padding:6px 48px}
+/* 输入行 dup：平时藏着（功能都在底栏里，不重复显示）；只有底栏没亮出来时才露出来兜底，
+   这时输入框独占一行，dup 按钮另起一行换行排，不挤输入框 */
+#aiFree{flex-wrap:wrap}
+#stage:not(:has(#menu.on)) #aiFree .dup{display:block}
+#stage:not(:has(#menu.on)) #aiFree input{flex-basis:100%}
