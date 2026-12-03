@@ -2441,13 +2441,193 @@ var deb=aiEl('aiDevExportBtn');
 if(deb)deb.onclick=function(e){e.stopPropagation();aiDevExportData()};
 var dcb=aiEl('aiDevClearBtn');
 if(dcb)dcb.onclick=function(e){e.stopPropagation();if(!confirm('清空工具调用日志？（剧情记录不受影响）'))return;aiDevLogSet({turns:[]});aiToast('工具调用日志已清空')};
-/* ---- 函数调用器（设置 › 开发者）：输函数名 + JSON 参数，运行看结果 ----
-   只允许白名单：window.XYL_AI 的方法、AI_ENGINE 的方法、callTool 的工具名。
-   不用 eval、不执行任意代码；名字不在白名单、参数不是合法 JSON 都直接报错。
+/* ---- 函数调用器（设置 › 开发者）：主函数下拉 + 参数表单（级联选择） ----
+   第一级：主函数下拉（工具 / XYL_AI.* / AI_ENGINE.* 三组白名单）。
+   第二级：参数表单随主函数变——贴图类（switchSprite）给角色+表情下拉（就是贴图列表）；
+   天气/音效/特效/背景/BGM/关系档位这些有固定选项的都给下拉；成就（unlockAchievement /
+   addAchievement）这类开放的给自由填的文本框；XYL_AI.* / AI_ENGINE.* 没有参数表，
+   仍用 JSON 传参（数组=多个参数，对象=一个参数）。另有“直接写 JSON”可随时切回 JSON。
+   只允许白名单，不用 eval、不执行任意代码；名字不在白名单、参数不是合法 JSON 都直接报错。
    开发者 ctx：复用回合 ctx 的回调（好感提示、CG 入库+展示、短信、章节卡等），
    但不经过 aiDoTurn 的回合流程——调完只把结果打进输出框，不记进剧情记录。 */
+/* 下拉用的固定选项（[值, 显示名]） */
+var AI_DEV_EXPR=[['nrm','平常'],['hap','开心'],['shy','害羞'],['sur','惊讶'],['ann','生气'],['irr','不耐烦'],['dis','嫌弃'],['cry','哭']];
+var AI_DEV_OUTFIT=[['sch','校服'],['rst','运动服'],['cas','便服'],['cas2','黑色卫衣'],['jul','朱丽叶戏服'],['mad','男娘']];
+var AI_DEV_WEATHER=[['clear','晴朗'],['rain','下雨'],['snow','下雪'],['petals','花瓣飘落'],['none','无']];
+var AI_DEV_TIME=[['morning','清晨'],['noon','正午'],['sunset','黄昏'],['night','夜晚'],['keep','保持']];
+var AI_DEV_POS=[['left','左边'],['right','右边']];
+var AI_DEV_STAGE=[['同学','同学'],['朋友','朋友'],['暧昧','暧昧'],['恋人','恋人']];
+var AI_DEV_ENDING=[['ai_good','真爱'],['ai_friend','友情'],['ai_distant','疏远'],['ai_funny','搞笑'],['ai_bitter','苦涩'],['ai_open','开放']];
+function aiDevCharOpts(){
+var order=['cyj','player','ljy','yxk','lxt','ctr','zny','zmy','wym','zzy','lsr','tqz','wzw','gp','hu','dean'];
+var out=[];
+for(var i=0;i<order.length;i++){
+var id=order[i];
+var nm=(typeof CHARACTERS!=='undefined'&&CHARACTERS[id])?CHARACTERS[id].name:id;
+if(id==='player')nm='主角（玩家）';
+out.push([id,nm+'（'+id+'）']);
+}
+return out;
+}
+function aiDevOptList(t){
+if(t==='char')return aiDevCharOpts();
+if(t==='expr')return AI_DEV_EXPR;
+if(t==='outfit')return AI_DEV_OUTFIT;
+if(t==='weather')return AI_DEV_WEATHER;
+if(t==='time')return AI_DEV_TIME;
+if(t==='pos')return AI_DEV_POS;
+if(t==='stage')return AI_DEV_STAGE;
+if(t==='ending')return AI_DEV_ENDING;
+if(t==='sfx')return (typeof AI_SFX!=='undefined'?AI_SFX:[]).map(function(s){return [s,s]});
+if(t==='fx')return (typeof AI_FX!=='undefined'?AI_FX:[]).map(function(s){return [s,s]});
+if(t==='bgm')return (typeof AI_BGM_NAMES!=='undefined'?AI_BGM_NAMES:[]).map(function(s){return [s,s]});
+if(t==='bg')return (typeof AI_BG_NAMES!=='undefined'?AI_BG_NAMES:[]).map(function(s){return [s,s]});
+if(t==='cg')return (typeof AI_BG_NAMES!=='undefined'?AI_BG_NAMES.filter(function(s){return s.indexOf('cg_')===0}):[]).map(function(s){return [s,s]});
+return null;
+}
+/* 每个工具的参数表：[{k:参数名, t:字段类型}]。
+   t：char/expr/outfit/weather/time/pos/stage/sfx/fx/bgm/bg/cg/ending 是下拉；
+   bool 是 是/否 下拉；number 是数字框；json 是单个 JSON 文本框；
+   text 是短文本框；long 是多行文本框。
+   成就（unlockAchievement / addAchievement）按用户要求用自由填的文本框，不给下拉。 */
+var AI_DEV_FIELDS={
+speak:[{k:'speaker',t:'char'},{k:'dialogue',t:'long'}],
+narrate:[{k:'text',t:'long'}],
+switchScene:[{k:'background',t:'bg'}],
+switchMusic:[{k:'bgm',t:'bgm'}],
+setWeather:[{k:'weather',t:'weather'},{k:'time',t:'time'}],
+switchSprite:[{k:'id',t:'char'},{k:'expression',t:'expr'},{k:'outfit',t:'outfit'},{k:'position',t:'pos'},{k:'swapped',t:'bool'}],
+hideSprite:[{k:'id',t:'char'}],
+addAffection:[{k:'id',t:'char'},{k:'delta',t:'number'}],
+giveItem:[{k:'name',t:'text'},{k:'desc',t:'long'},{k:'to',t:'char'},{k:'imagePrompt',t:'long'}],
+giveUsableItem:[{k:'name',t:'text'},{k:'desc',t:'long'},{k:'to',t:'char'},{k:'imagePrompt',t:'long'},{k:'use',t:'json'}],
+showItem:[{k:'id',t:'text'},{k:'name',t:'text'}],
+giveOptions:[{k:'options',t:'json'}],
+generateCG:[{k:'prompt',t:'long'},{k:'moment',t:'text'},{k:'kind',t:'text'}],
+showCG:[{k:'nameOrUrl',t:'cg'},{k:'caption',t:'text'}],
+sendPhoneMessage:[{k:'from',t:'char'},{k:'text',t:'long'}],
+setRelationship:[{k:'id',t:'char'},{k:'stage',t:'stage'}],
+setAffectionCap:[{k:'id',t:'char'},{k:'cap',t:'number'}],
+closeUp:[{k:'on',t:'bool'}],
+showChapter:[{k:'title',t:'text'}],
+unlockAchievement:[{k:'id',t:'text'}],
+playSound:[{k:'name',t:'sfx'}],
+playEffect:[{k:'name',t:'fx'}],
+setPromise:[{k:'who',t:'char'},{k:'what',t:'long'},{k:'when',t:'text'}],
+cancelPromise:[{k:'id',t:'text'},{k:'done',t:'bool'}],
+setTime:[{k:'slot',t:'time'},{k:'date',t:'text'},{k:'advanceDays',t:'number'}],
+addAchievement:[{k:'name',t:'text'},{k:'desc',t:'long'}],
+removeItem:[{k:'id',t:'text'},{k:'name',t:'text'}],
+setFlag:[{k:'key',t:'text'},{k:'text',t:'long'}],
+endGame:[{k:'endingId',t:'ending'},{k:'epilogue',t:'long'}]
+};
+function aiDevToolByName(name){
+if(typeof AI_TOOLS==='undefined')return null;
+for(var i=0;i<AI_TOOLS.length;i++)if(AI_TOOLS[i].name===name)return AI_TOOLS[i];
+return null;
+}
+function aiDevFieldsFor(tool){
+if(AI_DEV_FIELDS[tool.name])return AI_DEV_FIELDS[tool.name];
+var out=[];
+if(tool.params){for(var k in tool.params)out.push({k:k,t:'text'})}
+return out;
+}
+/* 建一个参数行：label + 控件；下拉默认带“（不填/保持）”空选项，示例值有就预填 */
+function aiDevFieldEl(f,val){
+var row=document.createElement('div');row.className='ai-dev-param';
+var lab=document.createElement('span');lab.textContent=f.k;row.appendChild(lab);
+var opts=aiDevOptList(f.t);
+var el;
+if(opts){
+el=document.createElement('select');
+var oe=document.createElement('option');oe.value='';oe.textContent='（不填/保持）';el.appendChild(oe);
+for(var i=0;i<opts.length;i++){
+var o=document.createElement('option');o.value=opts[i][0];o.textContent=opts[i][1];el.appendChild(o);
+}
+if(val!==undefined&&val!==null&&String(val)!==''){
+var has=false;
+for(var j=0;j<opts.length;j++)if(opts[j][0]===String(val))has=true;
+if(!has){var ox=document.createElement('option');ox.value=String(val);ox.textContent=String(val);el.appendChild(ox)}
+el.value=String(val);
+}
+}else if(f.t==='bool'){
+el=document.createElement('select');
+var b0=document.createElement('option');b0.value='';b0.textContent='（不改）';el.appendChild(b0);
+var b1=document.createElement('option');b1.value='true';b1.textContent='是 (true)';el.appendChild(b1);
+var b2=document.createElement('option');b2.value='false';b2.textContent='否 (false)';el.appendChild(b2);
+if(val===true||val==='true')el.value='true';
+else if(val===false||val==='false')el.value='false';
+}else if(f.t==='number'){
+el=document.createElement('input');el.type='number';
+if(val!==undefined&&val!==null)el.value=val;
+}else if(f.t==='json'){
+el=document.createElement('input');el.type='text';
+if(val!==undefined&&val!==null)el.value=(typeof val==='string')?val:JSON.stringify(val);
+}else if(f.t==='long'){
+el=document.createElement('textarea');el.rows=2;
+if(val!==undefined&&val!==null)el.value=String(val);
+}else{
+el=document.createElement('input');el.type='text';
+if(val!==undefined&&val!==null)el.value=String(val);
+}
+el.setAttribute('data-k',f.k);
+el.setAttribute('data-t',f.t);
+row.appendChild(el);
+return row;
+}
+/* 主函数下拉：工具 / XYL_AI.* / AI_ENGINE.* 三组 */
+function aiDevFillFnSelect(){
+var sel=aiEl('aiDevFnName');if(!sel)return;
+sel.innerHTML='';
+function grp(label,items){
+if(!items||!items.length)return;
+var g=document.createElement('optgroup');g.label=label;
+for(var i=0;i<items.length;i++){
+var o=document.createElement('option');o.value=items[i];o.textContent=items[i];g.appendChild(o);
+}
+sel.appendChild(g);
+}
+var tools=(typeof AI_TOOLS!=='undefined')?AI_TOOLS.map(function(t){return t.name}):[];
+grp('工具',tools);
+var B=(typeof aiBridge==='function')?aiBridge():{};
+var xyl=Object.keys(B||{}).filter(function(k){return typeof B[k]==='function'}).sort().map(function(k){return 'XYL_AI.'+k});
+grp('XYL_AI',xyl);
+var eng=(typeof AI_ENGINE!=='undefined')?Object.keys(AI_ENGINE).filter(function(k){return typeof AI_ENGINE[k]==='function'}).sort().map(function(k){return 'AI_ENGINE.'+k}):[];
+grp('AI_ENGINE',eng);
+if(tools.indexOf('switchSprite')>=0)sel.value='switchSprite';
+}
+/* 参数表单随主函数变；XYL_AI / AI_ENGINE 没有参数表，直接用 JSON */
+var aiDevJsonMode=false;
+function aiDevRenderFnForm(){
+var sel=aiEl('aiDevFnName');if(!sel)return;
+var name=sel.value;
+var paramsBox=aiEl('aiDevFnParams');
+var jsonWrap=aiEl('aiDevFnJsonWrap');
+var hint=aiEl('aiDevFnHint');
+var jsonBtn=aiEl('aiDevFnJsonBtn');
+var tool=aiDevToolByName(name);
+var isTool=!!tool;
+var showJson=!isTool||aiDevJsonMode;
+if(paramsBox)paramsBox.innerHTML='';
+if(isTool&&!aiDevJsonMode){
+var fields=aiDevFieldsFor(tool);
+var ex=(tool.ex&&tool.ex.args)||{};
+for(var i=0;i<fields.length;i++){
+if(paramsBox)paramsBox.appendChild(aiDevFieldEl(fields[i],ex[fields[i].k]));
+}
+if(jsonWrap)jsonWrap.style.display='none';
+if(hint)hint.textContent='空着的可选参数不填也行；必填的没填会报错。示例已按该工具的例子填好，改一下就能跑。';
+if(jsonBtn)jsonBtn.textContent='直接写 JSON';
+}else{
+if(jsonWrap)jsonWrap.style.display='';
+if(hint)hint.textContent='数组表示多个参数，如 ["cyj"]；对象表示一个参数；不填表示无参数。';
+if(jsonBtn)jsonBtn.textContent=isTool?'用表单填':'直接写 JSON';
+}
+var paramsRow=paramsBox?paramsBox.parentNode:null;
+if(paramsRow)paramsRow.style.display=(isTool&&!aiDevJsonMode)?'':'none';
+}
 function aiDevCtx(){
-return {bridge:aiBridge(),state:AIS,turnNo:(AIS.turn||0)+1,
+return {bridge:aiBridge(),state:AIS,turnNo:((AIS&&AIS.turn)||0)+1,
 onAffection:function(id,d,nv){aiToast('♥ '+(CHARACTERS[id]?CHARACTERS[id].name:id)+'的好感度 '+(d>0?'+':'')+d,1);if(id!=='cyj')aiSyncAffToBridge()},
 onImage:function(url,prompt,moment){aiCGHide();aiAddCG(url,prompt,moment);aiQueueCGShow(url,'AI 生成 · '+moment)},
 onCGStart:function(moment,prompt){aiCGStart(moment,prompt,null)},
@@ -2471,10 +2651,38 @@ e.stopPropagation();
 var out=aiEl('aiDevFnOut');
 var show=function(s){if(out){out.textContent=s;out.style.display='block'}};
 var name=String((aiEl('aiDevFnName')||{}).value||'').trim();
-var argTxt=String((aiEl('aiDevFnArgs')||{}).value||'').trim();
-if(!name){show('先填函数名');return}
-var args;
+if(!name){show('先选一个函数');return}
+var tool=aiDevToolByName(name);
+if(tool&&!AIS){show('还没开始游戏，先开始一局再调这个工具');return}
+var useJson=!tool||aiDevJsonMode;
+var args,argTxt;
+if(useJson){
+argTxt=String((aiEl('aiDevFnArgs')||{}).value||'').trim();
 try{args=argTxt?JSON.parse(argTxt):undefined}catch(err){show('参数不是合法 JSON：'+err.message);return}
+}else{
+args={};
+var box=aiEl('aiDevFnParams');
+if(box){
+var els=box.querySelectorAll('[data-k]');
+for(var i=0;i<els.length;i++){
+var el=els[i],k=el.getAttribute('data-k'),t=el.getAttribute('data-t'),v=el.value;
+if(t==='number'){
+if(v===''||v===null)continue;
+var nv=Number(v);if(isNaN(nv)){show('参数 '+k+' 不是数字');return}
+args[k]=nv;
+}else if(t==='bool'){
+if(v===''||v===null)continue;
+args[k]=(v==='true');
+}else if(t==='json'){
+if(v===''||v===null)continue;
+try{args[k]=JSON.parse(v)}catch(err){show('参数 '+k+' 不是合法 JSON：'+err.message);return}
+}else{
+if(v===''||v===null)continue;
+args[k]=v;
+}
+}
+}
+}
 try{
 var r;
 if(name.indexOf('XYL_AI.')===0){
@@ -2485,8 +2693,9 @@ r=_B[_m].apply(_B,args===undefined?[]:(Array.isArray(args)?args:[args]));
 var _m2=name.slice(10);
 if(typeof AI_ENGINE==='undefined'||typeof AI_ENGINE[_m2]!=='function')throw new Error('AI_ENGINE 里没有这个方法：'+_m2);
 r=AI_ENGINE[_m2].apply(AI_ENGINE,args===undefined?[]:(Array.isArray(args)?args:[args]));
-}else if(typeof AI_TOOLS!=='undefined'&&AI_TOOLS.some(function(t){return t.name===name})){
-r=callTool(name,(args&&typeof args==='object'&&!Array.isArray(args))?args:{},aiDevCtx());
+}else if(tool){
+var targs=useJson?((args&&typeof args==='object'&&!Array.isArray(args))?args:{}):(args||{});
+r=callTool(name,targs,aiDevCtx());
 if(r&&r.ok===false)throw new Error(r.error||'工具执行失败');
 }else{
 throw new Error('不在白名单里：只允许 XYL_AI.*、AI_ENGINE.* 或 callTool 工具名');
@@ -2495,6 +2704,16 @@ show('OK：'+JSON.stringify(r===undefined?null:r,null,2));
 aiToast('已运行 '+name);
 }catch(err){show('出错：'+(err&&err.message||err))}
 };
+var dfj=aiEl('aiDevFnJsonBtn');
+if(dfj)dfj.onclick=function(e){
+e.stopPropagation();
+aiDevJsonMode=!aiDevJsonMode;
+aiDevRenderFnForm();
+};
+var dfs=aiEl('aiDevFnName');
+if(dfs)dfs.addEventListener('change',function(){aiDevJsonMode=false;aiDevRenderFnForm()});
+aiDevFillFnSelect();
+aiDevRenderFnForm();
 var dflt=aiEl('aiDevFilter');
 if(dflt)dflt.addEventListener('input',function(){aiDevRender()});
 var dlex=aiEl('aiDevLogExport');
