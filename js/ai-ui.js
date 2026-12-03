@@ -2521,6 +2521,15 @@ removeItem:[{k:'id',t:'text'},{k:'name',t:'text'}],
 setFlag:[{k:'key',t:'text'},{k:'text',t:'long'}],
 endGame:[{k:'endingId',t:'ending'},{k:'epilogue',t:'long'}]
 };
+/* 工具中文名：函数下拉里显示“中文（英文）”，值仍是英文名，运行逻辑不动 */
+var AI_DEV_TOOL_ZH={
+speak:'说台词',narrate:'显示旁白',switchScene:'切换场景',switchMusic:'切换音乐',setWeather:'改天气和时间',
+switchSprite:'角色上台/换表情',hideSprite:'撤下立绘',addAffection:'加/扣好感',giveItem:'给道具',giveUsableItem:'给可使用道具',
+showItem:'展示道具',giveOptions:'给出选项',generateCG:'生成 CG',showCG:'显示 CG',sendPhoneMessage:'发短信',
+setRelationship:'改关系阶段',setAffectionCap:'调好感上限',closeUp:'立绘特写',showChapter:'显示章节卡',unlockAchievement:'解锁成就',
+playSound:'放音效',playEffect:'放画面特效',setPromise:'立约定',cancelPromise:'取消/完成约定',setTime:'调时间',
+addAchievement:'新加成就',removeItem:'拿走道具',setFlag:'记剧情标记',endGame:'打出结局'
+};
 function aiDevToolByName(name){
 if(typeof AI_TOOLS==='undefined')return null;
 for(var i=0;i<AI_TOOLS.length;i++)if(AI_TOOLS[i].name===name)return AI_TOOLS[i];
@@ -2583,12 +2592,16 @@ function grp(label,items){
 if(!items||!items.length)return;
 var g=document.createElement('optgroup');g.label=label;
 for(var i=0;i<items.length;i++){
-var o=document.createElement('option');o.value=items[i];o.textContent=items[i];g.appendChild(o);
+var it=items[i];
+var o=document.createElement('option');
+if(Object.prototype.toString.call(it)==='[object Array]'){o.value=it[0];o.textContent=it[1]}
+else{o.value=it;o.textContent=it}
+g.appendChild(o);
 }
 sel.appendChild(g);
 }
 var tools=(typeof AI_TOOLS!=='undefined')?AI_TOOLS.map(function(t){return t.name}):[];
-grp('工具',tools);
+grp('工具',tools.map(function(n){return [n,(AI_DEV_TOOL_ZH[n]||n)+' ('+n+')']}));
 var B=(typeof aiBridge==='function')?aiBridge():{};
 var xyl=Object.keys(B||{}).filter(function(k){return typeof B[k]==='function'}).sort().map(function(k){return 'XYL_AI.'+k});
 grp('XYL_AI',xyl);
