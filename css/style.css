@@ -618,6 +618,18 @@ body{background:#0c0a1a;color:var(--paper);font-family:var(--f-ui);overflow:hidd
 .drow{display:flex;align-items:center;justify-content:space-between;gap:16px;min-width:0}
 .drow .dnote,.drow>span{font-size:17px;color:rgba(233,227,255,.7);min-width:0}
 .drow .dbtn{flex:none;min-width:150px;text-align:center}
+/* 函数调用器：主函数下拉 + 参数表单（级联选择）；提示独占一行，不再和按钮挤在同一行 */
+.ai-dev-sel,.ai-dev-in{width:100%;min-width:0;padding:9px 12px;border-radius:10px;border:1.5px solid rgba(185,169,255,.7);background:rgba(28,22,56,.72);color:#fff;font:15px var(--f-ui)}
+.ai-dev-sel option{background:#2a2440;color:#fff}
+.ai-dev-params{display:flex;flex-direction:column;gap:10px;min-width:0}
+.ai-dev-param{display:flex;align-items:center;gap:10px;min-width:0}
+.ai-dev-param>span{flex:none;width:104px;font-size:16px;color:rgba(233,227,255,.75);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ai-dev-param select,.ai-dev-param input,.ai-dev-param textarea{flex:1;min-width:0;padding:8px 10px;border-radius:10px;border:1.5px solid rgba(185,169,255,.7);background:rgba(28,22,56,.72);color:#fff;font:15px var(--f-ui)}
+.ai-dev-param textarea{resize:vertical;min-height:38px}
+.ai-dev-param select option{background:#2a2440;color:#fff}
+.ai-dev-btns{display:flex;gap:12px;flex-wrap:wrap}
+.ai-dev-btns .dbtn{min-width:0;padding:10px 20px}
+#stage.mob .ai-dev-param>span{font-size:19px;width:120px}
 #stage.mob .drow .dnote,#stage.mob .drow>span{font-size:21px}
 #pD .ai-sec{margin:6px 0 0}
 
