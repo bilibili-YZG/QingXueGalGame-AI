@@ -303,11 +303,11 @@ function slotDim(w){
 }
 
 /* ---- 立绘预载：缺图的先标记为坏图，之后不再请求 ---- */
-var NPN={ljy:'李佳瑜',yxk:'杨小焜',lxt:'刘馨桐',ctr:'陈天睿',zny:'张宁远',zmy:'赵鸣远',wym:'闻一鸣',zzy:'赵子一',lsr:'李思睿',tqz:'仝启正',wzw:'王子文',gp:'常爷爷'};
+var NPN={ljy:'李佳瑜',yxk:'杨小焜',lxt:'刘馨桐',ctr:'陈天睿',zny:'张宁远',zmy:'赵鸣远',wym:'闻一鸣',zzy:'赵子一',lsr:'李思睿',gp:'常爷爷'};
 var NBAD={};
 /* 同学立绘预载：缺图的先标记为坏图，之后不再请求 */
-var NPC_PRELOAD={"ljy": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "ljyx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "yxk": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "yxkx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "lxt": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "lxtx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "ctr": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "ctrx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zny": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "znyx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zmy": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zmyx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "wym": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "wymx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zzy": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zzyx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "lsr": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "lsrx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "tqz": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "tqzx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "wzw": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "wzwx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "gp": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "gpx": [], "hu": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "dean": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "player": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "playerx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"]};
-var NPC_X=["ljy", "yxk", "lxt", "ctr", "zny", "zmy", "wym", "zzy", "lsr", "tqz", "wzw"];
+var NPC_PRELOAD={"ljy": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "ljyx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "yxk": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "yxkx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "lxt": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "lxtx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "ctr": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "ctrx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zny": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "znyx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zmy": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zmyx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "wym": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "wymx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zzy": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zzyx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "lsr": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "lsrx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "gp": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "gpx": [], "hu": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "dean": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "player": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "playerx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"]};
+var NPC_X=["ljy", "yxk", "lxt", "ctr", "zny", "zmy", "wym", "zzy", "lsr"];
 setTimeout(function(){Object.keys(NPC_PRELOAD).forEach(function(id){NPC_PRELOAD[id].forEach(function(e){
   var n='spr_'+id+'_'+((id==='player'||id==='playerx')?'cas':'sch')+'_'+e,i=new Image();i.onerror=function(){NBAD[n]=1};i.src=img(n)})});
   NPC_X.forEach(function(id){var nx='spr_'+id+'x_sch_nrm',im=new Image();im.onerror=function(){NBAD[nx]=1};im.src=img(nx)});},1200);
@@ -331,8 +331,7 @@ window.XYL_AI={
   getSettings:function(){return settings},
   getInGame:function(){return inGame},
   setInGame:function(v){inGame=!!v},
-  openScr:openScr,closeScr:closeScr,hideScr:hideScr,setHidden:setHidden,isHidden:function(){return hidden},
-  confirmBox:confirmBox, /* 返回标题确认：ai-ui.js 走桥接调这里（engine 的 IIFE 里 confirmBox 不是全局） */
+  openScr:openScr,closeScr:closeScr,hideScr:hideScr,setHidden:setHidden,
   /* 常一江好感设为 nv（-16..各人上限），带提示/音效/HUD；其他角色好感只记 AIAFF，不进剧本 V */
   setAff:function(nv){
     var old=V.aff||0;V.aff=Math.max(-16,Math.min(aiAffCaps.cyj||AFF_MAX,nv));
@@ -390,10 +389,10 @@ function updHud(){
 var hudPinLocal='cyj';
 function hudPinGet(){if(window.XYL_AI&&window.XYL_AI.getHudPin){var p=window.XYL_AI.getHudPin();if(p)return p}return hudPinLocal}
 function hudPinSet(id){hudPinLocal=id;if(window.XYL_AI&&window.XYL_AI.setHudPin)window.XYL_AI.setHudPin(id);updHud()}
-/* 好感页面十二页签：常一江 + 十一位同学（常爷爷不是攻略对象，没有好感度）。
+/* 好感页面十页签：常一江 + 九位同学（常爷爷不是攻略对象，没有好感度）。
    副可攻略的好感档位与主角刻度相同（-16~72），描述里 {N} 换成角色名。
    每个页签旁边有个钉按钮：点一下把这个人钉到左上角（📌），再点取消回默认（常一江）。 */
-var AFF_TABS=['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy','wym','lsr','tqz','wzw'],affTab='cyj';
+var AFF_TABS=['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy','wym','lsr'],affTab='cyj';
 var LV2=[[0,'刚认识','{N}只知道你是班里的新同学。'],[10,'熟悉起来','{N}见到你会主动打招呼了。'],[22,'好朋友','{N}遇到事会第一个想到你。'],[34,'亲近','你们之间已经不需要太多解释。'],[48,'心动','{N}看你的时候，耳尖会悄悄变红。'],[62,'非你不可','这一年里，你是{N}最重要的人。']];
 var LVN2=[[-99,'彻底决裂','{N}看到你就绕开走。'],[-12,'厌恶','{N}对你只剩下冷脸。'],[-7,'互相无视','你们说话的次数，一只手数得过来。'],[-3,'嫌弃','{N}看你的眼神里多了几分不耐烦。']];
 function lvOfSub(a){var r=LV2[0];if(a<0){r=LVN2[0];LVN2.forEach(function(l){if(a>=l[0])r=l});return r}LV2.forEach(function(l){if(a>=l[0])r=l});return r}
@@ -404,9 +403,9 @@ function affSpriteFor(id,a){
   if(!NBAD[base])return base;
   var fb='spr_'+id+(swp?'x':'')+'_sch_nrm';
   if(!NBAD[fb])return fb;
-  return null; /* 立绘全缺（比如还没发图的新角色）：别返回已知的坏文件名，调用方直接藏起立绘位 */
+  return 'spr_'+id+'_sch_nrm';
 }
-/* 好感页签是动态生成的（AFF_TABS 十二个人，每人一个页签 + 一个钉按钮）。 */
+/* 好感页签是动态生成的（AFF_TABS 十个人，每人一个页签 + 一个钉按钮）。 */
 function renderAffTabs(){
   var tabs=$('affTabs');if(!tabs)return;
   tabs.innerHTML='';
@@ -449,11 +448,7 @@ function renderAff(){
     if(!items.length){var d=document.createElement('span');d.className='chip';d.textContent='暂无道具';it.appendChild(d)}
     else items.forEach(function(x){var c=document.createElement('span');c.className='chip ok';c.textContent=x.name;if(x.desc)c.title=x.desc;it.appendChild(c)})}
   var e2=a<0?'ann':a>=48?'shy':a>=22?'hap':'nrm';
-  var _ai=$('affi'),_sp=isMain?sprName(V.sex||'b',(cyjSlot()&&cyjSlot().o)||'sch',e2,true):affSpriteFor(id,a);
-  if(_ai){
-    if(_sp){_ai.style.display='';_ai.onerror=function(){_ai.style.display='none'};_ai.src=img(_sp)}
-    else{_ai.style.display='none';_ai.removeAttribute('src')} /* 立绘全缺时藏起立绘位（别挂坏图）；切回有图的角色时再显示 */
-  }
+  $('affi').src=img(isMain?sprName(V.sex||'b',(cyjSlot()&&cyjSlot().o)||'sch',e2,true):affSpriteFor(id,a));
 }
 function openAff(id){
   if(!inGame)return;
@@ -481,10 +476,10 @@ function openScr(id){
 }
 function backFocus(id){var b=scrBack[id];scrBack[id]=null;if(b&&document.body.contains(b)&&b.offsetParent!==null){try{b.focus({preventScroll:true})}catch(e){}}}
 PANELS.forEach(function(id){var el=$(id);if(!el)return;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');var h=el.querySelector('h2');if(h){if(!h.id)h.id='h_'+id;el.setAttribute('aria-labelledby',h.id)}});
-function closeScr(id){var wasOn=$(id).classList.contains('on');$(id).classList.remove('on');if(wasOn)backFocus(id);if(id==='set')stopPreview();if(id==='aiSetup'&&wasOn&&window.XYL_AI&&window.XYL_AI.onCloseSetup)window.XYL_AI.onCloseSetup();if(id==='set'&&wasOn&&window.XYL_AI&&window.XYL_AI.onCloseSettings)window.XYL_AI.onCloseSettings()}
+function closeScr(id){var wasOn=$(id).classList.contains('on');$(id).classList.remove('on');if(wasOn)backFocus(id);if(id==='set')stopPreview();if(id==='aiSetup'&&wasOn&&window.XYL_AI&&window.XYL_AI.onCloseSetup)window.XYL_AI.onCloseSetup()}
 function hideScr(){PANELS.forEach(function(i){var el=$(i);if(el)el.classList.remove('on')});$('qm').classList.remove('on');stopPreview()}
 document.querySelectorAll('[data-close]').forEach(function(b){b.onclick=function(e){e.stopPropagation();closeScr(b.dataset.close);if(b.dataset.close==='achp'||b.dataset.close==='set')refreshTitle()}});
-$('eB').onclick=function(){confirmBox('回到标题画面？（AI 存档会自动保存）',toTitle)}; /* 结局画面回到标题也要确认 */
+$('eB').onclick=function(){toTitle()};
 
 /* ---------- 确认框 ---------- */
 var cfmCb=null,cfmNo=null,cfmZc=null;
@@ -517,8 +512,6 @@ function toTitle(){
   stage.classList.remove('fxbw','fxbars');inGame=false;clearInterval(tmr);
   $('mAuto').classList.remove('act');$('mSkip').classList.remove('act');
   hidden=false;$('box').style.visibility='';$('menu').style.visibility='';
-  ['aiFree','aiBadge','potionBtn','hideBtn','dateHud'].forEach(function(id){var e=$(id);if(e)e.style.visibility=''});
-  if(window.XYL_AI&&typeof window.XYL_AI._syncHidden==='function')window.XYL_AI._syncHidden(false);
   hideScr();$('box').classList.remove('on');$('menu').classList.remove('on');$('chs').classList.remove('on');cur.slots={l:null,r:null};hideSlot('l');hideSlot('r');$('hud').classList.remove('on');$('endc').classList.remove('on');
   setWeather('clear','noon'); /* 回标题：天气粒子与时间滤镜清掉，别留在标题画面上（续档时 aiApplyStateToEngine 会按存档重新盖上） */
   stage.classList.remove('closeup'); /* 回标题：特写也清掉，别留在标题画面上 */
@@ -559,19 +552,7 @@ $('bSet').onclick=function(){openSet()};
 $('bAch').onclick=openAch;
 /* ---------- 游戏内菜单 ---------- */
 function stop(f){return function(e){e.stopPropagation();f.call(this,e)}}
-/* 隐藏 UI（新版）：只藏菜单/输入行/徽章/药水/好感 HUD/隐藏按钮自己，
-   对话框 #box 不藏——台词和立绘都留在画面上；选项层 #chs 也不藏，选项还能点。
-   恢复靠点舞台任意处或按空格/回车/→/H，那一下只恢复、不翻页（见舞台点击与 keydown）。
-   AI 模式的 aiHidden 标记由 XYL_AI._syncHidden 同步：H 键走引擎、mHide 走 ai-ui，
-   两边都经过这里，不会各藏各的。 */
-function setHidden(h){
-  var was=hidden;hidden=h;
-  $('menu').style.visibility=h?'hidden':'';
-  ['aiFree','aiBadge','potionBtn','hideBtn','dateHud'].forEach(function(id){var e=$(id);if(e)e.style.visibility=h?'hidden':''});
-  updHud(); /* 好感 HUD：hidden 时 updHud 本来就不显示 */
-  if(h&&!was){toast('已隐藏，点击画面任意处恢复');var ae=document.activeElement;if(ae&&(ae.id==='mHide'||ae.id==='hideBtn'))ae.blur()}
-  if(window.XYL_AI&&typeof window.XYL_AI._syncHidden==='function')window.XYL_AI._syncHidden(h);
-}
+function setHidden(h){hidden=h;$('box').style.visibility=h?'hidden':'';$('menu').style.visibility=h?'hidden':'';updHud()}
 $('mTitle').onclick=stop(function(){confirmBox('回到标题画面？（AI 存档会自动保存）',toTitle)});
 $('mLog').onclick=stop(function(){
   if(window.XYL_AI&&window.XYL_AI.openPlotLog)window.XYL_AI.openPlotLog();
@@ -586,7 +567,6 @@ $('hud').onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault
 $('mAuto').onclick=stop(function(){this.classList.toggle('act');if(window.XYL_AI&&window.XYL_AI.toggleAuto)window.XYL_AI.toggleAuto(this.classList.contains('act'))});
 $('mSkip').onclick=stop(function(){this.classList.toggle('act');if(window.XYL_AI&&window.XYL_AI.toggleSkip)window.XYL_AI.toggleSkip(this.classList.contains('act'))});
 $('mHide').onclick=stop(function(){setHidden(true)});
-$('hideBtn').onclick=stop(function(){setHidden(true)}); /* 舞台常驻隐藏按钮：和菜单里的 mHide 同一套行为 */
 $('mMore').onclick=stop(function(){$('qm').classList.add('on');clearTimeout(autoT)});
 document.querySelectorAll('#qm [data-q]').forEach(function(b){b.onclick=function(e){e.stopPropagation();$('qm').classList.remove('on');if(b.dataset.q)$(b.dataset.q).click()}});
 $('qm').onclick=function(e){if(e.target===this){e.stopPropagation();this.classList.remove('on')}};
@@ -659,11 +639,9 @@ function wipeCaches(){
   return Promise.all(ps.map(function(p){return p.catch(function(){})}));
 }
 function reloadSoon(){setTimeout(function(){location.reload()},700)}
-/* 硬刷新：地址后加时间戳，绕开浏览器 HTTP 缓存重新拉 index.html（location.reload(true) 已废弃，普通刷新可能还读旧缓存） */
-function hardRefresh(){location.href=location.pathname+'?v='+Date.now()}
-$('cacheClearBtn').onclick=stop(function(){confirmBox('清除离线资源和模型列表缓存？这是游戏自己的离线缓存，浏览器自身的缓存网页清不掉；清除后会硬刷新，重新拉最新版。存档、设置不受影响，之后需要时会重新下载素材。',function(){
+$('cacheClearBtn').onclick=stop(function(){confirmBox('清除离线资源和模型列表缓存？存档、设置不受影响，之后需要时会重新下载素材。',function(){
   ldel('xyl_ai_model_list_cache');offList=null;
-  wipeCaches().then(function(){offRefresh();hardRefresh()});
+  wipeCaches().then(function(){offRefresh();toast('缓存已清除')});
 })});
 $('aiClearBtn').onclick=stop(function(){confirmBox('清除全部 AI 存档、成就、CG 和剧情记录？清除后无法恢复，建议先导出存档。',function(){
   wipeKeys(AI_DATA_KEYS);toast('游戏数据已清除');reloadSoon();
@@ -671,8 +649,8 @@ $('aiClearBtn').onclick=stop(function(){confirmBox('清除全部 AI 存档、成
 $('aiExBtn').onclick=stop(function(){
   if(window.XYL_AI&&window.XYL_AI.exportSave)window.XYL_AI.exportSave();else toast('没有可导出的存档',1);
 });
-$('allClearBtn').onclick=stop(function(){confirmBox('清空这台设备上的全部数据：存档、成就、设置、模型库和 Key、离线缓存都会删除，无法恢复。清空后会硬刷新，重新拉最新版。确定吗？',function(){
-  wipeKeys(allKeys());wipeCaches().then(function(){hardRefresh()});
+$('allClearBtn').onclick=stop(function(){confirmBox('清空这台设备上的全部数据：存档、成就、设置、模型库和 Key、离线缓存都会删除，无法恢复。确定吗？',function(){
+  wipeKeys(allKeys());wipeCaches().then(function(){toast('已全部清空');reloadSoon()});
 })});
 /* ---------- 输入 ---------- */
 stage.addEventListener('click',function(){
@@ -697,13 +675,12 @@ document.addEventListener('keydown',function(e){
   if(anyOpen())return;
   if($('chs').classList.contains('on')){
     var cs=[].slice.call($('chs').querySelectorAll('.ch')),m=/^[1-9]$/.test(e.key)?+e.key-1:-1;
-    if(m>=0&&cs[m]){e.preventDefault();if(hidden)setHidden(false);cs[m].click();return}
-    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(hidden)setHidden(false);var ci2=cs.indexOf(document.activeElement);ci2=e.key==='ArrowDown'?(ci2+1)%cs.length:(ci2<=0?cs.length-1:ci2-1);cs[ci2].focus();return}
+    if(m>=0&&cs[m]){e.preventDefault();cs[m].click();return}
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();var ci2=cs.indexOf(document.activeElement);ci2=e.key==='ArrowDown'?(ci2+1)%cs.length:(ci2<=0?cs.length-1:ci2-1);cs[ci2].focus();return}
   }
   if(e.key===' '||e.key==='Enter'||e.key==='ArrowRight'){
-    if(hidden){e.preventDefault();setHidden(false);return} /* 藏着时按空格/回车/→：只恢复，不翻页 */
     if(document.activeElement&&(document.activeElement.classList.contains('ch')||document.activeElement.tagName==='BUTTON'))return;
-    e.preventDefault();
+    e.preventDefault();if(hidden){setHidden(false);return}
     if(window.XYL_AI_MODE&&window.XYL_AI&&window.XYL_AI.advance)window.XYL_AI.advance();}
   if((e.key==='h'||e.key==='H')&&inGame)setHidden(!hidden);
   if((e.key==='a'||e.key==='A')&&inGame)$('mAuto').click();

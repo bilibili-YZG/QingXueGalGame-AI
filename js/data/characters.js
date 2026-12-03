@@ -77,20 +77,6 @@ var CHARACTERS={
     rel:{player:'同班同学，坐得不远，偶尔找你借作业抄。',cyj:'关系不错，常被常一江吐槽头发像鸟窝。'},
     states:'性转后是女生：天然卷黑发留长，蓬松卷发披到肩膀，发尾往外翘，怎么梳都梳不顺；发梢别一个小发夹还是压不住；圆脸，笑起来眼睛弯弯，穿校服。',
     sprite:{type:'npc',outfits:['sch'],expr:['nrm','hap','shy','sur','ann','irr','dis','cry'],swap:true}},
-  tqz:{id:'tqz',name:'仝启正',short:'启正',role:'同班同学',gender:'男',
-    persona:'高二(4)班同学，和主角同班。性子沉稳，做事有条理，不爱凑热闹；平时话不多，熟了才会一本正经地开玩笑。答应了的事会认真做到底。',
-    speech:'语气平稳、不紧不慢，不要太轻快；句子短，停顿多，平时话不多；熟了之后会一本正经地开玩笑。',
-    look:'短黑发（碎发），细框眼镜，圆脸，笑起来眼睛弯弯；穿校服，外面常套一件紫白条纹外套。',
-    rel:{player:'同班同学，坐得不远，平时话不多。'},
-    states:'性转后是女生：黑发留长披到肩膀，发尾微翘，细框眼镜，圆脸，笑起来眼睛弯弯，戴蓝色蝴蝶结，穿校服；性格语气和男版一样，平稳不紧不慢，平时话不多、熟了才开玩笑。',
-    sprite:{type:'npc',outfits:['sch'],expr:['nrm','hap','shy','sur','ann','irr','dis','cry'],swap:true}},
-  wzw:{id:'wzw',name:'王子文',short:'子文',role:'学生会会长',gender:'女',
-    persona:'高二(4)班同学，学生会会长，管纪律和社团经费，说话算数，全校都认她这个会长。高官之女，父亲是市里的高官，从小在机关大院长大，上下学有专车接送，但本人极低调，在学校从不提家世。气场强，说话自带命令口吻，讨厌别人因为她家世讨好她。话少、冷淡、直来直去、护短，熟了会毒舌吐槽。',
-    speech:'话少，冷淡直接，自带命令口吻；口癖是“无聊。”“别挡道。”；熟了会毒舌吐槽。',
-    look:'黑色长发高马尾，细长凤眼，左眉一道浅疤，平时面无表情；穿校服。',
-    rel:{player:'同班同学，学生会会长。'},
-    states:'性转后是男生（高官之子）：黑短发，同样凤眼冷脸浅疤，气质更冷；同样是学生会会长，性格语气和女版一样。',
-    sprite:{type:'npc',outfits:['sch'],expr:['nrm','hap','shy','sur','ann','irr','dis','cry'],swap:true}},
   gp:{id:'gp',name:'常爷爷',short:'爷爷',role:'常家豆浆铺掌柜',gender:'男',
     persona:'常家豆浆铺的爷爷，凌晨四点就开灶磨豆浆。和蔼、爱留老照片（比如“一江五岁踩板凳磨豆浆那张”），爱给客人加蛋、加豆浆。铺子是家里的根。',
     speech:'慢悠悠、笑呵呵，爱讲“一江小时候”。',
@@ -113,7 +99,7 @@ var CHARACTERS={
 /* 说话人代号 -> 角色 id（AI 输出的 speaker 用这个） */
 var SPEAKER_MAP={C:'cyj',P:'player',ljy:'ljy',yxk:'yxk',lxt:'lxt',ctr:'ctr',zny:'zny',zmy:'zmy',wym:'wym',zzy:'zzy',gp:'gp',hu:'hu',dean:'dean',
 /* 性转版代号没有独立条目：AI 写成 ljyx/zmyx 之类时按原角色算，台词才不会被降级成旁白 */
-ljyx:'ljy',yxkx:'yxk',lxtx:'lxt',ctrx:'ctr',znyx:'zny',zmyx:'zmy',wymx:'wym',zzyx:'zzy',lsr:'lsr',lsrx:'lsr',tqz:'tqz',tqzx:'tqz',wzw:'wzw',wzwx:'wzw',playerx:'player'};
+ljyx:'ljy',yxkx:'yxk',lxtx:'lxt',ctrx:'ctr',znyx:'zny',zmyx:'zmy',wymx:'wym',zzyx:'zzy',lsr:'lsr',lsrx:'lsr',playerx:'player'};
 var EXPRESSIONS=['nrm','hap','shy','sur','ann','irr','dis','cry'];
 /* 每个 NPC 可用的表情（按实际立绘文件） */
-var NPC_EXPR={player:['nrm','hap','shy','sur','ann','irr','dis','cry'],ljy:['nrm','hap','shy','sur','ann','irr','dis','cry'],yxk:['nrm','hap','shy','sur','ann','irr','dis','cry'],lxt:['nrm','hap','shy','sur','ann','irr','dis','cry'],ctr:['nrm','hap','shy','sur','ann','irr','dis','cry'],zny:['nrm','hap','shy','sur','ann','irr','dis','cry'],zmy:['nrm','hap','shy','sur','ann','irr','dis','cry'],wym:['nrm','hap','shy','sur','ann','irr','dis','cry'],zzy:['nrm','hap','shy','sur','ann','irr','dis','cry'],lsr:['nrm','hap','shy','sur','ann','irr','dis','cry'],tqz:['nrm','hap','shy','sur','ann','irr','dis','cry'],wzw:['nrm','hap','shy','sur','ann','irr','dis','cry'],gp:['nrm','hap','shy','sur','ann','irr','dis','cry'],hu:['nrm','hap','shy','sur','ann','irr','dis','cry'],dean:['nrm','hap','shy','sur','ann','irr','dis','cry']};
+var NPC_EXPR={player:['nrm','hap','shy','sur','ann','irr','dis','cry'],ljy:['nrm','hap','shy','sur','ann','irr','dis','cry'],yxk:['nrm','hap','shy','sur','ann','irr','dis','cry'],lxt:['nrm','hap','shy','sur','ann','irr','dis','cry'],ctr:['nrm','hap','shy','sur','ann','irr','dis','cry'],zny:['nrm','hap','shy','sur','ann','irr','dis','cry'],zmy:['nrm','hap','shy','sur','ann','irr','dis','cry'],wym:['nrm','hap','shy','sur','ann','irr','dis','cry'],zzy:['nrm','hap','shy','sur','ann','irr','dis','cry'],lsr:['nrm','hap','shy','sur','ann','irr','dis','cry'],gp:['nrm','hap','shy','sur','ann','irr','dis','cry'],hu:['nrm','hap','shy','sur','ann','irr','dis','cry'],dean:['nrm','hap','shy','sur','ann','irr','dis','cry']};
