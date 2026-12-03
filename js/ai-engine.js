@@ -337,7 +337,7 @@ L.push('- 成就：unlockAchievement 只能解锁已有的 8 个 AI 成就之一
 L.push('- 音效：playSound 放一个音效，name 只能是白名单里的 19 个（tick/click/pop/pick/heart/down/zap/thump/flash/magic/friend/hit/miss/ach/end/sad/bell/whoosh/rain），每回合最多 2 次。音效-场景对照：bell=上课铃/下课铃、rain=雨声、flash=雷声/闪光、magic=神秘/超自然、heart=心动、thump=心跳/撞击、whoosh=转场、pop=冒出、zap=惊吓/电流、sad=伤感、end=结局、friend=友情、hit=击中、miss=失落、down=低落、pick=选中、click=点击、tick=滴答。音效跟随主音量/静音设置，静音时不响；不要为放音效硬编剧情。');
 L.push('- 特效：playEffect 放一个画面特效，name 只能是白名单里的 8 个（shake/flash/bw/bwoff/bars/barsoff/fadeblack/pulse），每回合最多 2 次。特效-场景对照：shake=撞到/打雷/地震/受惊、flash=闪光/雷电/回忆闪回、bw=黑白回忆、bars=电影黑边郑重时刻、fadeblack=时间跳过/转场、pulse=心跳/惊讶。bw 和 bars 是持久状态，打开后记得在合适的回合调 bwoff/barsoff 关掉；“震动”开关关了 shake 不抖（只响 thump 音效），“动态效果”开关关了 flash/fadeblack/pulse 不生效；不要为放特效硬编剧情。');
 L.push('- 约定：setPromise 立一个约定（who 是已出场角色的代号，what 是约定内容 50 字内，when 是时间描述如“周六下午”“明天放学后”）；同一人+同一内容重复立约会被拒绝，未完成的约定最多 5 条。cancelPromise 取消/完成一条约定（id 是约定 id，done:true 表示完成了，done:false 表示取消了）。台词里两人约好了以后做什么（一起排练、周六见、明天还书），就顺手调 setPromise 记下来，别只写在台词里不记；不要凭空给玩家安排约定。时间到了要主动提（去赴约、或者爽约的后果）；赴约的剧情写完就调 cancelPromise（done:true）把这条约定销掉，爽约了写完后果也调 cancelPromise（done:false）取消掉，别让约定一直留在未完成列表里。');
-L.push('- 调时间：时间不会自己走，剧情里时间变了就调 setTime（比如上午的课上完了到中午、“第二天早上”“三天后的周六下午”）；别让时钟一直停在原地。slot 是早上/中午/黄昏/晚上，date 是具体日期，advanceDays 正数往后跳、负数往回倒；往回倒只改时钟，不撤销剧情、好感和约定。跳到约定那天，到了就提醒赴约。');
+L.push('- 调时间：时间不会自己走，剧情里时间变了就调 setTime。时间节奏：一回合就是一个场景、一段时刻（几分钟到一节课），别一回合跳半天、别一天里来回横跳；只有场景写完了才跳时间（课上完了、放学了、第二天早上），也别让时钟一直停在原地。slot 是早上/中午/黄昏/晚上，date 是具体日期，advanceDays 正数往后跳、负数往回倒；往回倒只改时钟，不撤销剧情、好感和约定。跳到约定那天，到了就提醒赴约。');
 L.push('- 新成就：addAchievement 只有剧情里真的发生了值得纪念的事才加一个新成就并当场解锁（比如第一次牵手、守约、某个独一无二的事件）；和 unlockAchievement 共用每回合 1 次、两次至少隔 5 回合；每局最多新加 20 个，同名不重复加。别每回合都加、别为刷成就硬编剧情。');
 L.push('- 拿走道具：removeItem 在道具用完了、还回去了、送人了、被没收了时调，背包里没有会报错；别没事删玩家的东西。');
 L.push('- 剧情标记：setFlag 只记值得跨回合记住的剧情事实（知道了秘密、欠了人情、守约了、第一次做了某事），key 用英文标识、text 一句话；text 为空是清除这条标记；每局最多 30 条。鸡毛蒜皮别记。');
@@ -470,19 +470,19 @@ L.push('【关系】'+_affIds.map(function(id){return nm(id)+'：'+_relOf(state,
 var _slots=(typeof aiSlots==='function'?aiSlots(state):(state.slots||[]));
 var _cyOx={sch:'校服',rst:'运动服',cas:'便服（男：米色卫衣旧画；女：淡紫卫衣）',cas2:'便服（黑色卫衣）',jul:'朱丽叶戏服',mad:'男娘装'};
 var _slotTxt=_slots.length?_slots.map(function(s){var _o=s.id==='cyj'?'男':(s.id==='player'?((state.pg==='f')?'女':'男'):((typeof CHARACTERS!=='undefined'&&CHARACTERS[s.id])?CHARACTERS[s.id].gender:'男'));return (s.side==='r'?'右':'左')+nm(s.id)+' '+s.e+(s.id==='cyj'?'（'+(_cyOx[s.o]||'校服')+'）':(s.id==='player'?'（便服）':''))+(AI_ENGINE.genderNow(state,s.id)!==_o?'（性转）':'')}).join('、'):'（没人在场）'; /* （性转）按“现在性别≠本来性别”算，别直接看 swp——主角开局选女时 swp.player 本来就是 true，不是性转 */
-L.push('【当前画面】场景“'+(state.scene||'未定')+'”；背景 '+(state.bg||'未定')+'；音乐 '+(state.bgm||'无')+'；在场立绘：'+_slotTxt+'。已生成 CG '+(state.cgCount||0)+' 张。'+(state.closeUp?'（特写开着：当前立绘是脸部特写，用完记得关。）':''));
+L.push('【当前画面】场景“'+(state.scene||'未定')+'”；背景 '+(state.bg||'未定')+'；音乐 '+(state.bgm||'无')+'；在场立绘：'+_slotTxt+'。已生成 CG '+(state.cgCount||0)+' 张。'+(state.closeUp?'（特写开着：当前立绘是脸部特写，用完记得关。）':'')+(state.fxbw?'（黑白滤镜开着：画面是黑白的，回忆/闪回进行中，结束记得调 bwoff 关掉。）':'')+(state.fxbars?'（电影黑边开着：上下有黑条，郑重时刻进行中，结束记得调 barsoff 关掉。）':''));
 /* 天气时间：每回合告诉 AI 当前天气时间，换场景时保持，旧存档缺字段时默认晴朗·正午 */
 var _wn=(typeof AI_WEATHER_N!=='undefined')?AI_WEATHER_N:{clear:'晴朗',rain:'下雨',snow:'下雪',petals:'花瓣飘落',none:'无天气效果'};
 var _tn=(typeof AI_TIME_N!=='undefined')?AI_TIME_N:{morning:'清晨',noon:'正午',sunset:'黄昏',night:'夜晚'};
 var _w=_wn[state.weather]?state.weather:'clear', _t=_tn[state.time]?state.time:'noon';
 L.push('【天气时间】天气'+_wn[_w]+'，时间'+_tn[_t]+'。换场景时保持，除非剧情需要再调 setWeather。');
-/* 当前时间：游戏内时钟（开局 2026-09-01 周二），每回合自动走一个时段；setTime 能跳时间（可前跳可倒回）。
+/* 当前时间：游戏内时钟（开局 2026-09-01 周二），时间不会自己走，由 AI 用 setTime 决定；setTime 能跳时间（可前跳可倒回）。
    旧存档没有 gameDate/timeSlot 时默认开学第一天早上；timeSlot 缺失时退回天气时间（setWeather 改过的时段）。 */
 var _gd=(state.gameDate&&/^\d{4}-\d{1,2}-\d{1,2}$/.test(state.gameDate))?state.gameDate:'2026-09-01';
 var _gp=_gd.split('-'),_gy=+_gp[0],_gm=+_gp[1],_gd2=+_gp[2];
 var _gw='日一二三四五六'[new Date(_gy,_gm-1,_gd2).getDay()];
 var _ts=(state.timeSlot&&_tn[state.timeSlot])?state.timeSlot:((state.time&&_tn[state.time])?state.time:'morning');
-L.push('【当前时间】'+_gm+'月'+_gd2+'日 周'+_gw+' '+_tn[_ts]+'。按这个时间写剧情：别上午夜里横跳，别写和当前时间对不上的事（比如半夜上课、早上放烟花）；时间跳过、第二天这些转折要调 setTime 或在剧情里写出来，别悄悄跳。');
+L.push('【当前时间】'+_gm+'月'+_gd2+'日 周'+_gw+' '+_tn[_ts]+'。按这个时间写剧情：一回合就是一个场景、一段时刻，别一回合跳半天、别上午夜里横跳，别写和当前时间对不上的事（比如半夜上课、早上放烟花）；时间跳过、第二天这些转折要调 setTime 或在剧情里写出来，别悄悄跳。');
 var _girl=(state.sex||'b')==='g';
 var swpIds=Object.keys(state.swp||{}).filter(function(k){return state.swp[k]});
 var _pGirl=AI_ENGINE.genderNow(state,'player')==='女';
