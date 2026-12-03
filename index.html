@@ -159,6 +159,7 @@
       <button class="tab" data-t="pP">游玩</button>
       <button class="tab" data-t="pD">数据</button>
       <button class="tab" data-t="pAI">AI 设置</button>
+      <button class="tab" data-t="pDev">开发者</button>
     </div>
     <div>
       <div class="pane on" id="pS">
@@ -234,7 +235,26 @@
         <div class="opt"><span>当前模型</span><span id="aiICur" class="ai-cur">—</span></div>
         <div class="opt"><span>测试</span><div><button class="dbtn" id="aiITest">测试图片连接</button><span id="aiIStat" class="ai-stat"></span></div></div>
       </div>
+      <div class="pane" id="pDev">
+        <h3 class="ai-sec">开发者选项</h3>
+        <div class="hint">仅供开发调试：普通玩家用不到。工具调用日志、当前状态这些内部数据都在这里，剧情记录里不写这些。</div>
+        <div class="opt"><span>工具调用日志</span><div><button class="dbtn" id="aiDevLogBtn">查看日志</button></div></div>
+        <div class="opt"><span>工具失败时弹提示</span><div class="seg" id="aiDevErrSeg"><button data-v="0">关</button><button data-v="1">开</button></div></div>
+        <div class="opt"><span>下一回合强制生成 CG</span><div><button class="dbtn" id="aiDevForceCGBtn">下一回合强制生成 CG</button></div></div>
+        <div class="opt"><span>导出调试数据</span><div class="drow"><span class="dnote">当前状态 + 工具调用日志</span><button class="dbtn" id="aiDevExportBtn">导出 JSON</button></div></div>
+        <div class="opt"><span>清空工具日志</span><div><button class="dbtn warn" id="aiDevClearBtn">清空日志</button></div></div>
+      </div>
     </div>
+  </div></div>
+  <div class="scr" id="aiDevLog"><div class="panel"><div class="lhead"><h2>工具调用日志（开发者）</h2><button class="mb x" data-close="aiDevLog">关闭 ✕</button></div>
+    <div class="hint" style="margin-bottom:12px">仅供开发调试：每回合 AI 实际执行的工具调用（成功/失败、参数、结果）。剧情记录里不写这些。</div>
+    <div class="ai-plot-bar">
+      <input id="aiDevFilter" maxlength="40" autocomplete="off" placeholder="按工具名或关键词筛选…">
+      <button class="dbtn" id="aiDevLogExport">导出 .txt</button>
+      <button class="dbtn warn" id="aiDevLogClear">清空日志</button>
+    </div>
+    <div id="aiDevState" class="ai-dev-state"></div>
+    <div id="aiDevList"></div>
   </div></div>
 
   <div id="endc"><small id="eT"></small><h2 id="eN"></h2><p id="eG"></p><p id="eC"></p><div id="eChart"></div><div class="eBtns"><button class="btn" id="eCont" style="display:none">继续这个故事</button><button class="btn" id="eB">回到标题</button></div></div>

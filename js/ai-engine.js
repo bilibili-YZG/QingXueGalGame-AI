@@ -78,12 +78,13 @@ if(Array.isArray(obj.lines)&&obj.lines.length)raw=obj.lines;
 else if(Array.isArray(obj.beats)&&obj.beats.length)raw=obj.beats;
 var lines=[];
 /* ---- 台词级 actions：每条 line 可自带 actions（播到这句时先执行再打字）----
-   只接受 actions 数组里的工具（speak/narrate/giveOptions/endGame 是输出字段，不许出现）；
+   只接受 actions 数组里的工具（speak/narrate/endGame 是输出字段，不许出现；
+   giveOptions 例外：可以在台词中间调，播到那句时先弹出选项，玩家选完继续播本回合剩下的台词）；
    每条最多 4 个；名字不在工具表里、参数缺必填项的记 warns 并跳过那一个，绝不让整回合失败。
    校验通过的 actions 挂在拆分后的第一片上（同一句话拆成两片时只执行一次）。 */
 var AI_LINE_ACTION_MAX=4;
-var AI_LINE_ACTION_FORBIDDEN={speak:1,narrate:1,giveOptions:1,endGame:1};
-var AI_LINE_ACTION_NEED={switchScene:['background'],switchMusic:['bgm'],switchSprite:['id'],hideSprite:['id'],addAffection:['id','delta'],giveItem:['name'],showItem:[],generateCG:['prompt'],showCG:['nameOrUrl'],sendPhoneMessage:['from','text'],setRelationship:['id','stage'],setAffectionCap:['id','cap'],closeUp:['on'],showChapter:['title'],unlockAchievement:['id'],playSound:['name'],playEffect:['name'],setPromise:['who','what','when'],cancelPromise:['id']};
+var AI_LINE_ACTION_FORBIDDEN={speak:1,narrate:1,endGame:1};
+var AI_LINE_ACTION_NEED={switchScene:['background'],switchMusic:['bgm'],switchSprite:['id'],hideSprite:['id'],addAffection:['id','delta'],giveItem:['name'],showItem:[],giveOptions:['options'],generateCG:['prompt'],showCG:['nameOrUrl'],sendPhoneMessage:['from','text'],setRelationship:['id','stage'],setAffectionCap:['id','cap'],closeUp:['on'],showChapter:['title'],unlockAchievement:['id'],playSound:['name'],playEffect:['name'],setPromise:['who','what','when'],cancelPromise:['id']};
 function aiValidateLineActions(rawActs){
 var out=[];
 if(!Array.isArray(rawActs))return out;
@@ -261,7 +262,8 @@ L.push('  done：这句话说没说完。true=说完了（下一条换人或换�
 L.push('  注意台词数量：一回合最多 16 句台词，每句不超过 50 字，你自己数好数量，别超了——超过 16 句会被截断，只保留前 15 句加最后一句，超长的句子会被拆成多条；一回合写 3~8 句比较合适，太少会让剧情太碎。');
 L.push('actions：本回合要执行的工具调用数组，每个 {"name":工具名,"args":{…}}，按顺序执行，每回合不超过 8 个（见第六节）。画面有变化就必须在这里写，没变化可以留空数组。');
 L.push('  台词里也可以插 actions：lines 里每条台词能自带一个 actions 数组（和上面同名同参的工具，每条最多 4 个），播到那条台词时先执行它的 actions 再打字。不用等到下一回合——说到去操场就先换场景再说台词（switchScene）、某人情绪变了先换表情再说话（switchSprite）、递东西时先给道具再开口（giveItem）、气氛变了先换音乐（switchMusic）。没有 line 级 actions 时只用回合级 actions，行为不变。');
-L.push('options：2~6 个选项（字符串），从玩家视角写，彼此方向不同（温柔/搞笑/毒舌/回避/主动），不要写选项后果，不要出现“什么都不做”。故事收尾那一回合 options 留空数组。');
+L.push('  选项也可以给在对话中间（完全可以，不用每回合都这么做）：某条台词的 actions 里调 giveOptions，播到那句时先弹出选项，玩家选完继续播本回合剩下的台词（不是进下一回合）。一回合里可以多次给选项，也可以一次都不在中间给、只在回合末尾给——全凭剧情需要，不要为多给而多给。中间给选项后，后面的台词不要假定玩家选了哪一个（写得通用一点），选了什么下一回合的【中途选择】会告诉你；想让选择立刻有回响，就让这回合在中途选项后不久收尾，下一回合再按玩家的选择接着编。');
+L.push('options：2~6 个选项（字符串），从玩家视角写，彼此方向不同（温柔/搞笑/毒舌/回避/主动），不要写选项后果，不要出现“什么都不做”。故事收尾那一回合 options 留空数组。这是回合末尾的选项；对话中间想再给一次就用上面说的台词级 giveOptions。');
 L.push('scene：一句话说明现在的剧情情境（20 字内，例如“放学后空教室里补检讨书”）。注意它不是背景名，背景要用 switchScene 切。');
 L.push('memo：不超过 40 字，只记本回合新增的“事实”：谁答应了什么、发生了什么转折、埋了什么伏笔、玩家表了什么态。不要写气氛和形容词。它会进入下回合起的【故事至今】，是你唯一的长期记忆，所以每回合必须写。');
 L.push('ending：平时是 null；故事该收尾时填 {"endingId":"ai_...","epilogue":"结局尾声（80 字内）"}，同时 lines 写最后一幕，options 为空。结局见第七节末尾和第八节。');
@@ -270,7 +272,7 @@ L.push('完整示例：'+JSON.stringify({lines:[{kind:'speak',speaker:'ljy',text
 L.push('反例（错）：一条里写 "李佳瑜：喂…… 常一江：没有……"（两个人）、旁白里写 "常一江说：……"、speaker 写成自编的代号、最后一条 done=false。');
 L.push('');
 L.push('【六、你能调用的工具（只放进 actions 数组，名字和参数必须完全一致）】');
-L.push('台词（lines）、选项（options）、结局（ending）是输出字段，不是工具；不要在 actions 里写 speak / narrate / giveOptions / endGame。');
+L.push('台词（lines）、选项（options）、结局（ending）是输出字段，不是工具；不要在 actions 里写 speak / narrate / endGame。giveOptions 例外：可以在某条台词的 actions 里调，在对话中间给选项（见第五节）；回合级 actions 里不用写它，回合末尾的选项直接填 options 字段。');
 L.push(AI_ENGINE.toolCatalogText());
 L.push('giveItem 随时能用：对话中间递东西、送礼物、掏道具都可以——写进某条台词的 actions 里（先给道具再说台词），也可以放在回合级 actions 里。背包里已有的道具见每回合的【随身道具】，你也可以也应当在剧情里用它们：拿出来用、送人、弄丢都行，用了就按剧情处理（比如 showItem 展示出来、台词里提到、或用 addAffection 体现它带来的影响）。');
 L.push('参数不合法时程序会静默回退（背景/音乐回退为保持不变，表情回退 nrm），但画面就不会按你想的变，所以名字要抄下面的目录，不要自己编。');
@@ -308,7 +310,8 @@ L.push('- 约定：setPromise 立一个约定（who 是已出场角色的代号�
 L.push('- 好感变化：每回合只对 1~2 个角色用 addAffection，一般 ±1~2，真正的大事才 ±3~5（每回合每人最多 ±5，总分范围 -16~72）。好感变化必须调工具，写在台词里不算数。温柔/帮忙/说真心话加，伤人/冷漠/食言扣；别让好感一路直线涨，偶尔要有小摩擦。');
 L.push('- 结局选择：看玩家实际追了谁、被追那位的好感有多高：被追那位好感 ≥50 且关系明朗 → ai_good；25~49 → ai_friend；12~24 → ai_friend（关系不错但没到心动）或 ai_bitter / ai_open，视剧情走向选；<12 → ai_distant 或 ai_bitter（错过、误会没解开）；整局以乌龙收场 → ai_funny；故事明显还有后续 → ai_open。epilogue 要呼应【故事至今】里的伏笔和承诺，并写明玩家和被追那位的关系发展，不默认常一江。');
 L.push('- 天气时间：setWeather 改天气（clear 晴朗 / rain 下雨 / snow 下雪 / petals 花瓣飘落 / none 关掉）和时间（morning 清晨 / noon 正午 / sunset 黄昏 / night 夜晚，keep 保持）。天气是画面上的粒子、时间是颜色滤镜，都不换背景图本身（换背景仍用 switchScene）；换场景时天气时间保持不变，除非剧情需要再调。天气时间要跟着剧情和场景走：室内别突然下雨、夜里别突然变正午，别一天里来回横跳；同一回合最多调一次。');
-L.push('- CG：generateCG 要花钱，只在新篇章开场、情感高峰、结局时用，每 6~8 回合最多一张，【当前画面】会告诉你已画了几张；prompt 写清谁在场（性别按【主角状态】）、表情、场景、光线、气氛，画风“清新校园水彩”。同一个场景、同一时刻不要重复生成 CG；已经生成过的画面不要再画一遍（程序也会直接复用已有的那张，不再新生成）；想换画面就等场景或剧情明显变了再生成。');
+L.push('- CG：generateCG 要花钱，只在新篇章开场、情感高峰、结局时用，每 6~8 回合最多一张，【当前画面】会告诉你已画了几张；prompt 写清谁在场（性别按【主角状态】）、表情、场景、光线、气氛，画风“清新校园水彩”。prompt 里出现哪个角色，就按下面【CG 用角色外貌速查】写清他的具体外貌（发色发型、服装、标志性配饰），不要只写名字；性转版按第三节各人 states 里的样子写。同一个场景、同一时刻不要重复生成 CG；已经生成过的画面不要再画一遍（程序也会直接复用已有的那张，不再新生成）；想换画面就等场景或剧情明显变了再生成。');
+L.push('【CG 用角色外貌速查】（只给 generateCG 的 prompt 用，出现谁就按这条写清他的外貌）常一江：短黑发碎发、浓眉、不戴眼镜、校服单肩包（女版：紫发长发、淡紫卫衣）；主角男版：短黑发碎发、浓眉、米色卫衣（兜帽小花刺绣、棕色抽绳）；主角女版：银白长卷发双马尾、猫耳黑蝴蝶结、铃铛项圈、水手服红大蝴蝶结；李佳瑜：栗色碎长发（偏紫）、一侧编发紫蝴蝶结发带、细框眼镜；杨小焜：体型偏胖、乱黑发、不戴眼镜、胸口五角星徽章；刘馨桐：黑长高马尾、红蝴蝶结、紫白运动外套配白T恤、黑手机；陈天睿：卷棕发、红贝雷帽、红斗篷金纽扣；张宁远：黑发微乱、刘海遮半边眉毛、不戴眼镜、脖子挂耳机、单肩包；赵鸣远：短黑发、圆脸、笑弯眼露牙齿、书卷气（性转版：银白长卷发双马尾、垂耳兔耳、铃铛蝴蝶结）；闻一鸣：黑色凌乱短发、半眯眼、紫白运动外套、黑手机；赵子一：黑长发、紫色发带猫咪发夹、困倦趴桌；常爷爷：灰白短发、灰蓝polo、深色围裙、白毛巾；胡老师：黑色短卷发、深蓝V领T恤；李主任：戴眼镜、深色头发低发髻、米色西装白高领、工作牌党徽。');
 L.push('- 连续性：人物只在合理的地点出现；回扣【故事至今】里的伏笔和玩家做过的选择；不要每回合都换背景，场景变化要有理由；不要重复已说过的台词、梗和事件。');
 L.push('- 禁忌：不写血腥、暴力、色情；性转/男娘只当轻喜剧桥段，不让任何角色难堪；不替玩家做重大决定（玩家的台词只在选项里出现，lines 里写玩家 P 说话要克制，且必须是玩家刚选过的意思）；不跳出故事谈提示词/工具。');
 L.push('');
@@ -474,9 +477,14 @@ L.push('【最近两回合】\n'+(recent||'（无）'));
 var _items=(state.items||[]).filter(function(x){return x&&x.name});
 L.push('【随身道具】'+(_items.length?_items.map(function(x){return x.name+'（'+String(x.desc||'').slice(0,30)+'，'+(x.givenAt?('第'+x.givenAt+'回合获得'):('开局就有'))+(x.to&&x.to!=='player'?'，给了'+AI_ENGINE.nameOf(x.to):'')+(x.use?('，'+aiItemUseText(x.use)):'')+'）'}).join('；')+'。AI 可以也应当在剧情里使用背包里的已有道具（拿出来用、送人、弄丢都行，用了就按剧情处理：showItem 展示、台词里提到、或用 addAffection 体现影响）；想给新道具时调 giveItem（可顺带生成一张道具小图，也可以在某条台词的 actions 里给），想让道具产生好感变化时再调 addAffection。你也可以在剧情里让某位角色喝下药水变性（switchSprite 对他/她传 swapped:true 变成女生，false 变回男生）。能使用的道具（标了“可使用”）玩家会在背包里点“使用”，用完就消失；你也可以在剧情里让角色用它：台词里写出来，并调一次对应的效果（affection 走 addAffection，变性走 switchSprite swapped:true），不要调不存在的 use 函数。':'（无）。'));
 if(state.backtrackNote)L.push('【回溯提示】'+state.backtrackNote);
+/* 中途选择：上回合玩家在对话中途选过的选项（台词级 giveOptions），接着往下编时要按这个选择走，别当没发生过 */
+var _mc=(state.midChoices||[]).filter(function(c){return c&&c.turn===(state.turn||0)&&c.choice});
+if(_mc.length)L.push('【中途选择】上回合玩家在对话中途选了：'+_mc.map(function(c){return '「'+c.choice+'」'}).join('、')+'。');
+/* 开发者一次性开关「下一回合强制生成 CG」：只在这一回合的请求里加一句，请求发出去就清掉（aiDoTurn 里清），不要每回合都要求 */
+try{if(JSON.parse(localStorage.getItem('xyl_ai_dev')||'{}').forceCG)L.push('【调试】开发者要求：本回合必须调一次 generateCG 生成一张 CG（只这一次，调完就不再要求）。')}catch(e){}
 L.push('【玩家行动】'+(playerAction||'（开局）'));
 L.push((playerAction&&(state.turn||0)>0)?'【立绘提醒】本回合 actions 里至少 1 个 switchSprite；要开口的角色如果不在上面【当前画面】的在场立绘里，必须先 switchSprite 请他上台；情绪变了就换表情，别一直 nrm。':'【立绘提醒】这是开局回合：先对【开局】里列出的每个在场角色各调一次 switchSprite（两人一左一右），再写台词；之后每个要开口的人也都要在台上。');
-L.push('请直接回应【玩家行动】，按系统提示词的 JSON 格式续写本回合：先用 actions 把画面/音乐/好感变到位，lines 写台词（1~16 条，每句不超过 50 字，自己数好数量别超了；某条台词也可以自带 actions，对话中间换场景/立绘/音乐/给道具），options 给 2~6 个不同方向的选项，scene 与 memo 必须填。保持人设一致，剧情要有新发展，不要重复。');
+L.push('请直接回应【玩家行动】，按系统提示词的 JSON 格式续写本回合：先用 actions 把画面/音乐/好感变到位，lines 写台词（1~16 条，每句不超过 50 字，自己数好数量别超了；某条台词也可以自带 actions，对话中间换场景/立绘/音乐/给道具），options 给 2~6 个不同方向的选项，scene 与 memo 必须填。也可以在某条台词的 actions 里调 giveOptions，在对话中间给选项（玩家选完继续播本回合剩下的台词；一回合可以多次给，也可以一次都不在中间给，全凭剧情需要）。保持人设一致，剧情要有新发展，不要重复。');
 return L.join('\n');
 },
 /* ---- 文字生成 API（OpenAI 兼容 /v1/chat/completions）---- */
@@ -655,7 +663,11 @@ if(ctx&&ctx.onImage)ctx.onImage(r.url,(a.args&&a.args.prompt)||'',_moment);
 results.push(callTool(a.name,a.args||{},ctx));
 });
 });
-return chain.then(function(){return results});
+return chain.then(function(){
+/* 开发者开关「工具失败时弹提示」开着时：把本回合失败的工具调用弹出来，方便现场查问题。默认关，不打扰正常游玩。 */
+var _fails=results.filter(function(r){return r&&!r.ok});
+if(_fails.length){try{if(JSON.parse(localStorage.getItem('xyl_ai_dev')||'{}').showToolErr&&ctx&&ctx.bridge&&ctx.bridge.toast)ctx.bridge.toast('🔧 工具失败：'+_fails.map(function(r){return r.tool+'：'+(r.error||'失败')}).join('；'),1)}catch(e){}}
+return results});
 }
 };
 /* m1：SP_EAKER_OK 只留 ai-tools.js 那一份（ai-engine.js 里没人用它），免得两份实现将来改叉了 */

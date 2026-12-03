@@ -117,7 +117,7 @@ return {v:1,pn:pn,pg:pg,sex:'b',aff:{cyj:0,ljy:0,yxk:0,lxt:0,ctr:0,zny:0,zmy:0,z
 slots:[],hudPin:'cyj',
 scene:'开场',turn:0,seed:opening.id+'-'+Date.now(),opening:opening.id,
 openingText:aiOpeningText(opening),history:[],summary:'',memos:[],swp:(pg==='f'?{player:true}:{}),met:{},ended:false,cgCount:0,endings:[],epiFrom:null,endingPlan:null,
-events:[],items:[],snaps:[],genderLog:[],lastToolCalls:[],promises:[],backtrackNote:null /* 喂给 AI 的近期事件：变性/场景/好感/CG/结局，按时间顺序；buildAiContext 每回合取最近 5 条 */};
+events:[],items:[],snaps:[],genderLog:[],lastToolCalls:[],midChoices:[],promises:[],backtrackNote:null /* 喂给 AI 的近期事件：变性/场景/好感/CG/结局，按时间顺序；buildAiContext 每回合取最近 5 条 */};
 }
 function aiSave(){
 if(!AIS)return;
@@ -144,6 +144,7 @@ s.items=s.items.filter(function(it){return it&&it.id!=='it_potion'&&it.name!=='�
 if(!Array.isArray(s.snaps))s.snaps=[];
 if(!Array.isArray(s.genderLog))s.genderLog=[]; /* 旧存档没有变性记录时补上 */
 if(!Array.isArray(s.lastToolCalls))s.lastToolCalls=[]; /* 旧存档没有上回合操作记录时补上 */
+if(!Array.isArray(s.midChoices))s.midChoices=[]; /* 旧存档没有中途选择记录时补上 */
 if(!s.aff)s.aff={}; /* 旧存档没有新同学的好感度时默认 0，不报错 */
 ['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy'].forEach(function(id){if(typeof s.aff[id]!=='number')s.aff[id]=0});
 if(!s.rel)s.rel={}; /* 旧存档没有关系阶段时默认全是“同学” */
@@ -233,6 +234,11 @@ if(turn&&turn.narration)lines.push({kind:'narrate',speaker:'',text:turn.narratio
 if(turn&&turn.dialogue)lines.push({kind:'speak',speaker:turn.speaker||'',text:turn.dialogue,done:true});
 return lines;
 }
+/* ---- 中途选项：某句台词的 actions 里调了 giveOptions 时，播到那句先弹出选项等玩家选；
+   选完继续播本回合剩下的台词（不进下一回合）。aiMidChoiceCb 存的就是“选完要做的事”
+   （记下选择、继续播台词），aiChoose / 自由输入在它存在时先走它，不直接开新回合。
+   回标题/回溯/开新回合时要把它清掉，不然旧回调会在新回合里误响。 */
+var aiMidChoiceCb=null;
 function aiShowTurn(turn,done,ctx){
 var lines=aiTurnLines(turn);
 if(!lines.length){if(done)done();return}
@@ -267,6 +273,27 @@ if(!turn._lineResults)turn._lineResults=[];
 if(!turn._plotResults)turn._plotResults=[];
 (results||[]).forEach(function(r){var m=aiMapPlotResult(r);turn._lineResults.push(m);turn._plotResults.push(m)});
 if((results||[]).some(function(r){return r.tool==='generateCG'&&!r.ok}))turn._cgFail=true;
+/* 中途选项：这句台词的 actions 里有给成功的 giveOptions → 先弹出选项，玩家选完再继续播本回合剩下的台词。
+   选完不是进下一回合，只是接着往下演；选了什么记进 turn._midChoices（剧情记录 + 下回合上下文用）。
+   快进到这里必须停下来等玩家选，不然选项一闪而过；选完后按正常速度继续（不再快进）。 */
+var _mid=null;
+(results||[]).forEach(function(r){if(r&&r.tool==='giveOptions'&&r.ok&&r.options&&r.options.length)_mid=r.options});
+if(_mid){
+if(!turn._midChoices)turn._midChoices=[];
+turn._midChoices.push({options:_mid.slice(),picked:null});
+aiFFOn=false;aiSkipTurn=false;
+if(aiFFTimer){clearTimeout(aiFFTimer);aiFFTimer=null}aiFFCb=null;
+aiMidChoiceCb=function(picked){
+var _m=turn._midChoices[turn._midChoices.length-1];if(_m)_m.picked=picked;
+if(!AIS.midChoices)AIS.midChoices=[];
+AIS.midChoices.push({turn:AIS.turn,choice:picked});
+if(AIS.midChoices.length>20)AIS.midChoices.shift();
+aiSave();
+playLine();
+};
+aiShowOptions(_mid);
+return;
+}
 playLine();
 }).catch(function(){playLine()});
 }else playLine();
@@ -397,6 +424,7 @@ if(!aiCfgHasText()){aiToast('先在设置 › AI 设置里填文字 API 的 Key 
 AIS.busy=true;
 aiCGHide(); /* 新回合开始：上回合残留的 CG 生成/失败提示清掉，别一直挂着 */
 aiSnapTake(); /* 每回合开局前留快照，回溯就靠它还原 */
+aiMidChoiceCb=null; /* 新回合开始：上一回合残留的中途选项回调作废 */
 var gen=++aiTurnGen; /* M1：本回合的代号；超时/成功/失败回调先核对代号，过期直接丢弃 */
 var prevState={scene:AIS.scene,bg:AIS.bg,bgm:AIS.bgm,weather:AIS.weather||'clear',time:AIS.time||'noon'}; /* 剧情记录用：回合前后场景/背景/音乐/天气时间变了没有 */
 var affDeltas=[],cgList=[]; /* 剧情记录用：本回合的好感变化和生成的 CG（整个 aiDoTurn 共用） */
@@ -433,6 +461,8 @@ aiEl('nm').textContent='';aiEl('box').classList.add('on');
 aiShowOptions(['重试','回到标题']);
 return;
 }
+/* 开发者一次性开关「下一回合强制生成 CG」：请求已拼好（buildAiContext 里的【调试】行已带上），这里清掉，只生效一次 */
+try{var _dv=JSON.parse(localStorage.getItem('xyl_ai_dev')||'{}');if(_dv.forceCG){_dv.forceCG=false;localStorage.setItem('xyl_ai_dev',JSON.stringify(_dv))}}catch(e){}
 AI_ENGINE.callText(msgs,cfg).then(function(raw){
 if(gen!==aiTurnGen)throw new Error('__stale__'); /* M1：迟到的旧响应，到这里就作废，别再修复重试 */
 var parsed=AI_ENGINE.parseTurn(raw);
@@ -589,6 +619,7 @@ if(turn.ending&&AIS.endingPlan&&turn.ending.endingId!==AIS.endingPlan)changes.pu
 aiPlotRecord({turn:AIS.turn,time:Date.now(),playerAction:playerAction,scene:AIS.scene,bg:AIS.bg,bgm:AIS.bgm,
 lines:JSON.parse(JSON.stringify(turn.lines||[])),options:turn.options||[],aff:affDeltas,cg:cgList.map(function(c){return {moment:c.moment||''}}),cgFail:!!turn._cgFail,changes:changes,
 tools:(turn._plotResults||[]).map(aiToolSummary).filter(function(s){return !!s}),
+_results:(turn._plotResults||[]).slice(), /* 原始结果进开发者调试日志（aiPlotRecord 里转存后从剧情条目去掉） */
 ending:turn.ending?{id:turn.ending.endingId,epilogue:turn.ending.epilogue||''}:null});
 AIS.lastToolCalls=((turn._plotResults||[]).map(aiToolSummary).filter(function(s){return !!s}));
 })();
@@ -632,6 +663,8 @@ aiShowOptions(isModelErr?['去设置换模型','重试','回到标题']:['重试
 }
 function aiChoose(text){
 if(!AIS||AIS.busy)return;
+/* 中途选项：正在等玩家选台词中间的选项 → 这次选择只记下来、继续播本回合剩下的台词，不进下一回合 */
+if(aiMidChoiceCb){var _cb=aiMidChoiceCb;aiMidChoiceCb=null;_cb(text);return}
 if(text==='回到标题'){aiToTitle();return}
 if(text==='去设置换模型'){aiOpenSettingsAI();return}
 if(text==='重试'){aiDoTurn(AIS.lastAction||'（继续）',true);return}
@@ -872,9 +905,31 @@ if(entry.opening)evs.push({turn:entry.turn||0,time:entry.time||Date.now(),kind:'
 if(entry.event)evs.push({turn:entry.turn||0,time:entry.time||Date.now(),kind:'gender',text:String(entry.event)});
 if(entry.aff&&entry.aff.length)evs.push({turn:entry.turn||0,time:entry.time||Date.now(),kind:'aff',text:'好感变化：'+entry.aff.map(function(a){return aiLineName(a.id)+' '+(a.delta>0?'+':'')+a.delta+'（现在 '+a.now+' / 72）'}).join('，')});
 if(entry.changes&&entry.changes.length)evs.push({turn:entry.turn||0,time:entry.time||Date.now(),kind:'change',text:'变化：'+entry.changes.join('；')});
+if(entry.midChoices&&entry.midChoices.length)evs.push({turn:entry.turn||0,time:entry.time||Date.now(),kind:'choice',text:'中途选择：'+entry.midChoices.filter(function(c){return c&&c.picked}).map(function(c){return '玩家选了「'+c.picked+'」'}).join('；')});
 if(entry.cg&&entry.cg.length)evs.push({turn:entry.turn||0,time:entry.time||Date.now(),kind:'cg',text:'生成了 CG：'+entry.cg.map(function(c){return c.moment||'AI CG'}).join('、')});
 if(entry.ending)evs.push({turn:entry.turn||0,time:entry.time||Date.now(),kind:'ending',text:'打出了结局：'+(AI_ENDINGS[entry.ending.id]?AI_ENDINGS[entry.ending.id].n:entry.ending.id)});
 return evs;
+}
+/* ---- 开发者调试（设置 › 开发者） ----
+   工具调用不进玩家看的剧情记录，另存一份完整调试日志（xyl_ai_devlog），给开发查问题用。
+   开发者开关存在 xyl_ai_dev 里（不在引擎设置里：引擎 loadSet 只认 DEF 里的键，未知键会被丢掉）。 */
+var AI_DEV_KEY='xyl_ai_dev',AI_DEVLOG_KEY='xyl_ai_devlog',AI_DEVLOG_MAX=200;
+function aiDevFlags(){try{var f=JSON.parse(localStorage.getItem(AI_DEV_KEY)||'{}');return f&&typeof f==='object'?f:{}}catch(e){return{}}}
+function aiDevSetFlags(f){try{localStorage.setItem(AI_DEV_KEY,JSON.stringify(f))}catch(e){}}
+function aiDevFlag(k){return !!aiDevFlags()[k]}
+function aiDevLogGet(){try{var l=JSON.parse(localStorage.getItem(AI_DEVLOG_KEY)||'null');return l&&Array.isArray(l.turns)?l:{turns:[]}}catch(e){return{turns:[]}}}
+function aiDevLogSet(l){try{localStorage.setItem(AI_DEVLOG_KEY,JSON.stringify(l))}catch(e){}}
+/* 每回合一条：工具调用结果（含失败的 error）、变化文本、原始结果（关键参数都在 aiMapPlotResult 里，只留小字段）。同回合后到的数据会替换前一条。 */
+function aiDevLogUpsert(turn,rec){
+if(!turn)return;
+var l=aiDevLogGet();
+var e={turn:turn,time:(rec&&rec.time)||Date.now(),scene:(rec&&rec.scene)||'',
+ tools:((rec&&rec.tools)||[]).slice(),changes:((rec&&rec.changes)||[]).slice(),
+ results:((rec&&rec.results)||[]).map(function(r){return r&&typeof r==='object'?JSON.parse(JSON.stringify(r)):r})};
+var ix=-1;l.turns.forEach(function(t,i){if(t.turn===turn)ix=i});
+if(ix>=0)l.turns[ix]=e;else l.turns.push(e);
+while(l.turns.length>AI_DEVLOG_MAX)l.turns.shift();
+aiDevLogSet(l);
 }
 /* _plotResults 只留小字段：工具名/成功/时刻/错误 + 变化文本要用的 id/表情/道具名/背景/音乐/好感。
    CG 的 url（可能是 1~2MB 的 base64）和道具图的 url 绝不能进——turn 会进 history 和存档。 */
@@ -899,6 +954,7 @@ if(r.time!==undefined)m.time=r.time;
 if(r.unchanged!==undefined)m.unchanged=r.unchanged;
 if(r.from!==undefined)m.from=r.from; /* 短信发信人 / 关系阶段变化前 */
 if(r.text!==undefined)m.text=r.text; /* 短信内容 */
+if(r.options!==undefined)m.options=r.options; /* 中途选项的选项列表（剧情记录/上回合操作用） */
 if(r.stage!==undefined)m.stage=r.stage; /* 关系阶段变化后 */
 if(r.cap!==undefined)m.cap=r.cap; /* 好感上限新值 */
 if(r.on!==undefined)m.on=r.on; /* 特写开/关 */
@@ -935,6 +991,7 @@ case 'addAffection':return '好感：'+aiLineName(r.id)+' '+(r.delta>0?'+':'')+r
 case 'giveItem':return '获得道具：'+(r.item?r.item.name:'');
 case 'giveUsableItem':return '获得能使用的道具：'+(r.item?r.item.name:'');
 case 'showItem':return '展示道具：'+(r.item?r.item.name:'');
+case 'giveOptions':return '给出选项：'+(r.options||[]).join(' / ');
 case 'generateCG':return r.reused?'':('生成 CG：'+(r.moment||'AI CG'));
 case 'showCG':return '展示 CG：'+(r.shown||'');
 case 'sendPhoneMessage':return '📱 短信：'+aiLineName(r.from)+'：'+(r.text||'');
@@ -970,14 +1027,17 @@ function aiPlotRecord(entry){
 if(!AIS)return;
 var l=aiPlotEnsureStory();
 entry.turn=entry.turn||AIS.turn;entry.time=entry.time||Date.now();
-/* 新时间线覆盖旧的作废未来：真正的新回合记下来时，同回合号及之后的 undone 记录删掉 */
-if((entry.lines||[]).length)l.turns=l.turns.filter(function(t){return !(t.undone&&t.turn>=entry.turn)});
-l.turns.push(entry);aiPlotSet(l);
-/* 事件同步进 AIS.events：下一回合 buildAiContext 会取最近 5 条喂给 AI。
-   只留最近 20 条，旧事件自然被剧情摘要和历史接手，不会无限变长。 */
+/* 工具调用不进玩家看的剧情记录：先另存进开发者调试日志（changes/tools/_results 都记上，含失败的 error）。
+   AI 上下文的近期事件在剥离之前取（aiPlotEntryEvents 读完整条目），照常记，别动；取完再从剧情条目里去掉 changes/tools/_results。 */
+if((entry.tools&&entry.tools.length)||(entry.changes&&entry.changes.length)||(entry._results&&entry._results.length))
+ aiDevLogUpsert(entry.turn,{time:entry.time,scene:entry.scene,tools:entry.tools||[],changes:entry.changes||[],results:entry._results||[]});
 if(!Array.isArray(AIS.events))AIS.events=[];
 aiPlotEntryEvents(entry).forEach(function(e){AIS.events.push(e)});
 while(AIS.events.length>20)AIS.events.shift();
+delete entry.changes;delete entry.tools;delete entry._results;
+/* 新时间线覆盖旧的作废未来：真正的新回合记下来时，同回合号及之后的 undone 记录删掉 */
+if((entry.lines||[]).length)l.turns=l.turns.filter(function(t){return !(t.undone&&t.turn>=entry.turn)});
+l.turns.push(entry);aiPlotSet(l);
 aiSave();
 }
 /* 台词级 actions 是在播台词时才执行的（剧情记录写在播之前），播完要把它们补进记录：
@@ -1006,13 +1066,28 @@ if(r.tool==='generateCG'&&!r.reused)cgs.push({moment:r.moment||''});
 var _nc2=aiPlotChangeFor(r);if(_nc2)changes.push(_nc2);
 });
 (turn._plotResults||[]).forEach(function(r){if(r&&r.tool==='generateCG'&&!r.ok)cgFail=true});
-/* 目标结局改动 / 结局与目标不一致这两行是回合级才有的，台词级重算时别丢了 */
-(entry.changes||[]).forEach(function(c){if(typeof c==='string'&&(c.indexOf('目标结局')===0||c.indexOf('结局与目标结局不一致')===0)&&changes.indexOf(c)<0)changes.push(c)});
+/* 目标结局改动 / 结局与目标不一致这两行是回合级才有的，台词级重算时别丢了。
+   剧情条目里的 changes 已剥离（工具调用另存开发者日志），所以从开发者日志里那份回合级数据取，别从 entry.changes 读。 */
+var _dl0=aiDevLogGet(),_dt0=null;_dl0.turns.forEach(function(t){if(t.turn===AIS.turn)_dt0=t});
+(_dt0?_dt0.changes||[]:[]).forEach(function(c){if(typeof c==='string'&&(c.indexOf('目标结局')===0||c.indexOf('结局与目标结局不一致')===0)&&changes.indexOf(c)<0)changes.push(c)});
 entry.changes=changes;entry.aff=affs;entry.cg=cgs;entry.cgFail=cgFail;
 entry.tools=(turn._plotResults||[]).map(aiToolSummary).filter(function(s){return !!s});
+/* 中途选择：本回合台词中间给过选项、玩家选过的，记进剧情记录（选项 + 选了哪个） */
+if(turn._midChoices&&turn._midChoices.length){
+var _picked=turn._midChoices.filter(function(c){return c&&c.picked});
+if(_picked.length){
+entry.midChoices=turn._midChoices.map(function(c){return {options:(c.options||[]).slice(),picked:c.picked||null}});
+_picked.forEach(function(c){changes.push('中途选择：玩家选了「'+c.picked+'」')});
+}
+}
 AIS.lastToolCalls=entry.tools.slice(); /* 下回合上下文【上回合操作】就读它；回溯/读档靠快照恢复 */
+/* 工具调用进开发者调试日志：用回合级 + 台词级的完整数据替换 aiPlotRecord 里记的那份回合级数据；
+   剧情条目里去掉 changes/tools（玩家只看剧情：台词/选择/好感/CG/结局/药水事件）。中途选择已在 entry.midChoices 里，照常留在剧情记录。 */
+aiDevLogUpsert(AIS.turn,{time:Date.now(),scene:AIS.scene,tools:entry.tools,changes:changes,results:turn._plotResults||[]});
+delete entry.changes;delete entry.tools;
 entry.bg=AIS.bg;entry.bgm=AIS.bgm;
-var lineChanges=[],lineAffs=[],lineCgs=[];
+var lineChanges=[],lineAffs=[],lineCgs=[],lineMidChoices=[];
+if(turn._midChoices&&turn._midChoices.length)lineMidChoices=turn._midChoices.filter(function(c){return c&&c.picked}).map(function(c){return {options:(c.options||[]).slice(),picked:c.picked}});
 if(AIS.bg!==oldBg)lineChanges.push('背景：'+AIS.bg);
 if(AIS.bgm!==oldBgm)lineChanges.push('音乐：'+AIS.bgm);
 (turn._lineResults||[]).forEach(function(r){
@@ -1027,7 +1102,7 @@ if(r.tool==='generateCG'&&!r.reused)lineCgs.push({moment:r.moment||''});
 var _nc3=aiPlotChangeFor(r);if(_nc3)lineChanges.push(_nc3);
 });
 if(!Array.isArray(AIS.events))AIS.events=[];
-aiPlotEntryEvents({turn:AIS.turn,time:Date.now(),aff:lineAffs,changes:lineChanges,cg:lineCgs}).forEach(function(e){AIS.events.push(e)});
+aiPlotEntryEvents({turn:AIS.turn,time:Date.now(),aff:lineAffs,changes:lineChanges,cg:lineCgs,midChoices:lineMidChoices}).forEach(function(e){AIS.events.push(e)});
 while(AIS.events.length>20)AIS.events.shift();
 aiPlotSet(log);
 }
@@ -1042,8 +1117,7 @@ q=String(q).toLowerCase(); /* m20：搜索不区分大小写，还能搜代号�
 var hay=[t.playerAction||'',t.scene||'',t.event||'',t.opening||''];
 (t.lines||[]).forEach(function(ln){hay.push(ln.speaker||'');hay.push(aiLineName(ln.speaker));hay.push(ln.text||'')});
 (t.aff||[]).forEach(function(a){hay.push(a.id||'');hay.push(aiLineName(a.id))});
-(t.changes||[]).forEach(function(c){hay.push(c)});
-(t.tools||[]).forEach(function(c){hay.push(c)});
+(t.midChoices||[]).forEach(function(c){hay.push(c.picked||'');(c.options||[]).forEach(function(o){hay.push(o)})});
 (t.cg||[]).forEach(function(c){hay.push(c.moment||'')});
 return hay.join(' ').toLowerCase().indexOf(q)>=0;
 }
@@ -1079,6 +1153,7 @@ if(t.cgFail){var cf=document.createElement('p');cf.className='meta';cf.textConte
 if(t.opening){var op=document.createElement('p');op.className='ev';op.textContent='🎬 开局：'+t.opening;d.appendChild(op)}
 if(t.event){var ev=document.createElement('p');ev.className='ev';ev.textContent=t.event;d.appendChild(ev)}
 if(t.playerAction){var pa=document.createElement('p');pa.className='cho';pa.textContent='你选了：'+t.playerAction;d.appendChild(pa)}
+if(t.midChoices&&t.midChoices.length){t.midChoices.forEach(function(mc){if(!mc||!mc.picked)return;var mp=document.createElement('p');mp.className='cho';mp.textContent='中途选了：'+mc.picked;d.appendChild(mp)})}
 (t.lines||[]).forEach(function(ln){
 var p=document.createElement('p');
 if(ln.kind==='narrate'){p.className='nar';p.textContent='（旁白）'+ln.text}
@@ -1090,12 +1165,7 @@ var m=document.createElement('p');m.className='meta';
 m.textContent='好感：'+t.aff.map(function(a){return aiLineName(a.id)+' '+(a.delta>0?'+':'')+a.delta+'（'+a.now+'）'}).join('，');
 d.appendChild(m);
 }
-if(t.changes&&t.changes.length){
-var c=document.createElement('p');c.className='meta';c.textContent=t.changes.join('　·　');d.appendChild(c);
-}
-if(t.tools&&t.tools.length){
-var tl=document.createElement('p');tl.className='meta';tl.textContent='🔧 操作：'+t.tools.join('；');d.appendChild(tl);
-}
+/* 剧情记录只写剧情：changes/tools（工具调用）不渲染，改记开发者调试日志（设置 › 开发者 › 工具调用日志）。 */
 if(t.cg&&t.cg.length){
 var g=document.createElement('p');g.className='meta';g.textContent='🖼 CG：'+t.cg.map(function(x){return x.moment||'AI CG'}).join('、');d.appendChild(g);
 }
@@ -1110,21 +1180,22 @@ if(q&&!shown){
 var nm=document.createElement('p');nm.className='hint';nm.textContent='没有找到包含「'+q+'」的回合。';list.appendChild(nm);
 }
 }
+var aiPlotHadChs=false;
 function aiPlotOpen(){
 aiPlotScope='cur';
 var sc=aiEl('aiPlotScope');if(sc)sc.textContent='看上一局';
 var B=aiBridge();
 if(B.openScr)B.openScr('aiPlotLog');
 else{var p=aiEl('aiPlotLog');if(p)p.classList.add('on')}
-var chs=aiEl('chs');if(chs)chs.classList.remove('on');
+var chs=aiEl('chs');aiPlotHadChs=!!(chs&&chs.classList.contains('on'));if(chs)chs.classList.remove('on');
 var fr=aiEl('aiFree');if(fr)fr.classList.remove('on');
 var f=aiEl('aiPlotFilter');if(f)f.value='';
 aiPlotRender();
 setTimeout(function(){var p2=aiEl('aiPlotLog');var pn=p2?p2.querySelector('.panel'):null;if(pn)pn.scrollTop=pn.scrollHeight},60);
 }
 function aiPlotCloseRestore(){
-/* 面板是引擎的 data-close 关的；关掉后如果还在 AI 局里，把输入行请回来 */
-if(window.XYL_AI_MODE&&AIS&&!AIS.ended){var fr=aiEl('aiFree');if(fr)fr.classList.add('on')}
+/* 面板是引擎的 data-close 关的；关掉后如果还在 AI 局里，把输入行和选项层请回来（打开剧情记录时被收起来的那个） */
+if(window.XYL_AI_MODE&&AIS&&!AIS.ended){var fr=aiEl('aiFree');if(fr)fr.classList.add('on');if(aiPlotHadChs){var chs=aiEl('chs');if(chs)chs.classList.add('on')}}
 }
 function aiPlotExport(){
 var turns=aiPlotTurns();
@@ -1136,10 +1207,10 @@ L.push((t.turn===0?'开局':('第 '+t.turn+' 回合'))+' · '+new Date(t.time).t
 if(t.opening)L.push('【开局】'+t.opening);
 if(t.event)L.push(t.event);
 if(t.playerAction)L.push('【你选了】'+t.playerAction);
+if(t.midChoices&&t.midChoices.length)L.push('【中途选了】'+t.midChoices.filter(function(c){return c&&c.picked}).map(function(c){return c.picked}).join('；'));
 (t.lines||[]).forEach(function(ln){L.push(ln.kind==='narrate'?'（旁白）'+ln.text:aiLineName(ln.speaker)+'：'+ln.text)});
 if(t.aff&&t.aff.length)L.push('【好感】'+t.aff.map(function(a){return aiLineName(a.id)+' '+(a.delta>0?'+':'')+a.delta+'（'+a.now+'）'}).join('，'));
-if(t.changes&&t.changes.length)L.push('【变化】'+t.changes.join('；'));
-if(t.tools&&t.tools.length)L.push('【操作】'+t.tools.join('；'));
+/* 导出也不写【变化】【操作】（工具调用只在开发者日志里）。 */
 if(t.cg&&t.cg.length)L.push('【CG】'+t.cg.map(function(x){return x.moment||'AI CG'}).join('、'));
 if(t.cgFail)L.push('【CG】生成失败，已跳过（剧情继续）');
 if(t.ending)L.push('【结局】'+(AI_ENDINGS[t.ending.id]?AI_ENDINGS[t.ending.id].n:t.ending.id)+'——'+(t.ending.epilogue||''));
@@ -1159,6 +1230,69 @@ if(typeof window.confirm==='function'&&!window.confirm('确定清空'+(aiPlotSco
 var l=aiPlotGet();
 if(aiPlotScope==='prev')l.prev=null;else l.turns=[];
 aiPlotSet(l);aiPlotRender();aiToast('已清空');
+}
+/* ---- 开发者面板（设置 › 开发者）：工具调用日志 + 当前状态 + 开发开关 ---- */
+function aiDevLogOpen(){aiDevRender();var B=aiBridge();if(B.openScr)B.openScr('aiDevLog');else{var p=aiEl('aiDevLog');if(p)p.classList.add('on')}}
+function aiDevStateText(){
+if(!AIS)return '当前没有进行中的游戏。';
+var L=[];
+L.push('回合：'+(AIS.turn||0)+' · 场景：'+(AIS.scene||'—')+' · 背景：'+(AIS.bg||'—')+' · 音乐：'+(AIS.bgm||'—')+' · 天气：'+(AIS.weather||'—')+' · 时间：'+(AIS.time||'—'));
+var slots=(AIS.slots||[]).map(function(s){return s?(s.id+'（'+(s.e||'?')+'）'):'?'}).join(' / ')||'无';
+L.push('在场立绘：'+slots);
+var aff=[];for(var k in (AIS.aff||{}))aff.push(aiLineName(k)+':'+AIS.aff[k]);L.push('好感：'+(aff.join(' ')||'—'));
+var swp=[];for(var k in (AIS.swp||{}))if(AIS.swp[k])swp.push(aiLineName(k));L.push('性转中：'+(swp.join('、')||'无'));
+L.push('道具：'+((AIS.items||[]).length)+' 件 · 约定：'+((AIS.promises||[]).length)+' 条 · 成就：'+((AIS.ach||[]).length)+' 个 · 中途选择：'+((AIS.midChoices||[]).length)+' 条');
+L.push('上回合操作：'+((AIS.lastToolCalls||[]).join('、')||'无'));
+var fl=aiDevFlags();L.push('开发者开关：工具失败弹提示 '+(fl.showToolErr?'开':'关')+' · 强制生成 CG '+(fl.forceCG?'已设置（下一回合）':'未设置'));
+try{L.push('系统提示词长度：'+AI_ENGINE.buildSystemPrompt().length+' 字')}catch(e){}
+return L.join('\n');
+}
+function aiDevRender(){
+var st=aiEl('aiDevState');if(st)st.textContent=aiDevStateText();
+var list=aiEl('aiDevList');if(!list)return;
+var f=(aiEl('aiDevFilter')?aiEl('aiDevFilter').value||'':'').trim().toLowerCase();
+var l=aiDevLogGet();
+list.innerHTML='';
+if(!l.turns.length){var em=document.createElement('div');em.className='hint';em.textContent='还没有工具调用记录。玩一回合，AI 的工具调用都会记在这里。';list.appendChild(em);return}
+var shown=0;
+l.turns.slice().reverse().forEach(function(t){
+var d=document.createElement('div');d.className='ai-plot-turn';
+var h=document.createElement('div');h.className='ai-plot-head';
+var b=document.createElement('b');b.textContent='第 '+t.turn+' 回合';h.appendChild(b);
+var tm=document.createElement('span');tm.className='ai-plot-time';tm.textContent=(t.time?new Date(t.time).toLocaleString():'')+(t.scene?' · '+t.scene:'');h.appendChild(tm);
+d.appendChild(h);
+var box=document.createElement('div');box.className='ai-dev-lines';
+var lines=[];
+(t.results||[]).forEach(function(r){
+lines.push({cls:r.ok?'ok':'bad',text:(r.ok?'✓ ':'✗ ')+r.tool+'：'+(r.ok?(aiToolSummary(r)||r.tool):('失败：'+(r.error||'未知错误')))});
+});
+if(!lines.length)(t.tools||[]).forEach(function(x){lines.push({cls:'',text:'· '+x})});
+if(t.changes&&t.changes.length)lines.push({cls:'',text:'— 变化：'+t.changes.join('；')});
+if(f&&lines.map(function(x){return x.text}).join('\n').toLowerCase().indexOf(f)<0&&('第'+t.turn+'回合').indexOf(f)<0)return;
+lines.forEach(function(x){var p=document.createElement('div');if(x.cls)p.className=x.cls;p.textContent=x.text;box.appendChild(p)});
+d.appendChild(box);list.appendChild(d);shown++;
+});
+if(!shown){var nm=document.createElement('div');nm.className='hint';nm.textContent='没有匹配的记录。';list.appendChild(nm)}
+}
+function aiDevLogExport(){
+var l=aiDevLogGet();var L=['工具调用日志（开发者调试用）','导出时间：'+new Date().toLocaleString(),''];
+l.turns.forEach(function(t){
+L.push('—— 第 '+t.turn+' 回合 '+(t.time?new Date(t.time).toLocaleString():'')+(t.scene?' · 场景 '+t.scene:''));
+(t.results||[]).forEach(function(r){L.push((r.ok?'[OK] ':'[FAIL] ')+r.tool+(r.ok?(' '+(aiToolSummary(r)||'')):(' '+(r.error||''))))});
+if(t.changes&&t.changes.length)L.push('变化：'+t.changes.join('；'));
+L.push('');
+});
+aiDownloadText(L.join('\n'),'工具调用日志.txt');
+}
+function aiDevExportData(){
+var data={exportedAt:new Date().toISOString(),devFlags:aiDevFlags(),state:AIS,devLog:aiDevLogGet().turns};
+aiDownloadText(JSON.stringify(data,null,2),'调试数据.json');
+}
+function aiDevSyncSwitches(){
+var seg=aiEl('aiDevErrSeg');
+if(seg){var on=aiDevFlag('showToolErr');seg.querySelectorAll('button').forEach(function(b){var v=b.dataset.v==='1';b.classList.toggle('on',v===on);b.setAttribute('aria-pressed',v===on?'true':'false')})}
+var fb=aiEl('aiDevForceCGBtn');
+if(fb)fb.textContent=aiDevFlag('forceCG')?'已设置：下一回合强制生成 CG（点一下取消）':'下一回合强制生成 CG';
 }
 /* ---- 结局 ---- */
 function aiEndGame(eid,epilogue){
@@ -1279,6 +1413,7 @@ aiPlotSet(l);
 }
 function aiBacktrackTo(targetTurn){
 if(!AIS)return false;
+aiMidChoiceCb=null; /* 回溯：作废回合的中途选项等待（正在等玩家选时点了回溯，旧回调不能再响） */
 if(AIS.busy){aiToast('等这回合写完再回溯',1);return false}
 targetTurn=Math.max(0,Math.min(targetTurn,AIS.turn));
 var snaps=AIS.snaps||[],sn=null;
@@ -1301,6 +1436,7 @@ AIS.closeUp=!!sn.closeUp;AIS.aiAchLastTurn=sn.aiAchLastTurn||0;
 AIS.history=(AIS.history||[]).filter(function(h){return h.turn<=targetTurn});
 AIS.memos=(AIS.memos||[]).filter(function(m){return m.t<=targetTurn});
 AIS.events=(AIS.events||[]).filter(function(e){return (e.turn||0)<=targetTurn});
+AIS.midChoices=(AIS.midChoices||[]).filter(function(c){return (c.turn||0)<=targetTurn}); /* 回溯点之后的中途选择作废 */
 AIS.endings=(AIS.endings||[]).filter(function(e){return (e.turn||0)<=targetTurn});
 AIS.items=(AIS.items||[]).filter(function(it){return (it.givenAt||0)<=targetTurn});
 AIS.snaps=snaps.filter(function(s){return s.turn<=targetTurn});
@@ -1443,6 +1579,7 @@ else aiToast('🎒 '+it.name+'：'+String(it.desc||'（没有图）'));
 }
 /* ---- 回到标题 / 剧本模式 ---- */
 function aiToTitle(){
+aiMidChoiceCb=null; /* 回标题：中途选项的等待作废 */
 var _ec=aiEl('eCont');if(_ec)_ec.style.display='none';
 aiCGHide(); /* 回标题：CG 生成提示也清掉 */
 aiUnwireMenu();aiUnhide(); /* 菜单接线还给剧本模式，隐藏状态也清掉 */
@@ -2035,7 +2172,10 @@ function sendFree(){
 if(!AIS||AIS.busy||!inp)return;
 var _c=aiEl('chs');if(!_c||!_c.classList.contains('on'))return; /* 自由输入只在出选项的时候能发 */
 var t=inp.value.trim();if(!t)return;
-inp.value='';AIS.lastAction='（自由输入）'+t;
+inp.value='';
+/* 中途选项时打自由输入：当作这次中途选择（继续播本回合剩下的台词），不进下一回合、不记 lastAction */
+if(aiMidChoiceCb){var _cb=aiMidChoiceCb;aiMidChoiceCb=null;var _c2=aiEl('chs');if(_c2)_c2.classList.remove('on');_cb('（自由输入）'+t);return}
+AIS.lastAction='（自由输入）'+t;
 aiAchUnlock('ai_free');
 aiDoTurn(AIS.lastAction,false);
 }
@@ -2080,6 +2220,26 @@ var pcl=aiEl('aiPlotClear');
 if(pcl)pcl.onclick=function(){aiPlotClear()};
 var plg=aiEl('aiPlotLog');
 if(plg){var pcb=plg.querySelector('[data-close]');if(pcb)pcb.addEventListener('click',aiPlotCloseRestore)}
+/* ---- 开发者（设置 › 开发者）：开关是自己接线的按钮，不用引擎的 .seg[data-k]（引擎 loadSet 只认 DEF 里的键，未知键存不住） ---- */
+var dlb=aiEl('aiDevLogBtn');
+if(dlb)dlb.onclick=function(e){e.stopPropagation();aiDevLogOpen()};
+var dseg=aiEl('aiDevErrSeg');
+if(dseg)dseg.querySelectorAll('button').forEach(function(b){b.onclick=function(e){e.stopPropagation();var f=aiDevFlags();f.showToolErr=b.dataset.v==='1';aiDevSetFlags(f);aiDevSyncSwitches()}});
+var dfb=aiEl('aiDevForceCGBtn');
+if(dfb)dfb.onclick=function(e){e.stopPropagation();var f=aiDevFlags();f.forceCG=!f.forceCG;aiDevSetFlags(f);aiDevSyncSwitches();aiToast(f.forceCG?'已设置：下一回合 AI 必须生成一张 CG（只一次）':'已取消强制生成 CG')};
+var deb=aiEl('aiDevExportBtn');
+if(deb)deb.onclick=function(e){e.stopPropagation();aiDevExportData()};
+var dcb=aiEl('aiDevClearBtn');
+if(dcb)dcb.onclick=function(e){e.stopPropagation();if(!confirm('清空工具调用日志？（剧情记录不受影响）'))return;aiDevLogSet({turns:[]});aiToast('工具调用日志已清空')};
+var dflt=aiEl('aiDevFilter');
+if(dflt)dflt.addEventListener('input',function(){aiDevRender()});
+var dlex=aiEl('aiDevLogExport');
+if(dlex)dlex.onclick=function(){aiDevLogExport()};
+var dlc=aiEl('aiDevLogClear');
+if(dlc)dlc.onclick=function(){if(!confirm('清空工具调用日志？'))return;aiDevLogSet({turns:[]});aiDevRender()};
+var devTab=document.querySelector('#set .tab[data-t="pDev"]');
+if(devTab)devTab.addEventListener('click',function(){aiDevSyncSwitches()});
+aiDevSyncSwitches();
 var tb=aiEl('aiTitleBtn');
 if(tb)tb.onclick=function(e){e.stopPropagation();aiToTitle()};
 var cg=aiEl('cgv');
