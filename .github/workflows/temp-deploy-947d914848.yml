@@ -1,0 +1,53 @@
+name: TEMP Deploy 947d914848
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download release zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download deploy-947d914848 --repo bilibili-YZG/QingXueGalGame-AI --pattern 'QingXueGalGame-AI-947d914848.zip'
+      - name: Unzip to deploy_tmp
+        run: |
+          mkdir -p deploy_tmp
+          unzip -q QingXueGalGame-AI-947d914848.zip -d deploy_tmp
+          echo "Top level of deploy_tmp:"
+          ls -la deploy_tmp
+          SRC=deploy_tmp
+          if [ ! -f "$SRC/index.html" ]; then
+            FOUND=$(find deploy_tmp -maxdepth 3 -name index.html -print -quit)
+            if [ -n "$FOUND" ]; then SRC=$(dirname "$FOUND"); fi
+          fi
+          echo "SRC=$SRC" >> "$GITHUB_ENV"
+          echo "Using source dir: $SRC"
+          ls -la "$SRC"
+      - name: Verify package
+        run: |
+          echo "SRC=$SRC"
+          test -f "$SRC/index.html" || { echo "index.html missing"; exit 1; }
+          grep -q "aigal.slpd.club" "$SRC/CNAME" || { echo "CNAME check failed"; cat "$SRC/CNAME"; exit 1; }
+          grep -q "947d914848" "$SRC/precache.json" || { echo "precache version check failed"; head -c 500 "$SRC/precache.json"; exit 1; }
+          if grep -rE "sk-[A-Za-z0-9]{20,}" "$SRC"; then echo "Real API key pattern found"; exit 1; fi
+          echo "All checks passed"
+      - name: Rsync to repo root
+        run: |
+          rsync -a --delete --exclude 'deploy_tmp' --exclude '.git' --exclude '.github' "$SRC"/ ./
+          ls -la
+      - name: Commit and push
+        run: |
+          rm -rf deploy_tmp QingXueGalGame-AI-947d914848.zip
+          git config user.name "bilibili-YZG"
+          git config user.email "bilibili-YZG@users.noreply.github.com"
+          git status --short
+          git add -A
+          git status --short
+          git commit -m "Deploy site update 947d914848" || echo "Nothing to commit"
+          git push origin main
