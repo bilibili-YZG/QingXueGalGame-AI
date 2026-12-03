@@ -146,11 +146,11 @@ if(!Array.isArray(s.genderLog))s.genderLog=[]; /* 旧存档没有变性记录时
 if(!Array.isArray(s.lastToolCalls))s.lastToolCalls=[]; /* 旧存档没有上回合操作记录时补上 */
 if(!Array.isArray(s.midChoices))s.midChoices=[]; /* 旧存档没有中途选择记录时补上 */
 if(!s.aff)s.aff={}; /* 旧存档没有新同学的好感度时默认 0，不报错 */
-['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy','wym','lsr'].forEach(function(id){if(typeof s.aff[id]!=='number')s.aff[id]=0});
+['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy'].forEach(function(id){if(typeof s.aff[id]!=='number')s.aff[id]=0});
 if(!s.rel)s.rel={}; /* 旧存档没有关系阶段时默认全是“同学” */
 if(!s.affCap)s.affCap={}; /* 旧存档没有好感上限时默认 72 */
 if(!s.affCapCount)s.affCapCount={}; /* 旧存档没有上限调整次数时默认 0 次 */
-['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy','wym','lsr'].forEach(function(id){var _cp=(typeof s.affCap[id]==='number')?s.affCap[id]:72;if(s.aff[id]>_cp)s.aff[id]=_cp}); /* 上限调低后存档里的好感不能超过新上限 */
+['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy'].forEach(function(id){var _cp=(typeof s.affCap[id]==='number')?s.affCap[id]:72;if(s.aff[id]>_cp)s.aff[id]=_cp}); /* 上限调低后存档里的好感不能超过新上限 */
 if(!Array.isArray(s.chapters))s.chapters=[]; /* 旧存档没有章节列表时补上 */
 if(!Array.isArray(s.phoneMsgs))s.phoneMsgs=[]; /* 旧存档没有手机消息时补上 */
 if(!Array.isArray(s.promises))s.promises=[]; /* 旧存档没有约定时补上 */
@@ -758,7 +758,7 @@ g.appendChild(d);
 }
 /* ---- 立绘鉴赏 ----
    分组从 AI_SPRITES 的实际文件列表现场生成，不手写数量：
-   常一江分原版与性转版（spr_cyjb_* / spr_cyjg_*），主角分男版与女版（spr_player_cas_* / spr_playerx_cas_*，开局自选性别，不是性转），九位同学各分原版与性转版
+   常一江分原版与性转版（spr_cyjb_* / spr_cyjg_*），主角分男版与女版（spr_player_cas_* / spr_playerx_cas_*，开局自选性别，不是性转），八位同学各分原版与性转版
    （spr_<id>_* / spr_<id>x_*），常爷爷一组。
    懒加载：一次只把当前分组的缩略图放进 DOM，缩略图再用 loading="lazy"。 */
 var AI_SPR_EXPR_ORDER=['nrm','hap','shy','sur','ann','irr','dis','cry'];
@@ -1459,7 +1459,7 @@ Object.keys(aff).forEach(function(id){if(id==='cyj')return;seen[id]=1;B.setAffOt
 aiAffSyncedIds.forEach(function(id){if(!seen[id])B.setAffOther(id,0)});
 aiAffSyncedIds=Object.keys(seen);
 /* 好感上限也同步给引擎（setAff/setAffOther 按各人上限截断；好感页按各人上限画条） */
-if(B.setAffCap){['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy','wym','lsr'].forEach(function(id){B.setAffCap(id,aiAffCap(id))})}
+if(B.setAffCap){['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy'].forEach(function(id){B.setAffCap(id,aiAffCap(id))})}
 }
 function aiApplyStateToEngine(){
 var B=aiBridge();
