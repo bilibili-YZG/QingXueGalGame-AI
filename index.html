@@ -24,23 +24,32 @@
   <div id="wx"></div><div id="wt"></div>
   <div id="fl"></div><div id="fk"></div>
   <div id="hud" role="button" tabindex="0" aria-label="查看好感度"><i>♥</i><span id="hudName">常一江</span><b id="hudn">0</b><span id="hudl"></span></div>
+  <div id="dateHud" aria-hidden="true"></div>
   <div id="sr" class="sr" aria-live="polite" aria-atomic="true"></div>
   <div id="box"><div id="nm" aria-hidden="true"></div><div id="tx" aria-hidden="true"></div><div id="nx">▼</div></div>
   <div id="menu">
-    <button class="mb" id="mAff">好感</button><button class="mb" id="mPlot">剧情记录</button><button class="mb" id="mItems">道具</button><button class="mb" id="mRw">回溯</button><button class="mb" id="mAuto">自动</button><button class="mb" id="mSkip">快进</button><button class="mb" id="mMore">☰ 菜单</button>
-    <button class="mb mx" id="mLog">日志</button><button class="mb mx" id="mSave">存档</button><button class="mb mx" id="mLoad">读档</button><button class="mb mx" id="mAch">成就</button><button class="mb mx" id="mCG">CG</button><button class="mb mx" id="mSpr">鉴赏阁</button><button class="mb mx" id="mPhone">手机</button><button class="mb mx" id="mPromise">约定</button><button class="mb mx" id="mSet">设置</button><button class="mb mx" id="mHide">隐藏</button><button class="mb mx" id="mTitle">标题</button>
+    <!-- 六组固定顺序：进度（存档/读档/回溯，备份只有快捷菜单里有）→ 剧情 → 鉴赏 → 互动 → 播放 → 系统；☰ 在最后。
+         底栏只留每组最常用的：回溯 / 剧情记录 / CG / 好感 / 自动 / 快进 + ☰，其余 .mx 藏着，只在快捷菜单里。 -->
+    <button class="mb mx" id="mSave">存档</button><button class="mb mx" id="mLoad">读档</button><button class="mb" id="mRw">回溯</button><button class="mb" id="mPlot">剧情记录</button><button class="mb mx" id="mLog">日志</button><button class="mb mx" id="mSpr">鉴赏阁</button><button class="mb" id="mCG">CG</button><button class="mb mx" id="mAch">成就</button><button class="mb mx" id="mPhone">手机</button><button class="mb mx" id="mPromise">约定</button><button class="mb mx" id="mItems">道具</button><button class="mb" id="mAff">好感</button><button class="mb" id="mAuto">自动</button><button class="mb" id="mSkip">快进</button><button class="mb mx" id="mSet">设置</button><button class="mb mx" id="mHide">隐藏</button><button class="mb mx" id="mTitle">标题</button><button class="mb" id="mMore">☰ 菜单</button>
   </div>
   <div id="chs"></div>
   <div id="aiBadge">🤖 AI 模式</div>
-  <button id="potionBtn" style="display:none">🧪 药水（男）</button>
-  <div id="aiFree"><input id="aiInput" maxlength="120" autocomplete="off" placeholder="想说点别的？在这里自由输入…（回车发送）"><button class="mb" id="aiSend">发送</button><button class="mb dup" id="aiSaveBtn">💾 存档</button><button class="mb dup" id="aiGalBtn">🖼 CG</button><button class="mb dup" id="aiSprBtn">🎨 鉴赏阁</button><button class="mb dup" id="aiPlotBtn">📖 剧情记录</button><button class="mb dup" id="aiItemsBtn">🎒 道具</button><button class="mb dup" id="aiBackBtn">↶ 回溯</button><button class="mb dup" id="aiTitleBtn">标题</button></div>
+  <button id="potionBtn" style="display:none">🧪 药水</button>
+  <button id="hideBtn" title="隐藏界面（H）" aria-label="隐藏界面">👁 隐藏</button>
+  <div id="aiFree"><input id="aiInput" maxlength="120" autocomplete="off" placeholder="想说点别的？在这里自由输入…（回车发送）"><button class="mb" id="aiSend">发送</button><!-- dup 和底栏同组序：存档/回溯（进度）、剧情记录（剧情）、鉴赏阁/CG（鉴赏）、道具（互动）、标题（系统）；底栏显示时藏着，底栏藏了才露出来（见 css 末尾） --><button class="mb dup" id="aiSaveBtn">💾 存档</button><button class="mb dup" id="aiBackBtn">↶ 回溯</button><button class="mb dup" id="aiPlotBtn">📖 剧情记录</button><button class="mb dup" id="aiSprBtn">🎨 鉴赏阁</button><button class="mb dup" id="aiGalBtn">🖼 CG</button><button class="mb dup" id="aiItemsBtn">🎒 道具</button><button class="mb dup" id="aiTitleBtn">标题</button></div>
   <div id="cap"><small id="cA"></small><b id="cB"></b><i></i></div>
   <div id="big"><span id="bigt"></span></div>
   <div id="aiChapter"><div class="ch-card"><div class="ch-no" id="aiChapterNo"></div><h2 id="aiChapterTitle"></h2><div class="ch-hint">点一下继续</div></div></div>
 
   <div id="qm"><div class="g">
-    <button data-q="mSave">存档</button><button data-q="mLoad">读档</button><button data-q="mAch">成就</button><button data-q="mCG">CG</button><button data-q="mSpr">鉴赏阁</button><button data-q="mPhone">手机</button><button data-q="mPromise">约定</button><button data-q="mSet">设置</button>
-    <button data-q="exFile">备份</button><button data-q="mHide">隐藏</button><button data-q="mTitle">标题</button><button data-q="">返回</button>
+    <!-- 快捷菜单：六组全量（18 个按钮一个不少）+ 返回；组序和底栏、输入行 dup 完全一致 -->
+    <section class="qmg"><h3>进度</h3><div class="qmg-b"><button data-q="mSave">存档</button><button data-q="mLoad">读档</button><button data-q="exFile">备份</button><button data-q="mRw">回溯</button></div></section>
+    <section class="qmg"><h3>剧情</h3><div class="qmg-b"><button data-q="mPlot">剧情记录</button><button data-q="mLog">日志</button></div></section>
+    <section class="qmg"><h3>鉴赏</h3><div class="qmg-b"><button data-q="mSpr">鉴赏阁</button><button data-q="mCG">CG</button><button data-q="mAch">成就</button></div></section>
+    <section class="qmg"><h3>互动</h3><div class="qmg-b"><button data-q="mPhone">手机</button><button data-q="mPromise">约定</button><button data-q="mItems">道具</button><button data-q="mAff">好感</button></div></section>
+    <section class="qmg"><h3>播放</h3><div class="qmg-b"><button data-q="mAuto">自动</button><button data-q="mSkip">快进</button></div></section>
+    <section class="qmg"><h3>系统</h3><div class="qmg-b"><button data-q="mSet">设置</button><button data-q="mHide">隐藏</button><button data-q="mTitle">标题</button></div></section>
+    <button class="qm-back" data-q="">返回</button>
   </div></div>
 
   <div class="scr on" id="title">
@@ -49,6 +58,7 @@
     <div class="ttl"><small>清华附中学院路学校 · 高二(4)班</small><h1>学院路<br>物语</h1><p>我的同桌，是常一江</p></div>
     <div class="tm">
       <button class="btn" id="bNew">开始游戏</button>
+      <button class="btn" id="bAI">🤖 AI 模式</button>
       <button class="btn" id="bCont">继续游戏</button>
       <button class="btn" id="bPlotLog">📖 剧情记录</button>
       <button class="btn" id="bAiGal">🖼 AI CG 鉴赏</button>
@@ -197,7 +207,7 @@
       <div class="pane" id="pD">
         <h3 class="ai-sec">缓存</h3>
         <div class="opt"><span>离线资源</span><div class="drow"><span id="offSt">—</span><button class="dbtn" id="offBtn">下载全部资源</button></div></div>
-        <div class="opt"><span>清除缓存</span><div class="drow"><span class="dnote" id="cacheSt">离线资源、模型列表缓存</span><button class="dbtn warn" id="cacheClearBtn">清除缓存</button></div></div>
+        <div class="opt"><span>清除缓存</span><div class="drow"><span class="dnote" id="cacheSt">离线资源、模型列表缓存（浏览器自身的缓存清不掉）</span><button class="dbtn warn" id="cacheClearBtn">清除缓存</button></div></div>
         <h3 class="ai-sec">数据</h3>
         <div class="opt"><span>导出存档</span><div class="drow"><span class="dnote">下载 AI 存档文件</span><button class="dbtn" id="aiExBtn">导出</button></div></div>
         <div class="opt"><span>游戏数据</span><div class="drow"><span class="dnote">AI 存档、成就、CG、剧情记录</span><button class="dbtn warn" id="aiClearBtn">清除数据</button></div></div>
@@ -245,6 +255,10 @@
         <div class="opt"><span>下一回合强制生成 CG</span><div><button class="dbtn" id="aiDevForceCGBtn">下一回合强制生成 CG</button></div></div>
         <div class="opt"><span>导出调试数据</span><div class="drow"><span class="dnote">当前状态 + 工具调用日志</span><button class="dbtn" id="aiDevExportBtn">导出 JSON</button></div></div>
         <div class="opt"><span>清空工具日志</span><div><button class="dbtn warn" id="aiDevClearBtn">清空日志</button></div></div>
+        <div class="opt"><span>函数调用器</span><div class="drow"><span class="dnote">输函数名 + JSON 参数，运行看结果。只允许白名单函数，不执行任意代码。</span></div></div>
+        <div class="opt"><input id="aiDevFnName" placeholder="函数名：setWeather / XYL_AI.toast / AI_ENGINE.nameOf" style="flex:1;min-width:0;padding:9px 12px;border-radius:10px;border:1.5px solid rgba(185,169,255,.7);background:rgba(28,22,56,.72);color:#fff;font:15px var(--f-ui)"><input id="aiDevFnArgs" placeholder='JSON 参数，如 {"weather":"rain"}' style="flex:1;min-width:0;padding:9px 12px;border-radius:10px;border:1.5px solid rgba(185,169,255,.7);background:rgba(28,22,56,.72);color:#fff;font:15px var(--f-ui)"></div>
+        <div class="opt"><div class="drow"><button class="dbtn" id="aiDevFnRun">运行</button><span class="dnote">数组表示多个参数，如 ["cyj"]；对象表示一个参数；不填表示无参数。</span></div></div>
+        <pre id="aiDevFnOut" class="ai-dev-state" style="display:none;white-space:pre-wrap;word-break:break-all"></pre>
       </div>
     </div>
   </div></div>

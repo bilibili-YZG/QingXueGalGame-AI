@@ -27,17 +27,21 @@
    playEffect(name)                  放一个画面特效（白名单 8 个，每回合最多 2 次；bw/bars 是持久状态）
    setPromise(who, what, when)       立一个约定（未完成最多 5 条，重复拒绝）
    cancelPromise(id, done)           取消/完成一条约定（done:true 完成，done:false 取消）
+   setTime(slot/date/advanceDays)    调时间（跳到某天/某时段，可前跳可倒回）
+   addAchievement(name, desc)        AI 按剧情新加一个成就并当场解锁
+   removeItem(id/name)               从背包拿走一件道具
+   setFlag(key, text)                记/清一条剧情标记
    endGame(endingId, epilogue)       打出 AI 结局，结束本局
 */
 var AI_TOOLS=[
- {name:'speak',viaField:true,desc:'说一句台词。speaker 用角色代号：C=常一江，P=玩家，ljy/yxk/lxt/ctr/zny/zmy/wym/zzy/gp=对应同学/爷爷。性转后的角色说话仍用原来代号（比如性转后的赵鸣远仍用 zmy，不要写 zmyx）。',params:{speaker:'string（必填，见上）',dialogue:'string（必填，台词本身，不要带说话人名字）'},ex:{name:'speak',args:{speaker:'C',dialogue:'……豆浆。它自己扑上来的。'}}},
+ {name:'speak',viaField:true,desc:'说一句台词。speaker 用角色代号：C=常一江，P=玩家，ljy/yxk/lxt/ctr/zny/zmy/wym/zzy/lsr/tqz/wzw/gp/hu/dean=对应同学/爷爷/老师。性转后的角色说话仍用原来代号（比如性转后的赵鸣远仍用 zmy，不要写 zmyx）。',params:{speaker:'string（必填，见上）',dialogue:'string（必填，台词本身，不要带说话人名字）'},ex:{name:'speak',args:{speaker:'C',dialogue:'……豆浆。它自己扑上来的。'}}},
  {name:'narrate',viaField:true,desc:'显示一段旁白（没有说话人，描写场景/心理/时间流逝）。',params:{text:'string（必填）'},ex:{name:'narrate',args:{text:'九月的风里，还夹着一点没来得及收走的夏天。'}}},
  {name:'switchScene',desc:'切换场景/背景。background 必须是素材目录（系统提示词第七节）里的背景名，或 keep（保持当前背景）。换了背景记得让不在这个场景的人 hideSprite。',params:{background:'string（必填，见素材目录或 keep）'},ex:{name:'switchScene',args:{background:'07_school_gate_sakura'}}},
  {name:'switchMusic',desc:'切换音乐/BGM。bgm 必须是素材目录里的音乐名，或 keep（保持当前音乐）。',params:{bgm:'string（必填，见素材目录或 keep）'},ex:{name:'switchMusic',args:{bgm:'Cozy1'}}},
  {name:'setWeather',desc:'改天气和时间。weather 只能是 clear（晴朗）/ rain（下雨）/ snow（下雪）/ petals（花瓣飘落）/ none（关掉天气效果）；time 只能是 morning（清晨）/ noon（正午）/ sunset（黄昏）/ night（夜晚）/ keep（保持当前时间）。天气是在画面上盖一层粒子（雨丝/雪花/花瓣），时间是盖一层颜色滤镜（清晨微亮、正午正常、黄昏暖色、夜晚深蓝），都不换背景图本身（换背景仍用 switchScene）。天气时间要跟着剧情和场景走：室内别突然下雨、夜里别突然变正午，别一天里来回横跳；同一回合最多调一次，调两次一样的不会重复叠加。换场景时天气时间保持不变，除非剧情需要再调。',params:{weather:'string（可选，clear|rain|snow|petals|none；不写保持当前天气）',time:'string（可选，morning|noon|sunset|night|keep；不写或 keep 保持当前时间）'},ex:{name:'setWeather',args:{weather:'rain',time:'sunset'}}},
- {name:'switchSprite',desc:'【最常用，每回合至少调一次】让角色上台 / 换表情。不调就不在画面上；谁要开口，开口前必须先上台。\n  参数：id（必填，角色代号：cyj 常一江 / player 主角 / ljy / yxk / lxt / ctr / zny / zmy / wym / zzy / lsr / gp / hu / dean）；expression（必填：nrm 平常 / hap 开心 / shy 害羞 / sur 惊讶 / ann 生气 / irr 不耐烦 / dis 嫌弃 / cry 哭；按这一句的情绪选，别一直 nrm）；position（可选 left|right；不写：已在台上的留原位，新上台的站空边，两边都满就顶掉先上的）。\n  只有 id=cyj 可传 outfit：sch 校服 / rst 运动服 / cas 便服（男米色卫衣、女淡紫卫衣）/ cas2 黑色卫衣 / jul 朱丽叶戏服 / mad 男娘（jul、mad 仅男生版，只有部分表情，缺的自动回退 nrm）；不写就保持当前服装。id=player 只有便服，不用传 outfit。\n  swapped（可选 boolean，仅 cyj / player / ljy / yxk / lxt / ctr / zny / zmy / wym / zzy / lsr）：true=喝药水变成另一性别，false=变回；变性后表情照样 8 个全有；不写就保持原状。变性会记进【性别状态】，别每回合重复传。\n  同屏最多两人；不要写文件名，程序会按 id + outfit + expression 自己找图。',params:{id:'string（必填）',expression:'string（必填）',outfit:'string（可选，仅 id=cyj：sch|rst|cas|cas2|jul|mad）',position:'string（可选，left|right；不写时已在场留原位、新上场站空边、两边满顶掉先上的）',swapped:'boolean（可选，同学、常一江或主角）'},ex:{name:'switchSprite',args:{id:'ljy',expression:'hap',position:'left'}}},
+ {name:'switchSprite',desc:'【最常用，每回合至少调一次】让角色上台 / 换表情。不调就不在画面上；谁要开口，开口前必须先上台。\n  参数：id（必填，角色代号：cyj 常一江 / player 主角 / ljy / yxk / lxt / ctr / zny / zmy / wym / zzy / lsr / tqz / wzw / gp / hu / dean）；expression（必填：nrm 平常 / hap 开心 / shy 害羞 / sur 惊讶 / ann 生气 / irr 不耐烦 / dis 嫌弃 / cry 哭；按这一句的情绪选，别一直 nrm）；position（可选 left|right；不写：已在台上的留原位，新上台的站空边，两边都满就顶掉先上的）。\n  只有 id=cyj 可传 outfit：sch 校服 / rst 运动服 / cas 便服（男米色卫衣、女淡紫卫衣）/ cas2 黑色卫衣 / jul 朱丽叶戏服 / mad 男娘（jul、mad 仅男生版，只有部分表情，缺的自动回退 nrm）；不写就保持当前服装。id=player 只有便服，不用传 outfit。\n  swapped（可选 boolean，仅 cyj / player / ljy / yxk / lxt / ctr / zny / zmy / wym / zzy / lsr / tqz / wzw）：true=喝药水变成另一性别，false=变回；变性后表情照样 8 个全有；不写就保持原状。变性会记进【性别状态】，别每回合重复传。\n  同屏最多两人；不要写文件名，程序会按 id + outfit + expression 自己找图。',params:{id:'string（必填）',expression:'string（必填）',outfit:'string（可选，仅 id=cyj：sch|rst|cas|cas2|jul|mad）',position:'string（可选，left|right；不写时已在场留原位、新上场站空边、两边满顶掉先上的）',swapped:'boolean（可选，同学、常一江或主角）'},ex:{name:'switchSprite',args:{id:'ljy',expression:'hap',position:'left'}}},
  {name:'hideSprite',desc:'撤下某个角色的立绘（该角色离场）。及时退场：角色说完告别、离开，或者对话焦点已经转走、接下来几回合都不再出场时，同一回合的 actions 里就要调 hideSprite 让他退场，别让人一直杵在台上；换背景时先把不在新场景的人 hideSprite 再切（或同一切），别等新场景的人上场了旧人还站着；一场戏结束、转场、时间跳过时，台上的人能退就退，别留着凑数，需要时再叫回来。',params:{id:'string（必填）'},ex:{name:'hideSprite',args:{id:'ljy'}}},
- {name:'addAffection',desc:'好感增减。id 是角色代号：常一江（cyj）与七位同学（ljy/yxk/lxt/ctr/zny/zmy/zzy）都有好感度，闻一鸣、常爷爷、胡老师、教导主任没有好感度（调了会报错）；delta 是整数，每回合每人只能 -5..+5，超出会被截断；好感总分范围 -16..72。温柔/帮忙/真心话加好感，伤人/冷漠/食言扣好感。',params:{id:'string（必填）',delta:'number（必填，-5..+5）'},ex:{name:'addAffection',args:{id:'cyj',delta:2}}},
+ {name:'addAffection',desc:'好感增减。id 是角色代号：常一江（cyj）与十一位同学（ljy/yxk/lxt/ctr/zny/zmy/zzy/wym/lsr/tqz/wzw）都有好感度，常爷爷、胡老师、教导主任没有好感度（调了会报错）；delta 是整数，每回合每人只能 -5..+5，超出会被截断；好感总分范围 -16..72。温柔/帮忙/真心话加好感，伤人/冷漠/食言扣好感。',params:{id:'string（必填）',delta:'number（必填，-5..+5）'},ex:{name:'addAffection',args:{id:'cyj',delta:2}}},
  {name:'giveItem',desc:'给玩家（或某个角色）一件道具，例如一杯豆浆、一个 U 盘、一张纸条。道具会进背包（道具面板里能看到），存进 AI 存档，下一回合的上下文会列出已有道具，AI 可以让角色使用或提到它。想给道具配一张小图时填 imagePrompt（用图片 API 生成，失败就只显示文字，不会卡住）；不填就只有文字。道具本身不加好感——想让道具带来好感变化时，再调一次 addAffection。',params:{name:'string（必填，道具名，如“一杯热豆浆”）',desc:'string（必填，一句话说明这是什么，有什么用）',to:'string（可选，给谁：player=玩家，cyj=常一江，或其他角色代号，默认 player）',imagePrompt:'string（可选，道具小图的画面描述，如“一杯冒着热气的豆浆，卡通贴纸风格”）'},ex:{name:'giveItem',args:{name:'一杯热豆浆',desc:'常一江请的豆浆，还冒着热气',to:'player',imagePrompt:'一杯冒着热气的豆浆，卡通贴纸风格'}}},
  {name:'giveUsableItem',desc:'给玩家一件“能使用的道具”（消耗品）：和 giveItem 一样进背包，但多了 use（使用效果，只能是白名单里的三种）：{type:"affection",id:"角色代号",delta:-5..5}（玩家在背包里点“使用”一次，给该角色加/扣好感，走 addAffection 的刻度 -16~72）；{type:"swap",id:"角色代号"}（点“使用”一次，给该角色喝药水变性，走 switchSprite swapped:true 的同一套性别记录，id 必须是有性转版的角色）；{type:"text",text:"使用时显示的一句话"}（只显示文字，无数值效果）。道具本身不加好感，用的时候才生效；用完就从背包消失。想给普通道具（不能用）调 giveItem。你在剧情里让角色用它时，不要调不存在的 use 函数：在台词里写出来，并调一次对应的效果（affection 走 addAffection，变性走 switchSprite swapped:true）。',params:{name:'string（必填）',desc:'string（必填）',to:'string（可选，默认 player）',imagePrompt:'string（可选）',use:'object（必填，三种之一：affection/swap/text）'},ex:{name:'giveUsableItem',args:{name:'一颗定心丸',desc:'吃下去会冷静下来',to:'player',use:{type:'affection',id:'cyj',delta:2}}}},
  {name:'showItem',desc:'把背包里已有的某件道具拿出来展示（有图就显示图，没图就显示名字和说明）。id 或 name 二选一填。',params:{id:'string（可选，道具 id）',name:'string（可选，道具名）'},ex:{name:'showItem',args:{name:'一杯热豆浆'}}},
@@ -53,15 +57,19 @@ var AI_TOOLS=[
  {name:'playSound',desc:'放一个音效。name 只能是白名单里的 19 个（tick/click/pop/pick/heart/down/zap/thump/flash/magic/friend/hit/miss/ach/end/sad/bell/whoosh/rain），不在白名单报错；每回合最多 2 次；只在剧情需要时用（上课铃、门铃、雷声、心跳、神秘事件等），别每回合都放。音效是 WebAudio 合成的，无需素材文件，跟随主音量/静音设置（静音时不响）。',params:{name:'string（必填，白名单里的音效名）'},ex:{name:'playSound',args:{name:'bell'}}},
  {name:'playEffect',desc:'放一个画面特效。name 只能是白名单里的 8 个（shake/flash/bw/bwoff/bars/barsoff/fadeblack/pulse），不在白名单报错；每回合最多 2 次；bw 和 bars 是持久状态，打开后记得在合适的回合调 bwoff/barsoff 关掉；只在剧情需要时用，别每回合都放。',params:{name:'string（必填，白名单里的特效名）'},ex:{name:'playEffect',args:{name:'shake'}}},
  {name:'setPromise',desc:'立一个约定。who 是已出场角色的代号（常一江也可以）；what 是约定内容，50 字内，超了会被截断；when 是时间描述文字，如“周六下午”“明天放学后”，20 字内。同一人+同一内容重复立约会被拒绝；未完成的约定最多 5 条，满了会被拒绝。约定存在存档里，每回合的上下文都会列出未完成的约定，时间到了 AI 要主动提起来。',params:{who:'string（必填，已出场角色的代号）',what:'string（必填，约定内容，50 字内）',when:'string（必填，时间描述，如“周六下午”）'},ex:{name:'setPromise',args:{who:'ljy',what:'周六下午一起去小礼堂排练',when:'周六下午'}}},
- {name:'cancelPromise',desc:'取消/完成一条约定。id 是约定的 id（setPromise 返回的那个）；done:true 表示完成了这条约定，done:false（或不写）表示取消了。不存在的 id 会报错；已经完成/取消过的约定再调也会报错。',params:{id:'string（必填，约定 id）',done:'boolean（可选，true 完成 / false 取消，默认 false）'},ex:{name:'cancelPromise',args:{id:'pr_1',done:true}}},
+ {name:'cancelPromise',desc:'取消/完成一条约定。id 是约定的 id（setPromise 返回的那个）；done:true 表示完成了这条约定，done:false（或不写）表示取消了。不存在的 id 会报错；已经完成/取消过的约定再调也会报错。赴约的剧情写完就调这个销掉约定，别让它一直留在未完成列表里。',params:{id:'string（必填，约定 id）',done:'boolean（可选，true 完成 / false 取消，默认 false）'},ex:{name:'cancelPromise',args:{id:'pr_1',done:true}}},
+ {name:'setTime',desc:'调时间：把时钟调到指定日期/时段。slot 只能是 morning（早上）/ noon（中午）/ sunset（黄昏）/ night（晚上）；date 是具体日期，如“2026-09-06”或“9月6日”，只能在开学年内（2026-09-01 到 2027-07-31）；advanceDays 是往后跳几天（负数就是往回倒几天）。三个参数至少填一个，可以一起填（先按 date 定日期，再按 advanceDays 往前/往后推）。时钟平时每回合自动走一个时段，只有剧情需要跳时间时才调（比如“第二天早上”“三天后的周六下午”），别每回合都调；跳到约定那天，到了就提醒赴约。往回倒只改时钟，不撤销剧情、好感和约定。调完时间天气滤镜会跟着时段走。',params:{slot:'string（可选，morning|noon|sunset|night）',date:'string（可选，具体日期，如“2026-09-06”或“9月6日”）',advanceDays:'number（可选，往后跳几天，负数往回倒）'},ex:{name:'setTime',args:{advanceDays:3,slot:'sunset'}}},
+ {name:'addAchievement',desc:'AI 按剧情新加一个 AI 成就并当场解锁。name 是成就名（中文，20 字内），desc 是一句话说明怎么拿到的（50 字内）。和 unlockAchievement 共用每回合 1 次的解锁次数（同一回合只能解锁一个成就，新加和解锁旧的加起来只能 1 个），两次解锁至少隔 5 回合；同名成就不重复加，每局最多新加 20 个。只在剧情里真的发生了值得纪念的事才加（比如第一次牵手、守约、某个独一无二的事件），别每回合都加、别为刷成就硬编剧情。',params:{name:'string（必填，成就名，中文，20 字内）',desc:'string（必填，一句话说明，50 字内）'},ex:{name:'addAchievement',args:{name:'雨中共伞',desc:'雨天和常一江共撑一把伞走回家'}}},
+ {name:'removeItem',desc:'从背包里拿走一件道具。id 或 name 二选一填，背包里必须有这件道具，没有会报错。道具用完了、还回去了、送人了、被没收了，就调它；能使用的道具连使用效果一起删。别没事删玩家的东西。',params:{id:'string（可选，道具 id）',name:'string（可选，道具名）'},ex:{name:'removeItem',args:{name:'一杯热豆浆'}}},
+ {name:'setFlag',desc:'记一条剧情标记（跨回合的剧情事实），之后每回合的上下文都会列出来，剧情能按它分支。key 是英文短标识（字母、数字、下划线，如 knows_secret），text 是一句话写明的事实（50 字内，如“常一江知道了主角的秘密”）；text 传空字符串表示清除这条标记。每局最多 30 条。只记值得跨回合记住的事（知道了秘密、欠了人情、守约了、第一次做了某事），鸡毛蒜皮别记。',params:{key:'string（必填，英文标识，如 knows_secret）',text:'string（必填，标记内容，50 字内；空字符串=清除这条标记）'},ex:{name:'setFlag',args:{key:'knows_secret',text:'常一江知道了主角的秘密'}}},
  {name:'endGame',viaField:true,desc:'打出 AI 结局，结束本局。endingId 只能是素材目录里列的 AI 结局 id：ai_good（真爱）/ ai_friend（友情）/ ai_distant（疏远）/ ai_funny（搞笑）/ ai_bitter（苦涩）/ ai_open（开放）。epilogue 是结局尾声文字。',params:{endingId:'string（必填）',epilogue:'string（必填，结局尾声）'},ex:{name:'endGame',args:{endingId:'ai_good',epilogue:'樱花落下来的时候，他终于把那句话说出口了。'}}}
 ];
 var AI_TOOL_NAMES=AI_TOOLS.map(function(t){return t.name});
-/* 主角各服装实际有的表情；有性转（x）立绘的八位同学，性转版 8 个表情全有 */
+/* 主角各服装实际有的表情；有性转（x）立绘的十一位同学，性转版 8 个表情全有 */
 var AI_CY_OUTFIT_EXPR={sch:['nrm','hap','shy','sur','ann','irr','dis','cry'],rst:['nrm','hap','shy','sur','ann','irr','dis','cry'],cas:['nrm','hap','shy','sur','ann','irr','dis','cry'],cas2:['nrm','hap','shy','sur','ann','irr','dis','cry'],jul:['nrm','hap','shy','sur','cry'],mad:['nrm','hap','ann','shy','sur','cry']};
-var AI_SWAPPABLE=['ljy','yxk','lxt','ctr','zny','zmy','wym','zzy','lsr','cyj','player']; /* 可性转十一位：八位同学 + 闻一鸣 + 常一江 + 主角 */
-/* 有好感度的角色：常一江 + 七位同学。闻一鸣、常爷爷、胡老师、教导主任不是攻略对象，没有好感度。 */
-var AI_ROMANCE=['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy'];
+var AI_SWAPPABLE=['ljy','yxk','lxt','ctr','zny','zmy','wym','zzy','lsr','tqz','wzw','cyj','player']; /* 可性转十三位：十一位同学 + 常一江 + 主角 */
+/* 有好感度的角色：常一江 + 十一位同学。常爷爷、胡老师、教导主任不是攻略对象，没有好感度。 */
+var AI_ROMANCE=['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy','wym','lsr','tqz','wzw'];
 /* 音效/特效白名单（playSound / playEffect 共用；名字必须和 engine.js 里 sfx/fx 的 switch 一致） */
 var AI_SFX=['tick','click','pop','pick','heart','down','zap','thump','flash','magic','friend','hit','miss','ach','end','sad','bell','whoosh','rain'];
 var AI_FX=['shake','flash','bw','bwoff','bars','barsoff','fadeblack','pulse'];
@@ -246,7 +254,7 @@ function callTool(name,args,ctx){
           var isSw=!!(ctx.state&&ctx.state.swp&&ctx.state.swp[id]);
           var allowed;
           if(isSw){
-            /* 性转版实际有的表情从素材目录的 spr_<id>x_sch_* 文件名现场归纳（八位都是 8 个） */
+            /* 性转版实际有的表情从素材目录的 spr_<id>x_sch_* 文件名现场归纳（十一位都是 8 个） */
             allowed=[];
             if(typeof AI_SPRITES!=='undefined'&&AI_SPRITES[id]&&AI_SPRITES[id].files){
               AI_SPRITES[id].files.forEach(function(f){if(f.indexOf('spr_'+id+'x_')===0)allowed.push(f.split('_').pop())});
@@ -530,8 +538,112 @@ function callTool(name,args,ctx){
       case 'showCG':{
         var u=args.nameOrUrl||'';
         if(!u)return fail('缺少 nameOrUrl');
+        var _nowCG=ctx.turnNo||((ctx.state&&ctx.state.turn||0)+1);
+        /* 同一张 CG 一局最多全屏弹一次；两次全屏弹出至少隔 3 回合。
+           重复/太近的只进鉴赏阁（图本来就在鉴赏阁里），不弹窗。 */
+        if(ctx.state){
+          ctx.state.cgShown=ctx.state.cgShown||{};
+          var _ck=String(u).trim();
+          if(ctx.state.cgShown[_ck])return ok({shown:u,reused:true});
+          var _lastPop=ctx.state.lastCgPopupTurn||0;
+          if(_lastPop&&_nowCG-_lastPop<3)return ok({shown:u,tooSoon:true,waitFor:3-(_nowCG-_lastPop)});
+          ctx.state.cgShown[_ck]=_nowCG;
+          ctx.state.lastCgPopupTurn=_nowCG;
+        }
         if(ctx.showCG)ctx.showCG(u,args.caption||'');
         return ok({shown:u});
+      }
+      case 'setTime':{
+        /* 调时间：slot/date/advanceDays 至少填一个；日期在开学年内；往回倒只改时钟，不撤销剧情/好感/约定。 */
+        var _hasSlot=args.slot!==undefined&&args.slot!==null&&args.slot!=='';
+        var _hasDate=args.date!==undefined&&args.date!==null&&String(args.date).trim()!=='';
+        var _hasAdv=args.advanceDays!==undefined&&args.advanceDays!==null&&args.advanceDays!=='';
+        if(!_hasSlot&&!_hasDate&&!_hasAdv)return fail('setTime 至少要填一个参数：slot、date 或 advanceDays');
+        if(_hasSlot&&['morning','noon','sunset','night'].indexOf(args.slot)<0)return fail('slot 只能是 morning/noon/sunset/night：'+args.slot);
+        /* 当前日期：AIS.gameDate（'YYYY-MM-DD'），旧存档默认 2026-09-01（周二，开学） */
+        var _cur=(ctx.state&&ctx.state.gameDate)||'2026-09-01';
+        var _cm=_cur.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+        var _y=_cm?+_cm[1]:2026,_mo=_cm?+_cm[2]:9,_d=_cm?+_cm[3]:1;
+        if(_hasDate){
+          var _ds=String(args.date).trim();
+          var _d1=_ds.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/),_d2=_ds.match(/^(\d{1,2})月(\d{1,2})日$/);
+          if(_d1){_y=+_d1[1];_mo=+_d1[2];_d=+_d1[3]}
+          else if(_d2){_mo=+_d2[1];_d=+_d2[2]}
+          else return fail('date 只能是“YYYY-MM-DD”或“M月D日”：'+args.date);
+        }
+        var _adv=0;
+        if(_hasAdv){
+          if(typeof args.advanceDays!=='number'||isNaN(args.advanceDays)||Math.round(args.advanceDays)!==args.advanceDays)return fail('advanceDays 必须是整数（负数往回倒）');
+          _adv=args.advanceDays;
+        }
+        function _validDate(y,mo,d){if(mo<1||mo>12||d<1||d>31)return false;var _t=new Date(y,mo-1,d);return _t.getFullYear()===y&&_t.getMonth()===mo-1&&_t.getDate()===d}
+        if(!_validDate(_y,_mo,_d))return fail('日期不存在：'+_y+'-'+_mo+'-'+_d);
+        var _dt=new Date(_y,_mo-1,_d);
+        if(_adv)_dt.setDate(_dt.getDate()+_adv);
+        if(_dt<new Date(2026,8,1)||_dt>new Date(2027,6,31))return fail('日期只能在开学年内（2026-09-01 到 2027-07-31）');
+        var _ny=_dt.getFullYear(),_nmo=_dt.getMonth()+1,_nd=_dt.getDate();
+        var _dateStr=_ny+'-'+(_nmo<10?'0':'')+_nmo+'-'+(_nd<10?'0':'')+_nd;
+        var _wd='日一二三四五六'[_dt.getDay()];
+        var _slotName={morning:'早上',noon:'中午',sunset:'黄昏',night:'晚上'};
+        var _finalSlot=_hasSlot?args.slot:((ctx.state&&ctx.state.timeSlot)||'morning');
+        if(ctx.state){
+          ctx.state.gameDate=_dateStr;ctx.state.timeSlot=_finalSlot;
+          /* 时钟的时段和天气滤镜的时间保持一致：调了时段，滤镜跟着走 */
+          ctx.state.time=_finalSlot;
+          ctx.state.events=ctx.state.events||[];
+          ctx.state.events.push({turn:ctx.turnNo||((ctx.state.turn||0)+1),time:Date.now(),text:'时间来到'+_nmo+'月'+_nd+'日 周'+_wd+'·'+_slotName[_finalSlot]});
+        }
+        if(B.setWeather)B.setWeather((ctx.state&&ctx.state.weather)||'clear',_finalSlot);
+        return ok({date:_dateStr,dateText:_nmo+'月'+_nd+'日 周'+_wd,slot:_finalSlot,slotName:_slotName[_finalSlot]});
+      }
+      case 'addAchievement':{
+        /* AI 按剧情新加成就并当场解锁；和 unlockAchievement 共用每回合 1 次 + 5 回合冷却。 */
+        var _an=String(args.name||'').trim();
+        if(!_an)return fail('缺少 name（成就名）');
+        if(_an.length>20)return fail('成就名不能超过 20 字');
+        var _ad=String(args.desc||'').trim();
+        if(!_ad)return fail('缺少 desc（一句话说明）');
+        var _warnA='';
+        if(_ad.length>50){_ad=_ad.slice(0,50);_warnA='说明超过 50 字，已截断'}
+        if(ctx._achThisTurn)return fail('每回合最多解锁 1 个成就');
+        var _nowA=ctx.turnNo||((ctx.state&&ctx.state.turn||0)+1);
+        var _lastA=(ctx.state&&ctx.state.aiAchLastTurn)||0;
+        if(_lastA&&_nowA-_lastA<5)return fail('AI 解锁成就冷却中，还差 '+(5-(_nowA-_lastA))+' 回合');
+        var _list=(ctx.state&&ctx.state.customAch)||[];
+        if(_list.some(function(a){return a&&a.name===_an}))return fail('已经有同名的成就了：'+_an);
+        if(_list.length>=20)return fail('自定义成就已经有 20 个了，不能再加');
+        var _na={id:'ca_'+Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36),name:_an,desc:_ad,turn:_nowA,time:Date.now()};
+        if(ctx.state){ctx.state.customAch=_list;ctx.state.customAch.push(_na);ctx.state.aiAchLastTurn=_nowA}
+        ctx._achThisTurn=true;
+        if(B.toast)B.toast('🏆 AI 成就解锁：'+_an);
+        var _ra={id:_na.id,name:_an};if(_warnA)_ra.warn=_warnA;return ok(_ra);
+      }
+      case 'removeItem':{
+        var _items=(ctx.state&&ctx.state.items)||[];
+        var _found=null,_fi=-1;
+        for(var _ri=0;_ri<_items.length;_ri++){if((args.id&&_items[_ri].id===args.id)||(args.name&&_items[_ri].name===args.name)){_found=_items[_ri];_fi=_ri;break}}
+        if(!_found)return fail('背包里没有这件道具：'+(args.name||args.id||''));
+        if(ctx.state)ctx.state.items.splice(_fi,1);
+        if(ctx.state){ctx.state.events=ctx.state.events||[];ctx.state.events.push({turn:ctx.turnNo||((ctx.state.turn||0)+1),time:Date.now(),text:'道具已拿走：'+_found.name})}
+        return ok({item:{id:_found.id,name:_found.name}});
+      }
+      case 'setFlag':{
+        /* 记/清一条剧情标记：key 英文标识，text 一句话事实；text 为空字符串 = 清除这条标记。 */
+        var _key=String(args.key||'').trim();
+        if(!_key)return fail('缺少 key（英文标识，如 knows_secret）');
+        if(!/^[A-Za-z0-9_]+$/.test(_key))return fail('key 只能是字母、数字、下划线：'+_key);
+        if(args.text===undefined||args.text===null)return fail('缺少 text（标记内容，空字符串=清除这条标记）');
+        var _ft=String(args.text);
+        var _warnF='';
+        if(_ft.length>50){_ft=_ft.slice(0,50);_warnF='标记内容超过 50 字，已截断'}
+        if(ctx.state){
+          ctx.state.flags=ctx.state.flags||{};
+          if(_ft.trim()===''){delete ctx.state.flags[_key];var _rd={key:_key,cleared:true};if(_warnF)_rd.warn=_warnF;return ok(_rd)}
+          var _isNew=!ctx.state.flags[_key];
+          if(_isNew&&Object.keys(ctx.state.flags).length>=30)return fail('剧情标记已经有 30 条了，不能再记');
+          ctx.state.flags[_key]={text:_ft,turn:ctx.turnNo||((ctx.state.turn||0)+1)};
+        }
+        var _rf={key:_key,text:_ft};if(_warnF)_rf.warn=_warnF;return ok(_rf);
       }
       case 'endGame':{
         var eid=args.endingId||'';
