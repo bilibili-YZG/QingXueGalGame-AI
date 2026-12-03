@@ -186,6 +186,7 @@ function callTool(name,args,ctx){
         if(aiBaseId(id)!==id){ /* AI 传了性转代号（如 zmyx）：按基础代号处理，swapped 视为 true */
           _warn='性转代号 '+id+' 已按 '+aiBaseId(id)+' 处理（swapped=true）';id=aiBaseId(id);args.swapped=true;
         }
+        if(id==='player'&&!(typeof aiPlayerSprOn==='function'&&aiPlayerSprOn()))return fail('主角立绘已关闭（设置 › 画面 › 主角立绘）：不要对 player 调 switchSprite'); /* 开关关着时直接忽略不执行 */
         if(id==='cyj'){
           var curO=aiSlotOutfit(ctx.state,'cyj')||'sch', V0=B.getV?B.getV():null;
           _girl=(ctx.state&&ctx.state.sex==='g')||(V0&&V0.sex==='g');
@@ -222,16 +223,24 @@ function callTool(name,args,ctx){
               /* 性转是性别变化：记进 genderLog（本来性别/现在性别/回合/方式），
                  下回合 buildAiContext 的【性别状态】会告诉 AI。只在真的变了时记，
                  AI 每回合重复传 swapped:true 不会重复记。 */
-              if(ctx.state){
-                var _oldSw=!!(ctx.state.swp&&ctx.state.swp[id]);
-                if(_oldSw!==swp){_genderChanged=true;
-                  var _orig=id==='player'?((ctx.state.pg==='f')?'女':'男'):((typeof CHARACTERS!=='undefined'&&CHARACTERS[id])?CHARACTERS[id].gender:'男'); /* 主角 gender 是“自定义”，本来性别看开局 pg */
+              var _oldSw=!!(ctx.state&&ctx.state.swp&&ctx.state.swp[id]);
+              if(_oldSw!==swp){
+                _genderChanged=true;
+                /* from/to 按改前改后的实际性别算（genderNow），不要拿本来性别翻——主角开局选女时
+                   swp.player=true 是“本来就是女版”，翻完会把 from/to 写反。 */
+                var _gNow=function(st){if(typeof AI_ENGINE!=='undefined'&&AI_ENGINE.genderNow)return AI_ENGINE.genderNow(st,id);return id==='player'?((st&&st.pg==='f')?'女':'男'):((typeof CHARACTERS!=='undefined'&&CHARACTERS[id])?CHARACTERS[id].gender:'男')};
+                var _from=_gNow(ctx.state);
+                if(V1){V1.swp=V1.swp||{};V1.swp[id]=swp}
+                if(ctx.state){ctx.state.swp=ctx.state.swp||{};ctx.state.swp[id]=swp}
+                var _to=_gNow(ctx.state);
+                if(ctx.state){
                   if(!Array.isArray(ctx.state.genderLog))ctx.state.genderLog=[];
-                  ctx.state.genderLog.push({id:id,from:_oldSw?(_orig==='女'?'男':'女'):_orig,to:swp?(_orig==='女'?'男':'女'):_orig,turn:ctx.turnNo||((ctx.state.turn||0)+1),via:'剧情药水'}); /* switchSprite 是剧情里喝药水，和常一江分支同一套说法 */
+                  ctx.state.genderLog.push({id:id,from:_from,to:_to,turn:ctx.turnNo||((ctx.state.turn||0)+1),via:'剧情药水'}); /* switchSprite 是剧情里喝药水，和常一江分支同一套说法 */
                 }
+              }else{
+                if(V1){V1.swp=V1.swp||{};V1.swp[id]=swp}
+                if(ctx.state){ctx.state.swp=ctx.state.swp||{};ctx.state.swp[id]=swp}
               }
-              if(V1){V1.swp=V1.swp||{};V1.swp[id]=swp}
-              if(ctx.state){ctx.state.swp=ctx.state.swp||{};ctx.state.swp[id]=swp}
             }
           }
           var isSw=!!(ctx.state&&ctx.state.swp&&ctx.state.swp[id]);

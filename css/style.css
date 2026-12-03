@@ -557,8 +557,8 @@ body{background:#0c0a1a;color:var(--paper);font-family:var(--f-ui);overflow:hidd
 .spr-thumb img{width:100%;aspect-ratio:11/10;object-fit:contain}
 .spr-thumb b{display:block;margin-top:6px;font:600 16px var(--f-ui)}
 .spr-cap{font-size:20px}
-.spr-view-img{display:grid;place-items:center;min-height:300px;margin:12px 0;border-radius:16px;border:2px solid rgba(185,169,255,.3);background:repeating-conic-gradient(rgba(255,255,255,.07) 0 25%,transparent 0 50%) 0 0/28px 28px}
-.spr-view-img img{max-width:100%;max-height:56vh}
+.spr-view-img{display:grid;place-items:center;min-height:300px;margin:12px 0;border-radius:16px;border:2px solid rgba(185,169,255,.3);background:repeating-conic-gradient(rgba(255,255,255,.07) 0 25%,transparent 0 50%) 0 0/28px 28px;overflow:hidden;touch-action:none}
+.spr-view-img img{max-width:100%;max-height:56vh;touch-action:none;user-select:none;-webkit-user-drag:none;will-change:transform}
 .spr-exprs{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .spr-exprs button{padding:8px 16px;border-radius:999px;border:1.5px solid rgba(185,169,255,.5);background:rgba(255,255,255,.04);color:#e9e3ff;font:600 16px var(--f-ui);cursor:pointer}
 .spr-exprs button.on{background:#b9a9ff;color:#1c1638;border-color:#b9a9ff}

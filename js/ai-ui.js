@@ -837,6 +837,7 @@ aiSprShowExpr();
 }
 function aiSprShowExpr(){
 var c=aiSprCur;if(!c)return;
+aiSprZoomReset(); /* 换一张图就回到 1x 居中，别带着上一张的缩放 */
 var im=aiEl('aiSprImg'), cap=aiEl('aiSprCap'), box=aiEl('aiSprExprs');
 if(!im||!cap||!box)return;
 im.src='assets/sprites/'+c.files[c.expr]+'.webp';
@@ -856,9 +857,64 @@ function aiSprBack(){
 var list=aiEl('aiSprList'), view=aiEl('aiSprView');
 if(list)list.style.display='';if(view)view.style.display='none';
 aiSprCur=null;
+aiSprZoomReset();
+}
+/* ---- 鉴赏阁大图自由缩放/拖拽 ----
+   滚轮缩放、双指缩放、拖拽平移、双击或点“重置 1x”回到 1x 居中；缩放范围 1x–4x。
+   用 Pointer Events 实现（鼠标 + 触摸通用），容器 touch-action:none 防止浏览器抢手势。 */
+var aiSprZoom={s:1,x:0,y:0};
+var aiSprPtrs={};
+function aiSprZoomApply(){var im=aiEl('aiSprImg');if(im)im.style.transform=(aiSprZoom.s===1&&aiSprZoom.x===0&&aiSprZoom.y===0)?'':'translate('+aiSprZoom.x+'px,'+aiSprZoom.y+'px) scale('+aiSprZoom.s+')'}
+function aiSprZoomReset(){aiSprZoom={s:1,x:0,y:0};aiSprPtrs={};aiSprZoomApply()}
+function aiSprZoomClamp(){
+var box=document.querySelector('.spr-view-img'),im=aiEl('aiSprImg');
+if(!box||!im)return;
+if(aiSprZoom.s<=1){aiSprZoom.s=1;aiSprZoom.x=0;aiSprZoom.y=0;return}
+var mx=Math.max(0,(im.offsetWidth*aiSprZoom.s-box.clientWidth)/2+20);
+var my=Math.max(0,(im.offsetHeight*aiSprZoom.s-box.clientHeight)/2+20);
+if(aiSprZoom.x>mx)aiSprZoom.x=mx;if(aiSprZoom.x<-mx)aiSprZoom.x=-mx;
+if(aiSprZoom.y>my)aiSprZoom.y=my;if(aiSprZoom.y<-my)aiSprZoom.y=-my;
+}
+function aiSprZoomAt(cx,cy,ns){
+var box=document.querySelector('.spr-view-img');if(!box)return;
+var r=box.getBoundingClientRect(),ox=cx-(r.left+r.width/2),oy=cy-(r.top+r.height/2);
+var f=ns/aiSprZoom.s;
+aiSprZoom.x=ox-(ox-aiSprZoom.x)*f;
+aiSprZoom.y=oy-(oy-aiSprZoom.y)*f;
+aiSprZoom.s=ns;aiSprZoomClamp();aiSprZoomApply();
+}
+function aiSprZoomWire(){
+var box=document.querySelector('.spr-view-img');if(!box||box._zwired)return;box._zwired=true;
+box.addEventListener('wheel',function(e){e.preventDefault();var ns=aiSprZoom.s*(e.deltaY<0?1.15:1/1.15);if(ns<1)ns=1;if(ns>4)ns=4;aiSprZoomAt(e.clientX,e.clientY,ns)},{passive:false});
+box.addEventListener('pointerdown',function(e){try{box.setPointerCapture(e.pointerId)}catch(err){}aiSprPtrs[e.pointerId]={x:e.clientX,y:e.clientY}});
+box.addEventListener('pointermove',function(e){
+var p=aiSprPtrs[e.pointerId];if(!p)return;
+var ks=Object.keys(aiSprPtrs);
+if(ks.length===2){
+/* 双指：按两指间距比缩放（以新中点为中心），再按中点移动平移 */
+var o=aiSprPtrs[ks[0]===String(e.pointerId)?ks[1]:ks[0]];
+var od=Math.hypot(p.x-o.x,p.y-o.y);
+var nmx=(p.x+o.x)/2,nmy=(p.y+o.y)/2;
+aiSprPtrs[e.pointerId]={x:e.clientX,y:e.clientY};
+var nd=Math.hypot(e.clientX-o.x,e.clientY-o.y);
+var nmx2=(e.clientX+o.x)/2,nmy2=(e.clientY+o.y)/2;
+var ns=aiSprZoom.s*(od>0?nd/od:1);if(ns<1)ns=1;if(ns>4)ns=4;
+aiSprZoomAt(nmx2,nmy2,ns);
+aiSprZoom.x+=nmx2-nmx;aiSprZoom.y+=nmy2-nmy;aiSprZoomClamp();aiSprZoomApply();
+}else{
+aiSprZoom.x+=e.clientX-p.x;aiSprZoom.y+=e.clientY-p.y;
+aiSprPtrs[e.pointerId]={x:e.clientX,y:e.clientY};
+aiSprZoomClamp();aiSprZoomApply();
+}
+});
+var _end=function(e){delete aiSprPtrs[e.pointerId]};
+box.addEventListener('pointerup',_end);
+box.addEventListener('pointercancel',_end);
+box.addEventListener('dblclick',function(){aiSprZoomReset()});
 }
 function aiSprOpen(){
 aiSprRender();
+aiSprZoomWire();
 var B=aiBridge();
 if(B.openScr)B.openScr('aiSprGal');else{var p=aiEl('aiSprGal');if(p)p.classList.add('on')}
 }
@@ -915,6 +971,20 @@ return evs;
    开发者开关存在 xyl_ai_dev 里（不在引擎设置里：引擎 loadSet 只认 DEF 里的键，未知键会被丢掉）。 */
 var AI_DEV_KEY='xyl_ai_dev',AI_DEVLOG_KEY='xyl_ai_devlog',AI_DEVLOG_MAX=200;
 function aiDevFlags(){try{var f=JSON.parse(localStorage.getItem(AI_DEV_KEY)||'{}');return f&&typeof f==='object'?f:{}}catch(e){return{}}}
+/* ---- 主角立绘开关（设置 › 画面）：默认不显示 ----
+   存 localStorage 新键 xyl_ai_player_spr（'1'=显示，'0'/没有=隐藏），换设备/重开还记得；
+   开局选性别不受影响（开局表单照常选，pg 照常进存档）。 */
+var AI_PLAYER_SPR_KEY='xyl_ai_player_spr';
+function aiPlayerSprOn(){try{if(typeof localStorage==='undefined')return false;var v=localStorage.getItem(AI_PLAYER_SPR_KEY);return v==='1'||v==='true'}catch(e){return false}}
+function aiPlayerSprSet(on){try{if(typeof localStorage!=='undefined')localStorage.setItem(AI_PLAYER_SPR_KEY,on?'1':'0')}catch(e){}}
+function aiPlayerSprHide(){
+/* 开关关上时把主角请下台：从 AIS.slots 里删掉 + 引擎槽位也清掉（读档/回溯恢复时也调它） */
+if(!window.XYL_AI_MODE||!AIS)return;
+var slots=(typeof aiSlots==='function'?aiSlots(AIS):(AIS.slots||[]));
+for(var i=slots.length-1;i>=0;i--){if(slots[i]&&slots[i].id==='player'){var side=slots[i].side;slots.splice(i,1);var B=aiBridge();if(B.hideSprite)B.hideSprite(side==='r'?'r':'l')}}
+aiSave();
+}
+function aiSyncPlayerSprSeg(){var seg=aiEl('aiPlayerSprSeg');if(!seg)return;var on=aiPlayerSprOn();seg.querySelectorAll('button').forEach(function(b){var v=b.dataset.v==='1';b.classList.toggle('on',v===on);b.setAttribute('aria-pressed',v===on?'true':'false')})}
 function aiDevSetFlags(f){try{localStorage.setItem(AI_DEV_KEY,JSON.stringify(f))}catch(e){}}
 function aiDevFlag(k){return !!aiDevFlags()[k]}
 function aiDevLogGet(){try{var l=JSON.parse(localStorage.getItem(AI_DEVLOG_KEY)||'null');return l&&Array.isArray(l.turns)?l:{turns:[]}}catch(e){return{turns:[]}}}
@@ -1400,6 +1470,7 @@ aiSyncAffToBridge();
 if(B.setInGame)B.setInGame(true);
 if(B.setBg)B.setBg(AIS.bg||'07_school_gate_sakura');
 if(B.setWeather)B.setWeather(AIS.weather||'clear',AIS.time||'noon');
+if(!(typeof aiPlayerSprOn==='function'&&aiPlayerSprOn()))aiPlayerSprHide(); /* 开关关着时读档/回溯恢复也不让主角上台 */
 if(B.setSprite)(typeof aiSlots==='function'?aiSlots(AIS):(AIS.slots||[])).forEach(function(s){B.setSprite(s.id,s.e||'nrm',s.side,s.o)});
 if(B.playBgm&&AIS.bgm)B.playBgm(AIS.bgm);
 if(B.setCloseUp)B.setCloseUp(!!AIS.closeUp); /* 特写状态跟着存档/快照走（回溯/读档恢复） */
@@ -1690,7 +1761,9 @@ if((AI_SWAPPABLE||[]).indexOf(id)<0)return;
 var B=aiBridge(), V=B.getV?B.getV():null;
 var curSw=!!(AIS.swp&&AIS.swp[id]), toSw=!curSw;
 var orig=id==='player'?((AIS.pg==='f')?'女':'男'):((CHARACTERS[id]&&CHARACTERS[id].gender)||'男');
-var toGender=toSw?(orig==='女'?'男':'女'):orig;
+/* 主角的 swp.player=true 就是女版（开局选女时建档就是 true），不是“和本来性别相反”；
+   所以 toSw=true→女、false→男，不能拿 orig 翻。其他角色沿用老算法。 */
+var toGender=id==='player'?(toSw?'女':'男'):(toSw?(orig==='女'?'男':'女'):orig);
 var nm=id==='player'?'主角':(CHARACTERS[id]?CHARACTERS[id].name:id);
 aiRecordGender(id,toGender,'药水'); /* 先记（读的是改之前的 AIS.swp），再改 */
 if(V){V.swp=V.swp||{};V.swp[id]=toSw}
@@ -1899,6 +1972,7 @@ aiSyncAffToBridge();
 if(B.setInGame)B.setInGame(true);
 if(B.setBg)B.setBg(AIS.bg||'07_school_gate_sakura');
 if(B.setWeather)B.setWeather(AIS.weather||'clear',AIS.time||'noon');
+if(!(typeof aiPlayerSprOn==='function'&&aiPlayerSprOn()))aiPlayerSprHide(); /* 开关关着时续档也不让主角上台 */
 if(B.setSprite)(typeof aiSlots==='function'?aiSlots(AIS):(AIS.slots||[])).forEach(function(s){B.setSprite(s.id,s.e||'nrm',s.side,s.o)});
 if(B.playBgm&&AIS.bgm)B.playBgm(AIS.bgm);
 if(B.refreshHud)B.refreshHud();
@@ -2191,6 +2265,8 @@ var sb2=aiEl('aiSprBtn');
 if(sb2)sb2.onclick=function(e){e.stopPropagation();aiSprOpen()};
 var bk=aiEl('aiSprBack');
 if(bk)bk.onclick=function(e){e.stopPropagation();aiSprBack()};
+var rsb=aiEl('aiSprReset');
+if(rsb)rsb.onclick=function(e){e.stopPropagation();aiSprZoomReset()};
 var ib=aiEl('aiItemsBtn');
 if(ib)ib.onclick=function(e){e.stopPropagation();aiRenderItems();var B2=aiBridge();if(B2.openScr)B2.openScr('aiItems');else{var p2=aiEl('aiItems');if(p2)p2.classList.add('on')}};
 var ab=aiEl('aiBackBtn');
@@ -2240,6 +2316,12 @@ if(dlc)dlc.onclick=function(){if(!confirm('清空工具调用日志？'))return;
 var devTab=document.querySelector('#set .tab[data-t="pDev"]');
 if(devTab)devTab.addEventListener('click',function(){aiDevSyncSwitches()});
 aiDevSyncSwitches();
+/* ---- 主角立绘开关（设置 › 画面）：和开发者开关一样自己接线，不用引擎的 .seg[data-k] ---- */
+var psSeg=aiEl('aiPlayerSprSeg');
+if(psSeg)psSeg.querySelectorAll('button').forEach(function(b){b.onclick=function(e){e.stopPropagation();var on=b.dataset.v==='1';aiPlayerSprSet(on);aiSyncPlayerSprSeg();if(!on)aiPlayerSprHide();aiToast(on?'主角立绘已显示':'主角立绘已隐藏')}});
+var pvTab=document.querySelector('#set .tab[data-t="pV"]');
+if(pvTab)pvTab.addEventListener('click',function(){aiSyncPlayerSprSeg()});
+aiSyncPlayerSprSeg();
 var tb=aiEl('aiTitleBtn');
 if(tb)tb.onclick=function(e){e.stopPropagation();aiToTitle()};
 var cg=aiEl('cgv');

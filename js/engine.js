@@ -207,7 +207,7 @@ function slotBase(id){if(!id)return id;if(id==='C')return 'cyj';if(id==='playerx
 function slotFile(slot){
   if(!slot)return null;
   if(slot.id==='cyj')return sprName(V.sex,slot.o||'sch',slot.e||'nrm');
-  if(slot.id==='player'){var px=(V.swp&&V.swp.player)?'x':'';var o=slot.o||'cas';var _tr=[slot.e,'nrm'];for(var _i=0;_i<_tr.length;_i++){var _n='spr_player'+px+'_'+o+'_'+_tr[_i];if(!NBAD[_n])return _n}return 'spr_player'+px+'_'+o+'_nrm'}
+  if(slot.id==='player'){var _psw=V.swp&&V.swp.player;var px=(_psw===true||(_psw===undefined&&V.pg==='f'))?'x':'';var o=slot.o||'cas';var _tr=[slot.e,'nrm'];for(var _i=0;_i<_tr.length;_i++){var _n='spr_player'+px+'_'+o+'_'+_tr[_i];if(!NBAD[_n])return _n}return 'spr_player'+px+'_'+o+'_nrm'}
   var tr=[slot.e,'nrm','hap'],ids=(V.swp&&V.swp[slot.id])?[slot.id+'x',slot.id]:[slot.id],cand=[];
   ids.forEach(function(id){tr.forEach(function(e){var n='spr_'+id+'_sch_'+e;if(cand.indexOf(n)<0&&!NBAD[n])cand.push(n)})});
   return cand[0]||null;

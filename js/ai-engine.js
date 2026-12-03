@@ -206,7 +206,9 @@ return Object.keys(AI_ENDINGS).map(function(id){var e=AI_ENDINGS[id];return '  -
 },
 toolCatalogText:function(){
 return AI_TOOLS.filter(function(t){return !t.viaField}).map(function(t){
-return '- '+t.name+'('+Object.keys(t.params).map(function(k){return k+': '+t.params[k]}).join('，')+')\n  '+t.desc+'\n  例：'+JSON.stringify(t.ex);
+var d=t.desc;
+if(t.name==='switchSprite'&&!(typeof aiPlayerSprOn==='function'&&aiPlayerSprOn()))d+='\n  注意：主角立绘已关闭（设置 › 画面 › 主角立绘，默认不显示）：不要对 player 调 switchSprite，调了也不会执行；主角只通过台词表现。';
+return '- '+t.name+'('+Object.keys(t.params).map(function(k){return k+': '+t.params[k]}).join('，')+')\n  '+d+'\n  例：'+JSON.stringify(t.ex);
 }).join('\n');
 },
 /* ---- 系统提示词：身份 → 世界 → 人物 → 每回合收到什么 → 输出格式 → 工具 → 素材全目录 → 节奏与结局 → 禁忌 ---- */
@@ -221,6 +223,7 @@ L.push('5. 台上最多两人（左右各一）；新的人上台会顶掉先上
 L.push('6. switchSprite 的参数：id 只能是角色代号 cyj/player/ljy/yxk/lxt/ctr/zny/zmy/wym/zzy/gp/hu/dean（说话时的 C 就是 cyj）；expression 只能是 nrm/hap/shy/sur/ann/irr/dis/cry 之一；常一江可加 outfit，性转用 swapped:true/false。名字要抄这里和第七节，不要自己编，不要写文件名。');
 L.push('   正确写法：{"name":"switchSprite","args":{"id":"ljy","expression":"hap","position":"left"}}');
 L.push('7. 写完 JSON 之前自检一遍：数出 lines 里出现了哪几个说话人，每个不在台上的人是不是都有 switchSprite；actions 里有没有至少 1 个 switchSprite。没有就补上。');
+if(!(typeof aiPlayerSprOn==='function'&&aiPlayerSprOn()))L.push('8. 主角立绘已关闭（设置 › 画面 › 主角立绘，默认不显示）：不要对 player 调 switchSprite，调了也不会执行；主角说话只用台词表现，不用上台。开局在场角色里也没有主角。');
 L.push('');
 L.push('【一、你的身份】');
 L.push('你是《学院路物语》AI 模式的编剧兼导演。玩家扮演主角——刚转学到清华附中学院路学校高二(4)班的新同学（代号 P，坐在同桌常一江旁边）。你每回合现编一小段剧情，再给 2~6 个选项等玩家选，如此往复，建议约 25~40 回合收尾，但实际长度按剧情灵活决定，不是硬性规定。铁律（每回合都必须做到）：一、开局第一回合先调 switchSprite 把【开局】里列的在场角色请上台（有几个请几个，位置左/右分开），再写台词；二、谁说话谁上台——lines 里每条台词的说话人，开口前必须已经在台上，没在台上就先调 switchSprite 请他上台（表情跟着这句台词走）。');
@@ -368,7 +371,16 @@ return JSON.stringify({lines:lines,actions:acts,options:t.options||[],scene:h.sc
    只按 swp/sex 推出现在性别，不写回合。 */
 genderNow:function(state,id){
 if(id==='cyj')return (state.sex==='g')?'女':'男';
-if(id==='player'){var o=(state.pg==='f')?'女':'男';if(state.swp&&state.swp.player)return o==='女'?'男':'女';return o}
+if(id==='player'){
+/* 主角的 swp.player 不是“性转”，而是“现在是不是女版”：开局选女时建档就设成 true
+   （为了让立绘走女版），药水/剧情再按 true=女、false=男翻。所以不能像其他角色那样
+   拿 swp 当“和本来性别相反”来翻——开局女 + swp.player=true 时翻完就成男的了，
+   这就是开局选女还按男的算的 bug。真值表：true=女，false=男，未定义时看开局 pg。 */
+var sw=state.swp&&state.swp.player;
+if(sw===true)return '女';
+if(sw===false)return '男';
+return (state.pg==='f')?'女':'男';
+}
 var orig=(typeof CHARACTERS!=='undefined'&&CHARACTERS[id])?CHARACTERS[id].gender:'男';
 if(state.swp&&state.swp[id])return orig==='女'?'男':'女';
 return orig;
@@ -423,7 +435,7 @@ L.push('【关系】'+_affIds.map(function(id){return nm(id)+'：'+_relOf(state,
 /* 在场立绘：左右两个一样大的槽位，按上场顺序列（左/右 + 名字 + 表情 + 服装）；常一江只是其中一位，没有中央大位。 */
 var _slots=(typeof aiSlots==='function'?aiSlots(state):(state.slots||[]));
 var _cyOx={sch:'校服',rst:'运动服',cas:'便服（男：米色卫衣旧画；女：淡紫卫衣）',cas2:'便服（黑色卫衣）',jul:'朱丽叶戏服',mad:'男娘装'};
-var _slotTxt=_slots.length?_slots.map(function(s){return (s.side==='r'?'右':'左')+nm(s.id)+' '+s.e+(s.id==='cyj'?'（'+(_cyOx[s.o]||'校服')+'）':(s.id==='player'?'（便服）':''))+((state.swp&&state.swp[s.id])?'（性转）':'')}).join('、'):'（没人在场）';
+var _slotTxt=_slots.length?_slots.map(function(s){var _o=s.id==='cyj'?'男':(s.id==='player'?((state.pg==='f')?'女':'男'):((typeof CHARACTERS!=='undefined'&&CHARACTERS[s.id])?CHARACTERS[s.id].gender:'男'));return (s.side==='r'?'右':'左')+nm(s.id)+' '+s.e+(s.id==='cyj'?'（'+(_cyOx[s.o]||'校服')+'）':(s.id==='player'?'（便服）':''))+(AI_ENGINE.genderNow(state,s.id)!==_o?'（性转）':'')}).join('、'):'（没人在场）'; /* （性转）按“现在性别≠本来性别”算，别直接看 swp——主角开局选女时 swp.player 本来就是 true，不是性转 */
 L.push('【当前画面】场景“'+(state.scene||'未定')+'”；背景 '+(state.bg||'未定')+'；音乐 '+(state.bgm||'无')+'；在场立绘：'+_slotTxt+'。已生成 CG '+(state.cgCount||0)+' 张。'+(state.closeUp?'（特写开着：当前立绘是脸部特写，用完记得关。）':''));
 /* 天气时间：每回合告诉 AI 当前天气时间，换场景时保持，旧存档缺字段时默认晴朗·正午 */
 var _wn=(typeof AI_WEATHER_N!=='undefined')?AI_WEATHER_N:{clear:'晴朗',rain:'下雨',snow:'下雪',petals:'花瓣飘落',none:'无天气效果'};
@@ -434,6 +446,7 @@ var _girl=(state.sex||'b')==='g';
 var swpIds=Object.keys(state.swp||{}).filter(function(k){return state.swp[k]});
 var _pGirl=AI_ENGINE.genderNow(state,'player')==='女';
 L.push('【主角状态】主角（你）当前是'+(_pGirl?'女生':'男生')+'，代词用“'+(_pGirl?'她':'他')+'”；立绘由程序按性别选'+(_pGirl?'女版（水手服）':'男版（米色卫衣）')+'。除非【近期事件】里出现新的“喝下药水”，否则绝不能变回'+(_pGirl?'男生':'女生')+'。');
+if(!(typeof aiPlayerSprOn==='function'&&aiPlayerSprOn()))L.push('【主角立绘】已关闭（设置 › 画面 › 主角立绘，默认不显示）：主角不上台，不要对 player 调 switchSprite，调了也不会执行；主角的台词照常写。');
 L.push('【常一江状态】常一江当前是'+(_girl?'女生（玩家喝药水变的）':'男生')+'，代词用“'+(_girl?'她':'他')+'”，别人也要用'+(_girl?'“她/小姐姐/女生”':'“他/男生”')+'称呼；立绘由程序按性别选'+(_girl?'女版':'男版')+'。除非【近期事件】里出现新的“喝下药水”，否则绝不能变回'+(_girl?'男生':'女生')+'。'+(swpIds.length?'当前性转中的人：'+swpIds.map(nm).join('、')+'。':''));
 L.push(AI_ENGINE.genderStatusText(state));
 var _evs=(state.events||[]).slice(-5);
