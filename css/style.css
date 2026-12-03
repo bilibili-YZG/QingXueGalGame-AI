@@ -164,7 +164,7 @@ body{background:#0c0a1a;color:var(--paper);font-family:var(--f-ui);overflow:hidd
 #title .ttl small{display:block;font:500 22px var(--f-ui);letter-spacing:.42em;color:var(--lav)}
 #title .ttl h1{font:400 90px/1.05 var(--f-disp);letter-spacing:.08em;margin:12px 0 10px;color:#fff;text-shadow:0 4px 0 var(--sakura),0 0 40px rgba(185,169,255,.6)}
 #title .ttl p{font:500 26px var(--f-ui);letter-spacing:.2em;margin:0;color:var(--lav2)}
-#title .tm{position:absolute;left:84px;top:356px;display:flex;flex-direction:column;gap:8px}
+#title .tm{position:absolute;left:84px;top:356px;display:grid;grid-template-columns:repeat(2,300px);gap:14px}
 #title .tm .btn{padding:6px 0}
 #title .ft{position:absolute;right:24px;bottom:16px;font-size:15px;color:var(--lav2);letter-spacing:.06em;background:rgba(18,14,40,.78);padding:5px 14px;border-radius:999px}
 .petal{position:absolute;top:-30px;width:16px;height:12px;background:var(--sakura);border-radius:80% 0 80% 0;opacity:.85;animation:fall linear infinite}
