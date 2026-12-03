@@ -2366,12 +2366,6 @@ window.XYL_AI.backtrackTo=aiBacktrackTo;
 window.openRw=aiBacktrackOpen;
 var eContB=aiEl('eCont');
 if(eContB)eContB.onclick=function(e){e.stopPropagation();aiContinueEnding()};
-var bAI=aiEl('bAI');
-if(bAI)bAI.onclick=function(){
-if(!aiCfgHasText()){aiToast('AI 模式要先配文字 API：去设置 › AI 设置里填 Key / Base / 模型',1);aiOpenSettingsAI();return}
-window.XYL_AI_START=true;
-var bn=aiEl('bNew');if(bn)bn.click();
-};
 var sBack=aiEl('sBack');
 if(sBack)sBack.addEventListener('click',function(){window.XYL_AI_START=false});
 var re=aiEl('aiReRoll');
