@@ -1,0 +1,98 @@
+name: temp-deploy
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download temp release zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/deploy
+          gh release download temp-deploy-27a3afd12c --pattern 'QingXueGalGame-AI-27a3afd12c.zip' --dir /tmp/deploy --repo "$GITHUB_REPOSITORY"
+          ls -lh /tmp/deploy
+
+      - name: Unzip package
+        run: |
+          mkdir -p /tmp/deploy/unzipped
+          unzip -o /tmp/deploy/QingXueGalGame-AI-27a3afd12c.zip -d /tmp/deploy/unzipped
+          ls -la /tmp/deploy/unzipped
+
+      - name: Verify deployment package
+        run: |
+          set -euo pipefail
+          SRC=/tmp/deploy/unzipped
+          if [ ! -f "$SRC/CNAME" ]; then
+            FOUND=$(find "$SRC" -maxdepth 2 -name CNAME -print -quit || true)
+            if [ -n "$FOUND" ]; then
+              SRC=$(dirname "$FOUND")
+              echo "Using extracted root: $SRC"
+            fi
+          fi
+          echo "DEPLOY_SRC=$SRC" >> "$GITHUB_ENV"
+          echo "Verifying CNAME..."
+          test -f "$SRC/CNAME"
+          [ "$(cat "$SRC/CNAME")" = "aigal.slpd.club" ]
+          echo "CNAME OK: $(cat "$SRC/CNAME")"
+          echo "Verifying index.html..."
+          test -f "$SRC/index.html"
+          echo "index.html OK"
+          echo "Verifying precache.json version..."
+          test -f "$SRC/precache.json"
+          grep -q '"version"[[:space:]]*:[[:space:]]*"27a3afd12c"' "$SRC/precache.json"
+          echo "precache.json version OK: 27a3afd12c"
+          echo "Verifying no real API keys..."
+          DEPLOY_SRC="$SRC" python3 - <<'PY'
+          import os, re, sys
+          root = os.environ["DEPLOY_SRC"]
+          pattern = re.compile(r'(?<![A-Za-z0-9_])sk-(?:proj-|ant-)?[A-Za-z0-9_-]{20,}')
+          hits = []
+          for dirpath, dirnames, filenames in os.walk(root):
+              for name in filenames:
+                  if name.endswith('.css'):
+                      continue
+                  path = os.path.join(dirpath, name)
+                  try:
+                      with open(path, 'r', encoding='utf-8', errors='ignore') as f:
+                          text = f.read()
+                  except Exception:
+                      continue
+                  if 'sk-test' in text:
+                      continue
+                  for lineno, line in enumerate(text.splitlines(), 1):
+                      if 'mask-image' in line:
+                          continue
+                      m = pattern.search(line)
+                      if m:
+                          hits.append(f"{path}:{lineno}: {m.group(0)[:12]}...")
+          if hits:
+              print('Real API key pattern found:')
+              print('\n'.join(hits))
+              sys.exit(1)
+          print('No real API keys found')
+          PY
+          echo "All verifications passed"
+
+      - name: Rsync to repo root and push to main
+        run: |
+          set -euo pipefail
+          rsync -a --exclude='.github' --exclude='QingXueGalGame-AI-27a3afd12c.zip' "$DEPLOY_SRC"/ ./
+          test ! -f QingXueGalGame-AI-27a3afd12c.zip
+          git status --porcelain
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to deploy"
+            exit 0
+          fi
+          git commit -m "Deploy 27a3afd12c: integrate Li Sirui sprites (16) + character entry"
+          git push
