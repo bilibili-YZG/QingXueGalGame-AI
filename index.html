@@ -254,9 +254,12 @@
         <div class="opt"><span>下一回合强制生成 CG</span><div><button class="dbtn" id="aiDevForceCGBtn">下一回合强制生成 CG</button></div></div>
         <div class="opt"><span>导出调试数据</span><div class="drow"><span class="dnote">当前状态 + 工具调用日志</span><button class="dbtn" id="aiDevExportBtn">导出 JSON</button></div></div>
         <div class="opt"><span>清空工具日志</span><div><button class="dbtn warn" id="aiDevClearBtn">清空日志</button></div></div>
-        <div class="opt"><span>函数调用器</span><div class="drow"><span class="dnote">输函数名 + JSON 参数，运行看结果。只允许白名单函数，不执行任意代码。</span></div></div>
-        <div class="opt"><input id="aiDevFnName" placeholder="函数名：setWeather / XYL_AI.toast / AI_ENGINE.nameOf" style="flex:1;min-width:0;padding:9px 12px;border-radius:10px;border:1.5px solid rgba(185,169,255,.7);background:rgba(28,22,56,.72);color:#fff;font:15px var(--f-ui)"><input id="aiDevFnArgs" placeholder='JSON 参数，如 {"weather":"rain"}' style="flex:1;min-width:0;padding:9px 12px;border-radius:10px;border:1.5px solid rgba(185,169,255,.7);background:rgba(28,22,56,.72);color:#fff;font:15px var(--f-ui)"></div>
-        <div class="opt"><div class="drow"><button class="dbtn" id="aiDevFnRun">运行</button><span class="dnote">数组表示多个参数，如 ["cyj"]；对象表示一个参数；不填表示无参数。</span></div></div>
+        <div class="opt"><span>函数调用器</span><div class="drow"><span class="dnote">选一个函数，填参数，运行看结果。只允许白名单函数，不执行任意代码。</span></div></div>
+        <div class="opt"><span>函数</span><select id="aiDevFnName" class="ai-dev-sel"></select></div>
+        <div class="opt"><span>参数</span><div id="aiDevFnParams" class="ai-dev-params"></div></div>
+        <div class="opt"><span></span><div class="ai-dev-btns"><button class="dbtn" id="aiDevFnRun">运行</button><button class="dbtn" id="aiDevFnJsonBtn">直接写 JSON</button></div></div>
+        <div class="opt" id="aiDevFnJsonWrap" style="display:none"><span></span><input id="aiDevFnArgs" class="ai-dev-in" placeholder='JSON 参数，如 {"weather":"rain"}'></div>
+        <div class="opt"><div class="note" id="aiDevFnHint"></div></div>
         <pre id="aiDevFnOut" class="ai-dev-state" style="display:none;white-space:pre-wrap;word-break:break-all"></pre>
       </div>
     </div>
