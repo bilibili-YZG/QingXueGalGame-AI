@@ -1,0 +1,43 @@
+name: Temporary Deploy 371bc55294
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download release package and verify
+        run: |
+          set -euo pipefail
+          mkdir -p deploy_tmp
+          curl -L --fail -o deploy_tmp/package.zip "https://github.com/bilibili-YZG/QingXueGalGame-AI/releases/download/deploy-371bc55294/QingXueGalGame-AI-371bc55294.zip"
+          unzip -q deploy_tmp/package.zip -d deploy_tmp/unzipped
+          SRC="deploy_tmp/unzipped"
+          if [ ! -f "$SRC/precache.json" ]; then
+            SUB=$(find "$SRC" -mindepth 1 -maxdepth 1 -type d | head -n 1)
+            if [ -n "$SUB" ] && [ -f "$SUB/precache.json" ]; then SRC="$SUB"; fi
+          fi
+          echo "SRC=$SRC" >> "$GITHUB_ENV"
+          test -f "$SRC/CNAME"
+          test -f "$SRC/index.html"
+          test -f "$SRC/precache.json"
+          python3 -c "import json; d=json.load(open('$SRC/precache.json')); assert str(d.get('version'))=='371bc55294', d; print('precache version OK:', d.get('version'))"
+          if grep -rE 'sk-[A-Za-z0-9_-]{20,}' "$SRC"; then echo 'ERROR: possible real sk- API key found'; exit 1; fi
+          echo 'Verification passed'
+      - name: Sync to repo root and commit
+        run: |
+          set -euo pipefail
+          rsync -av --delete --exclude='deploy_tmp' --exclude='.git' --exclude='.github' "$SRC/" ./
+          rm -rf deploy_tmp
+          git config user.name "bilibili-YZG"
+          git config user.email "bilibili-YZG@users.noreply.github.com"
+          git add -A
+          git status --short
+          if git diff --cached --quiet; then echo 'No changes to commit'; exit 0; fi
+          git commit -m "Deploy site update 371bc55294"
+          git push origin main
