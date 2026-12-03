@@ -389,10 +389,10 @@ function updHud(){
 var hudPinLocal='cyj';
 function hudPinGet(){if(window.XYL_AI&&window.XYL_AI.getHudPin){var p=window.XYL_AI.getHudPin();if(p)return p}return hudPinLocal}
 function hudPinSet(id){hudPinLocal=id;if(window.XYL_AI&&window.XYL_AI.setHudPin)window.XYL_AI.setHudPin(id);updHud()}
-/* 好感页面八页签：常一江 + 七位同学（闻一鸣、常爷爷不是攻略对象，没有好感度）。
+/* 好感页面十页签：常一江 + 九位同学（常爷爷不是攻略对象，没有好感度）。
    副可攻略的好感档位与主角刻度相同（-16~72），描述里 {N} 换成角色名。
    每个页签旁边有个钉按钮：点一下把这个人钉到左上角（📌），再点取消回默认（常一江）。 */
-var AFF_TABS=['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy'],affTab='cyj';
+var AFF_TABS=['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy','wym','lsr'],affTab='cyj';
 var LV2=[[0,'刚认识','{N}只知道你是班里的新同学。'],[10,'熟悉起来','{N}见到你会主动打招呼了。'],[22,'好朋友','{N}遇到事会第一个想到你。'],[34,'亲近','你们之间已经不需要太多解释。'],[48,'心动','{N}看你的时候，耳尖会悄悄变红。'],[62,'非你不可','这一年里，你是{N}最重要的人。']];
 var LVN2=[[-99,'彻底决裂','{N}看到你就绕开走。'],[-12,'厌恶','{N}对你只剩下冷脸。'],[-7,'互相无视','你们说话的次数，一只手数得过来。'],[-3,'嫌弃','{N}看你的眼神里多了几分不耐烦。']];
 function lvOfSub(a){var r=LV2[0];if(a<0){r=LVN2[0];LVN2.forEach(function(l){if(a>=l[0])r=l});return r}LV2.forEach(function(l){if(a>=l[0])r=l});return r}
@@ -405,7 +405,7 @@ function affSpriteFor(id,a){
   if(!NBAD[fb])return fb;
   return 'spr_'+id+'_sch_nrm';
 }
-/* 好感页签是动态生成的（AFF_TABS 八个人，每人一个页签 + 一个钉按钮）。 */
+/* 好感页签是动态生成的（AFF_TABS 十个人，每人一个页签 + 一个钉按钮）。 */
 function renderAffTabs(){
   var tabs=$('affTabs');if(!tabs)return;
   tabs.innerHTML='';
