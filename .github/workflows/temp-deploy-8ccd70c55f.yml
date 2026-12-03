@@ -51,7 +51,8 @@ jobs:
       - name: Sync to repo root and push
         run: |
           set -euo pipefail
-          rsync -a --delete --exclude=.git --exclude=.github deploy_tmp/ ./
+          rsync -a --delete --exclude=.git --exclude=.github --exclude=deploy_tmp deploy_tmp/ ./
+          rm -rf deploy_tmp QingXueGalGame-AI-8ccd70c55f.zip
           git status --short
           git config user.name 'bilibili-YZG'
           git config user.email 'bilibili-YZG@users.noreply.github.com'
