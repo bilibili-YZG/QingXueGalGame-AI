@@ -119,7 +119,7 @@ return '\n开场事件：'+(o.event||'')+'\n在场：'+names+'\n'+(o.hook||'');
 }
 /* ---- 新局 / 继续 ---- */
 function aiNewState(pn,pg,opening){
-return {v:1,pn:pn,pg:pg,sex:'b',aff:{cyj:0,ljy:0,yxk:0,lxt:0,ctr:0,zny:0,zmy:0,zzy:0},rel:{},affCap:{},affCapCount:{},chapters:[],phoneMsgs:[],closeUp:false,aiAchLastTurn:0,bg:'07_school_gate_sakura',bgm:'Upbeat1',weather:'clear',time:'morning',
+return {v:1,pn:pn,pg:pg,sex:'b',aff:{cyj:0,ljy:0,yxk:0,lxt:0,ctr:0,zny:0,zmy:0,zzy:0},rel:{},affCap:{},affCapCount:{},chapters:[],phoneMsgs:[],closeUp:false,fxbw:false,fxbars:false,aiAchLastTurn:0,bg:'07_school_gate_sakura',bgm:'Upbeat1',weather:'clear',time:'morning',
 gameDate:'2026-09-01',timeSlot:'morning', /* 游戏内时钟：开局 2026-09-01（周二）早上；字段名和默认值是和工具组约定好的，别改 */
 slots:[],hudPin:'cyj',
 scene:'开场',turn:0,seed:opening.id+'-'+Date.now(),opening:opening.id,
@@ -162,6 +162,8 @@ if(!Array.isArray(s.chapters))s.chapters=[]; /* 旧存档没有章节列表时�
 if(!Array.isArray(s.phoneMsgs))s.phoneMsgs=[]; /* 旧存档没有手机消息时补上 */
 if(!Array.isArray(s.promises))s.promises=[]; /* 旧存档没有约定时补上 */
 if(typeof s.closeUp!=='boolean')s.closeUp=false; /* 旧存档没有特写状态时默认关 */
+if(typeof s.fxbw!=='boolean')s.fxbw=false; /* 旧存档没有黑白滤镜状态时默认关 */
+if(typeof s.fxbars!=='boolean')s.fxbars=false; /* 旧存档没有电影黑边状态时默认关 */
 if(typeof s.aiAchLastTurn!=='number')s.aiAchLastTurn=0; /* 旧存档没有 AI 解锁成就的回合号时默认没解过 */
 if(!s.hudPin)s.hudPin='cyj'; /* 旧存档没有钉人记录时默认钉常一江 */
 if(!s.weather||(typeof AI_WEATHER!=='undefined'&&AI_WEATHER.indexOf(s.weather)<0))s.weather='clear'; /* 旧存档没有天气时间时默认晴朗·正午 */
@@ -1540,7 +1542,7 @@ options:(AIS.options||[]).slice(),lastAction:AIS.lastAction||'',
 rel:JSON.parse(JSON.stringify(AIS.rel||{})),affCap:JSON.parse(JSON.stringify(AIS.affCap||{})),affCapCount:JSON.parse(JSON.stringify(AIS.affCapCount||{})),
 chapters:JSON.parse(JSON.stringify(AIS.chapters||[])),phoneMsgs:JSON.parse(JSON.stringify(AIS.phoneMsgs||[])),
 promises:JSON.parse(JSON.stringify(AIS.promises||[])),
-closeUp:!!AIS.closeUp,aiAchLastTurn:AIS.aiAchLastTurn||0};
+closeUp:!!AIS.closeUp,fxbw:!!AIS.fxbw,fxbars:!!AIS.fxbars,aiAchLastTurn:AIS.aiAchLastTurn||0};
 if(!Array.isArray(AIS.snaps))AIS.snaps=[];
 var ix=-1;AIS.snaps.forEach(function(s,i){if(s.turn===sn.turn)ix=i});
 if(ix>=0)AIS.snaps[ix]=sn;else AIS.snaps.push(sn);
@@ -1571,6 +1573,7 @@ if(!(typeof aiPlayerSprOn==='function'&&aiPlayerSprOn()))aiPlayerSprHide(); /* �
 if(B.setSprite)(typeof aiSlots==='function'?aiSlots(AIS):(AIS.slots||[])).forEach(function(s){B.setSprite(s.id,s.e||'nrm',s.side,s.o)});
 if(B.playBgm&&AIS.bgm)B.playBgm(AIS.bgm);
 if(B.setCloseUp)B.setCloseUp(!!AIS.closeUp); /* 特写状态跟着存档/快照走（回溯/读档恢复） */
+if(B.fx){if(AIS.fxbw)B.fx('bw');else B.fx('bwoff');if(AIS.fxbars)B.fx('bars');else B.fx('barsoff')} /* 黑白/黑边状态跟着存档/快照走（回溯/读档恢复） */
 if(B.refreshHud)B.refreshHud();
 }
 function aiMarkPlotUndone(targetTurn,undone){
@@ -1601,7 +1604,7 @@ AIS.rel=JSON.parse(JSON.stringify(sn.rel||{}));AIS.affCap=JSON.parse(JSON.string
 AIS.chapters=JSON.parse(JSON.stringify(sn.chapters||[])).filter(function(c){return (c.turn||0)<=targetTurn});
 AIS.phoneMsgs=JSON.parse(JSON.stringify(sn.phoneMsgs||[])).filter(function(m){return (m.turn||0)<=targetTurn});
 AIS.promises=JSON.parse(JSON.stringify(sn.promises||[])).filter(function(p){return (p.turn||0)<=targetTurn}).map(function(p){if(p.done!==false&&(p.doneTurn||0)>targetTurn){p.done=false;delete p.doneTurn}return p}); /* 回溯点之后才立的约定消失；回溯点之后才完成/取消的约定恢复成未完成 */
-AIS.closeUp=!!sn.closeUp;AIS.aiAchLastTurn=sn.aiAchLastTurn||0;
+AIS.closeUp=!!sn.closeUp;AIS.fxbw=!!sn.fxbw;AIS.fxbars=!!sn.fxbars;AIS.aiAchLastTurn=sn.aiAchLastTurn||0;
 AIS.history=(AIS.history||[]).filter(function(h){return h.turn<=targetTurn});
 AIS.memos=(AIS.memos||[]).filter(function(m){return m.t<=targetTurn});
 AIS.events=(AIS.events||[]).filter(function(e){return (e.turn||0)<=targetTurn});
