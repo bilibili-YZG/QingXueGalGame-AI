@@ -199,16 +199,10 @@ if(on)el.textContent=aiDateText();
 }
 /* （syncDateHud 的桥接挂在文件末尾接线块里，那里有 typeof window 守卫；顶层直接写会在无 window 的 vm 测试里炸） */
 function aiAdvanceClock(turn,prevTime){
-/* 每回合推进一个时段；本回合 setWeather 改了时间就跟它走（timeSlot=改后的时间），不额外推进 */
+/* 时间不再自动走：只跟 setWeather 改过的时间走；推进/跳时间全由 AI 用 setTime 决定 */
 aiEnsureClock();
 if(AIS.time&&AIS.time!==prevTime){
 AIS.timeSlot=AIS.time;
-}else{
-var i=AI_SLOT_ORDER.indexOf(AIS.timeSlot);if(i<0)i=0;
-if(i>=AI_SLOT_ORDER.length-1){
-AIS.timeSlot='morning';
-try{var p=AIS.gameDate.split('-');var dt=new Date(+p[0],+p[1]-1,+p[2]+1);AIS.gameDate=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0')}catch(e){}
-}else{AIS.timeSlot=AI_SLOT_ORDER[i+1]}
 }
 AIS.time=AIS.timeSlot; /* 老字段跟着走：滤镜和剧情记录的“时间”都按这个 */
 aiSyncDateHud();
@@ -633,7 +627,7 @@ return turn;
 });
 }).then(function(turn){
 AIS.turn=(AIS.turn||0)+1;
-aiAdvanceClock(turn,prevState.time); /* 每回合推进一个时段；本回合 setWeather 改了时间就跟它走 */
+aiAdvanceClock(turn,prevState.time); /* 时间不再自动走；本回合 setWeather 改了时间就跟它走，其余由 AI 用 setTime 决定 */
 AIS.scene=turn.scene||AIS.scene;
 /* 目标结局：AI 每回合可以在输出里带 endingPlan（6 个 AI 结局 id 之一）；改了就记一笔（剧情记录 + 近期事件）。 */
 var _planChanged=null;
