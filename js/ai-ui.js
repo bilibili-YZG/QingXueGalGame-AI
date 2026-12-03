@@ -775,7 +775,7 @@ push('cyj','cyjb','常一江');
 push('cyj','cyjg','常一江（性转）');
 push('player','player','主角（男）');
 push('player','playerx','主角（女）');
-['ljy','yxk','lxt','ctr','zny','zmy','wym','zzy'].forEach(function(id){
+['ljy','yxk','lxt','ctr','zny','zmy','wym','zzy','lsr'].forEach(function(id){
 var nm=(AI_SPRITES[id]&&AI_SPRITES[id].name)||id;
 push(id,id,nm);
 push(id,id+'x',nm+'（性转）');

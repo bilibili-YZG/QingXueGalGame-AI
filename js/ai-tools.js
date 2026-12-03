@@ -59,7 +59,7 @@ var AI_TOOLS=[
 var AI_TOOL_NAMES=AI_TOOLS.map(function(t){return t.name});
 /* 主角各服装实际有的表情；有性转（x）立绘的八位同学，性转版 8 个表情全有 */
 var AI_CY_OUTFIT_EXPR={sch:['nrm','hap','shy','sur','ann','irr','dis','cry'],rst:['nrm','hap','shy','sur','ann','irr','dis','cry'],cas:['nrm','hap','shy','sur','ann','irr','dis','cry'],cas2:['nrm','hap','shy','sur','ann','irr','dis','cry'],jul:['nrm','hap','shy','sur','cry'],mad:['nrm','hap','ann','shy','sur','cry']};
-var AI_SWAPPABLE=['ljy','yxk','lxt','ctr','zny','zmy','wym','zzy','cyj','player']; /* 可性转十位：七位同学 + 闻一鸣 + 常一江 + 主角 */
+var AI_SWAPPABLE=['ljy','yxk','lxt','ctr','zny','zmy','wym','zzy','lsr','cyj','player']; /* 可性转十一位：八位同学 + 闻一鸣 + 常一江 + 主角 */
 /* 有好感度的角色：常一江 + 七位同学。闻一鸣、常爷爷、胡老师、教导主任不是攻略对象，没有好感度。 */
 var AI_ROMANCE=['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy'];
 /* 音效/特效白名单（playSound / playEffect 共用；名字必须和 engine.js 里 sfx/fx 的 switch 一致） */

@@ -70,6 +70,13 @@ var CHARACTERS={
     rel:{cyj:'总想借常一江的桌子趴着睡一会儿。'},
     states:'性转后是男生：黑色碎短发，紫色猫咪发夹，紫色蝴蝶结领结，同样一副没睡醒的样子。',
     sprite:{type:'npc',expr:['nrm','hap','shy','sur','ann','irr','dis','cry'],swap:true}},
+  lsr:{id:'lsr',name:'李思睿',short:'思睿',role:'同班同学',gender:'男',
+    persona:'高二(4)班同学，和主角坐得不远。随和好说话，慢热但熟了就很闹。对自己的天然卷发又爱又恨，常一边抱怨一边用手抓头发。心大，丢三落四，作业总在最后一刻赶。和常一江关系不错，常被常一江吐槽头发像鸟窝。',
+    speech:'语气软，句尾爱拖个“啊”“呗”；着急时语速变快，越说越乱。口癖是“我头发又炸了。”“等会儿，我找找。”',
+    look:'天然卷黑发，蓬松微乱，头发又多又翘，怎么压都压不平；圆脸，笑起来眼睛弯弯；平时穿校服，冬天爱穿一件紫色外套（紫白条纹拉链外套）。',
+    rel:{player:'同班同学，坐得不远，偶尔找你借作业抄。',cyj:'关系不错，常被常一江吐槽头发像鸟窝。'},
+    states:'性转后是女生：天然卷黑发留长，蓬松卷发披到肩膀，发尾往外翘，怎么梳都梳不顺；发梢别一个小发夹还是压不住；圆脸，笑起来眼睛弯弯，穿校服。',
+    sprite:{type:'npc',outfits:['sch'],expr:['nrm','hap','shy','sur','ann','irr','dis','cry'],swap:true}},
   gp:{id:'gp',name:'常爷爷',short:'爷爷',role:'常家豆浆铺掌柜',gender:'男',
     persona:'常家豆浆铺的爷爷，凌晨四点就开灶磨豆浆。和蔼、爱留老照片（比如“一江五岁踩板凳磨豆浆那张”），爱给客人加蛋、加豆浆。铺子是家里的根。',
     speech:'慢悠悠、笑呵呵，爱讲“一江小时候”。',
@@ -92,7 +99,7 @@ var CHARACTERS={
 /* 说话人代号 -> 角色 id（AI 输出的 speaker 用这个） */
 var SPEAKER_MAP={C:'cyj',P:'player',ljy:'ljy',yxk:'yxk',lxt:'lxt',ctr:'ctr',zny:'zny',zmy:'zmy',wym:'wym',zzy:'zzy',gp:'gp',hu:'hu',dean:'dean',
 /* 性转版代号没有独立条目：AI 写成 ljyx/zmyx 之类时按原角色算，台词才不会被降级成旁白 */
-ljyx:'ljy',yxkx:'yxk',lxtx:'lxt',ctrx:'ctr',znyx:'zny',zmyx:'zmy',wymx:'wym',zzyx:'zzy',playerx:'player'};
+ljyx:'ljy',yxkx:'yxk',lxtx:'lxt',ctrx:'ctr',znyx:'zny',zmyx:'zmy',wymx:'wym',zzyx:'zzy',lsr:'lsr',lsrx:'lsr',playerx:'player'};
 var EXPRESSIONS=['nrm','hap','shy','sur','ann','irr','dis','cry'];
 /* 每个 NPC 可用的表情（按实际立绘文件） */
-var NPC_EXPR={player:['nrm','hap','shy','sur','ann','irr','dis','cry'],ljy:['nrm','hap','shy','sur','ann','irr','dis','cry'],yxk:['nrm','hap','shy','sur','ann','irr','dis','cry'],lxt:['nrm','hap','shy','sur','ann','irr','dis','cry'],ctr:['nrm','hap','shy','sur','ann','irr','dis','cry'],zny:['nrm','hap','shy','sur','ann','irr','dis','cry'],zmy:['nrm','hap','shy','sur','ann','irr','dis','cry'],wym:['nrm','hap','shy','sur','ann','irr','dis','cry'],zzy:['nrm','hap','shy','sur','ann','irr','dis','cry'],gp:['nrm','hap','shy','sur','ann','irr','dis','cry'],hu:['nrm','hap','shy','sur','ann','irr','dis','cry'],dean:['nrm','hap','shy','sur','ann','irr','dis','cry']};
+var NPC_EXPR={player:['nrm','hap','shy','sur','ann','irr','dis','cry'],ljy:['nrm','hap','shy','sur','ann','irr','dis','cry'],yxk:['nrm','hap','shy','sur','ann','irr','dis','cry'],lxt:['nrm','hap','shy','sur','ann','irr','dis','cry'],ctr:['nrm','hap','shy','sur','ann','irr','dis','cry'],zny:['nrm','hap','shy','sur','ann','irr','dis','cry'],zmy:['nrm','hap','shy','sur','ann','irr','dis','cry'],wym:['nrm','hap','shy','sur','ann','irr','dis','cry'],zzy:['nrm','hap','shy','sur','ann','irr','dis','cry'],lsr:['nrm','hap','shy','sur','ann','irr','dis','cry'],gp:['nrm','hap','shy','sur','ann','irr','dis','cry'],hu:['nrm','hap','shy','sur','ann','irr','dis','cry'],dean:['nrm','hap','shy','sur','ann','irr','dis','cry']};

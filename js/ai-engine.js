@@ -374,7 +374,7 @@ if(state.swp&&state.swp[id])return orig==='女'?'男':'女';
 return orig;
 },
 genderStatusText:function(state){
-var order=['player','cyj','ljy','yxk','lxt','ctr','zny','zmy','wym','zzy','gp','hu','dean'];
+var order=['player','cyj','ljy','yxk','lxt','ctr','zny','zmy','wym','zzy','lsr','gp','hu','dean'];
 var logs={};
 (state.genderLog||[]).forEach(function(g){if(!g||!g.id)return;(logs[g.id]=logs[g.id]||[]).push(g)});
 var parts=order.map(function(id){
