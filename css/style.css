@@ -744,10 +744,12 @@ body{background:#0c0a1a;color:var(--paper);font-family:var(--f-ui);overflow:hidd
 .ann-item{margin-bottom:28px;padding:20px 22px;border:2px solid rgba(185,169,255,.35);border-radius:18px;background:rgba(20,16,40,.55)}
 .ann-item h3{font-size:22px;margin:0 0 12px}
 .ann-item h3 small{font-size:15px;color:rgba(233,227,255,.6);font-weight:400}
-.ann-figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.ann-figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;max-width:600px}
 .ann-fig{margin:0}
 .ann-fig img{width:100%;aspect-ratio:1/1;object-fit:cover;object-position:center 20%;display:block;border-radius:14px;border:2px solid rgba(185,169,255,.3)}
 .ann-fig figcaption{margin-top:8px;font-size:16px;line-height:1.6;color:rgba(233,227,255,.9)}
+.ann-texts{margin:4px 0 0;padding-left:22px}
+.ann-texts li{font-size:16px;line-height:1.8;color:rgba(233,227,255,.9);margin-bottom:6px}
 /* ===== 药水面板：锁了的行灰掉点不了 ===== */
 .rwi:disabled{opacity:.55;cursor:not-allowed}
 .rwi:disabled:hover,.rwi:disabled:active{background:rgba(255,255,255,.05)}

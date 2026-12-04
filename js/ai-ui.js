@@ -882,8 +882,12 @@ var sec=document.createElement('div');sec.className='ann-item';
 var h=document.createElement('h3');h.textContent=a.title||'更新公告';
 if(a.date){var sm=document.createElement('small');sm.textContent='　'+a.date;h.appendChild(sm)}
 sec.appendChild(h);
+var items=a.items||[];
+var withImg=items.filter(function(it){return it.img});
+var textOnly=items.filter(function(it){return !it.img});
+if(withImg.length){
 var figs=document.createElement('div');figs.className='ann-figs';
-(a.items||[]).forEach(function(it){
+withImg.forEach(function(it){
 var fig=document.createElement('figure');fig.className='ann-fig';
 var im=document.createElement('img');im.loading='lazy';im.alt=it.caption||a.title||'';im.src=it.img||'';
 fig.appendChild(im);
@@ -891,6 +895,14 @@ if(it.caption){var cap=document.createElement('figcaption');cap.textContent=it.c
 figs.appendChild(fig);
 });
 sec.appendChild(figs);
+}
+if(textOnly.length){
+var ul=document.createElement('ul');ul.className='ann-texts';
+textOnly.forEach(function(it){
+var li=document.createElement('li');li.textContent=it.caption||'';ul.appendChild(li);
+});
+sec.appendChild(ul);
+}
 list.appendChild(sec);
 });
 }
