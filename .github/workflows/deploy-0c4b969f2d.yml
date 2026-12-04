@@ -1,0 +1,29 @@
+name: Deploy site update 0c4b969f2d
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download deploy-0c4b969f2d --pattern 'QingXueGalGame-0c4b969f2d.zip' --dir /tmp/pkg
+      - name: Unzip and verify version
+        run: |
+          mkdir -p /tmp/site && unzip -q /tmp/pkg/QingXueGalGame-0c4b969f2d.zip -d /tmp/site
+          grep -q '0c4b969f2d' /tmp/site/precache.json
+      - name: Sync to repo root
+        run: |
+          rsync -a --delete --exclude='.git' /tmp/site/ ./
+      - name: Commit and push
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m 'Deploy site update 0c4b969f2d' || echo 'nothing to commit'
+          git push
