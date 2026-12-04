@@ -20,7 +20,7 @@
    sendPhoneMessage(from, text)      让已出场的角色发一条短信（手机界面弹出，存进手机历史）
    setRelationship(id, stage)        关系阶段一次升一档（同学→朋友→暧昧→恋人，不跳级、不降级）
    setAffectionCap(id, cap)          调单人好感上限（40~100，每人每局最多 2 次）
-   closeUp(on)                       立绘脸部特写开/关（切立绘或换场景时自动恢复）
+   closeUp(id/on)                    立绘脸部特写：指定角色放大、其他人隐藏（切立绘或换场景时自动恢复）
    showChapter(title)                全屏章节标题卡（点一下继续，只在大转折时用）
    unlockAchievement(id)             AI 解锁一个 AI 成就（每回合最多 1 个、两次至少隔 5 回合）
    playSound(name)                   放一个音效（白名单 19 个，每回合最多 2 次）
@@ -51,12 +51,12 @@ var AI_TOOLS=[
  {name:'sendPhoneMessage',desc:'让一个已出场的角色给玩家发一条短信。from 必须是已经出场的人（在剧情里露过面：说过话或上过场）；玩家不能发，李主任（教导主任）不给学生发短信。text 是短信内容，50 字内，超了会被截断。效果：手机界面弹出来显示这条短信，同时存进手机历史（之后能在菜单里再看），也记进剧情记录。每回合最多 1 条。只在剧情需要时用：角色有话想私下说、发来一张照片的留言、约时间地点，别每回合都发。',params:{from:'string（必填，已出场角色的代号）',text:'string（必填，50 字内）'},ex:{name:'sendPhoneMessage',args:{from:'ljy',text:'周六排练别迟到，我在小礼堂等你。'}}},
  {name:'setRelationship',desc:'改玩家和某个人的关系阶段。stage 只能是 同学/朋友/暧昧/恋人 四档；只能往上走、一次升一档（同学→朋友→暧昧→恋人），跳级或降级都会被拒绝。关系阶段存在存档里，好感页会显示，也会进每回合的上下文。关系阶段只是展示和参考：结局看玩家实际追了谁、谁的好感最高。',params:{id:'string（必填，攻略对象代号）',stage:'string（必填，同学|朋友|暧昧|恋人）'},ex:{name:'setRelationship',args:{id:'ljy',stage:'朋友'}}},
  {name:'setAffectionCap',desc:'调某个人的好感上限。cap 只能是 40~100 的整数（默认 72，下限一直是 -16 不变）；每人每局最多调 2 次，超了会被拒绝。调完之后 addAffection 会按新上限截断（比如上限 40 时好感最多到 40）；上限低于当前好感时，当前好感会被压到新上限。好感页和每回合的上下文都会显示当前上限。',params:{id:'string（必填，攻略对象代号）',cap:'number（必填，40~100 的整数）'},ex:{name:'setAffectionCap',args:{id:'cyj',cap:80}}},
- {name:'closeUp',desc:'立绘脸部特写开/关。on=true：当前在场的立绘切成脸部特写（CSS 放大裁切当前立绘的脸，不换图）；on=false：恢复正常大小。特写只用于强调某个表情反应的时刻，用完就关，别一直开着。切立绘、撤下立绘或换场景时特写会自动恢复正常。',params:{on:'boolean（必填，true 开 / false 关）'},ex:{name:'closeUp',args:{on:true}}},
+ {name:'closeUp',desc:'立绘脸部特写：指定一个在场角色的脸部放大特写（CSS 放大裁切他的脸，不换图），其他在场的人暂时隐藏。id 是特写对象的代号（如 ljy）；on=false 或 id=null 表示关掉、恢复正常大小。不填 id 时默认特写左槽位的人（左槽位没人则特写右槽位）。特写只用于强调某个表情反应的时刻，用完就关，别一直开着。切立绘、撤下立绘或换场景时特写会自动恢复正常。',params:{id:'string（可选，特写对象的角色代号）',on:'boolean（可选，false 关）'},ex:{name:'closeUp',args:{id:'ljy'}}},
  {name:'showChapter',desc:'弹一张全屏章节标题卡（点一下继续）。title 是章节名，20 字内，超了会被截断，空的会报错。章节名记进存档的章节列表和剧情记录。只在场景或时间大转折时用（比如新的一天、换了大篇章），别每回合都弹。',params:{title:'string（必填，章节名，20 字内）'},ex:{name:'showChapter',args:{title:'第二章 · 雨后的天台'}}},
  {name:'unlockAchievement',desc:'AI 解锁一个 AI 成就。id 只能是已有的 8 个 AI 成就之一（ai_first 第一次 AI 对话 / ai_10 十回合 / ai_30 三十回合 / ai_heart 心动 / ai_cg 第一张 CG / ai_end 第一个 AI 结局 / ai_free 自由发挥 / ai_3char 众星捧月）。每回合最多解锁 1 个；两次 AI 解锁至少隔 5 回合；已经解锁过的重复调会被忽略，不重复记、不占每回合次数、不刷新 5 回合冷却。程序自动解锁（比如走满 10 回合）不受这些限制。别为刷成就硬编剧情：只在剧情里真的达成了再解锁。',params:{id:'string（必填，8 个 AI 成就 id 之一）'},ex:{name:'unlockAchievement',args:{id:'ai_heart'}}},
  {name:'playSound',desc:'放一个音效。name 只能是白名单里的 19 个（tick/click/pop/pick/heart/down/zap/thump/flash/magic/friend/hit/miss/ach/end/sad/bell/whoosh/rain），不在白名单报错；每回合最多 2 次；只在剧情需要时用（上课铃、门铃、雷声、心跳、神秘事件等），别每回合都放。音效是 WebAudio 合成的，无需素材文件，跟随主音量/静音设置（静音时不响）。',params:{name:'string（必填，白名单里的音效名）'},ex:{name:'playSound',args:{name:'bell'}}},
- {name:'playEffect',desc:'放一个画面特效。name 只能是白名单里的 8 个（shake/flash/bw/bwoff/bars/barsoff/fadeblack/pulse），不在白名单报错；每回合最多 2 次；bw 和 bars 是持久状态，打开后记得在合适的回合调 bwoff/barsoff 关掉；只在剧情需要时用，别每回合都放。',params:{name:'string（必填，白名单里的特效名）'},ex:{name:'playEffect',args:{name:'shake'}}},
- {name:'setPromise',desc:'立一个约定。who 是已出场角色的代号（常一江也可以）；what 是约定内容，50 字内，超了会被截断；when 是时间描述文字，如“周六下午”“明天放学后”，20 字内。同一人+同一内容重复立约会被拒绝；未完成的约定最多 5 条，满了会被拒绝。约定存在存档里，每回合的上下文都会列出未完成的约定，时间到了 AI 要主动提起来。',params:{who:'string（必填，已出场角色的代号）',what:'string（必填，约定内容，50 字内）',when:'string（必填，时间描述，如“周六下午”）'},ex:{name:'setPromise',args:{who:'ljy',what:'周六下午一起去小礼堂排练',when:'周六下午'}}},
+ {name:'playEffect',desc:'放一个画面特效。name 只能是白名单里的特效名（见系统提示词第八节的白名单），不在白名单报错；每回合最多 2 次；持久状态打开后记得在合适的回合调 *off 关掉；只在剧情需要时用，别每回合都放。',params:{name:'string（必填，白名单里的特效名）'},ex:{name:'playEffect',args:{name:'shake'}}},
+ {name:'setPromise',desc:'立一个约定。who 是已出场角色的代号（常一江也可以）；what 是约定内容，50 字内，超了会被截断；when 是时间描述文字，如“周六下午”“明天放学后”，20 字内；date 是约定那天的日期（YYYY-MM-DD，如“2026-09-05”），立约时按【当前时间】里的日期算出来填上——填了 date，到那天上下文会醒目提醒赴约。同一人+同一内容重复立约会被拒绝；未完成的约定最多 5 条，满了会被拒绝。约定存在存档里，每回合的上下文都会列出未完成的约定，时间到了 AI 要主动提起来。',params:{who:'string（必填，已出场角色的代号）',what:'string（必填，约定内容，50 字内）',when:'string（必填，时间描述，如“周六下午”）',date:'string（可选，约定那天的日期 YYYY-MM-DD，如“2026-09-05”）'},ex:{name:'setPromise',args:{who:'ljy',what:'周六下午一起去小礼堂排练',when:'周六下午',date:'2026-09-05'}}},
  {name:'cancelPromise',desc:'取消/完成一条约定。id 是约定的 id（setPromise 返回的那个）；done:true 表示完成了这条约定，done:false（或不写）表示取消了。不存在的 id 会报错；已经完成/取消过的约定再调也会报错。赴约的剧情写完就调这个销掉约定，别让它一直留在未完成列表里。',params:{id:'string（必填，约定 id）',done:'boolean（可选，true 完成 / false 取消，默认 false）'},ex:{name:'cancelPromise',args:{id:'pr_1',done:true}}},
  {name:'setTime',desc:'调时间：把时钟调到指定日期/时段。slot 只能是 morning（早上）/ noon（中午）/ sunset（黄昏）/ night（晚上）；date 是具体日期，如“2026-09-06”或“9月6日”，只能在开学年内（2026-09-01 到 2027-07-31）；advanceDays 是往后跳几天（负数就是往回倒几天）。三个参数至少填一个，可以一起填（先按 date 定日期，再按 advanceDays 往前/往后推）。时间每回合自动走 15 分钟（一个场景约 15 分钟），setTime 只用来跳大段（场景写完、第二天、约定的日子）；跳完继续每回合 +15 分钟。跳到约定那天，到了就提醒赴约。往回倒只改时钟，不撤销剧情、好感和约定。调完时间天气滤镜会跟着时段走。',params:{slot:'string（可选，morning|noon|sunset|night）',date:'string（可选，具体日期，如“2026-09-06”或“9月6日”）',advanceDays:'number（可选，往后跳几天，负数往回倒）'},ex:{name:'setTime',args:{advanceDays:3,slot:'sunset'}}},
  {name:'addAchievement',desc:'AI 按剧情新加一个 AI 成就并当场解锁。name 是成就名（中文，20 字内），desc 是一句话说明怎么拿到的（50 字内）。和 unlockAchievement 共用每回合 1 次的解锁次数（同一回合只能解锁一个成就，新加和解锁旧的加起来只能 1 个），两次解锁至少隔 5 回合；同名成就不重复加，每局最多新加 20 个。只在剧情里真的发生了值得纪念的事才加（比如第一次牵手、守约、某个独一无二的事件），别每回合都加、别为刷成就硬编剧情。',params:{name:'string（必填，成就名，中文，20 字内）',desc:'string（必填，一句话说明，50 字内）'},ex:{name:'addAchievement',args:{name:'雨中共伞',desc:'雨天和常一江共撑一把伞走回家'}}},
@@ -78,7 +78,7 @@ function aiLockBlocksSwap(state,id,toSwapped){if(aiIsGone(state,id))return true;
 var AI_ROMANCE=['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy','wym','lsr','tqz','wzw','zab'];
 /* 音效/特效白名单（playSound / playEffect 共用；名字必须和 engine.js 里 sfx/fx 的 switch 一致） */
 var AI_SFX=['tick','click','pop','pick','heart','down','zap','thump','flash','magic','friend','hit','miss','ach','end','sad','bell','whoosh','rain'];
-var AI_FX=['shake','flash','bw','bwoff','bars','barsoff','fadeblack','pulse'];
+var AI_FX=['shake','flash','bw','bwoff','bars','barsoff','fadeblack','pulse','blood','bloodoff','flicker','flickeroff','glitch','glitchoff'];
 /* 天气时间白名单与中文名（setWeather / 上下文【天气时间】共用） */
 var AI_WEATHER=['clear','rain','snow','petals','none'];
 var AI_TIME=['morning','noon','sunset','night'];
@@ -95,7 +95,7 @@ function aiAffCapOf(state,id){if(state&&state.affCap&&typeof state.affCap[id]===
 /* 关系阶段（setRelationship）：state.rel[id]，缺省“同学” */
 function aiRelOf(state,id){if(state&&state.rel&&state.rel[id])return state.rel[id];return '同学'}
 /* 特写状态：切立绘/撤下立绘/换场景时自动恢复正常（callTool 里那三处调它） */
-function aiClearCloseUp(ctx){if(ctx&&ctx.state&&ctx.state.closeUp){ctx.state.closeUp=false;var B=ctx.bridge||{};if(B.setCloseUp)B.setCloseUp(false);return true}return false}
+function aiClearCloseUp(ctx){if(ctx&&ctx.state&&ctx.state.closeUp){ctx.state.closeUp=null;var B=ctx.bridge||{};if(B.setCloseUp)B.setCloseUp(null);return true}return false}
 /* ---- 能使用道具的 use 白名单校验：返回 null 表示合法，否则返回报错原因（调用方直接 fail，不给道具） ---- */
 function aiValidateItemUse(use){
 if(!use||typeof use!=='object'||Array.isArray(use))return 'use 必须是对象';
@@ -154,7 +154,7 @@ function callTool(name,args,ctx){
         var sp=args.speaker||'';
         /* m1：'C'/'P' 在这里归一化成 cyj/player，别让两套代号在 history 里混着跑 */
         if(sp==='C')sp='cyj';if(sp==='P')sp='player';
-        if(SP_EAKER_OK(sp))return ok({speaker:sp,dialogue:String(args.dialogue)});
+        if(SP_EAKER_OK(sp,ctx&&ctx.state))return ok({speaker:sp,dialogue:String(args.dialogue)});
         return fail('speaker 不合法：'+sp);
       }
       case 'narrate':{
@@ -197,6 +197,9 @@ function callTool(name,args,ctx){
         if(!id)return fail('缺少 id');
         if(id==='C')id='cyj';
         var _girl=false,_genderChanged=false,_outfit=null,_warn='';
+        var _isVillainId=(id==='msh'||id==='zyj'||id==='lg')&&(ctx.state&&ctx.state.villain); /* 反派三人：只在反派线能上台（不在 CHARACTERS 里，凭 AI_SPRITES 的文件上台） */
+        if(id==='msh')return fail('🐴从不亲自出面，不能上台'); /* 反派线：🐴绝不上台，她只在背后递话、收尾 */
+        if(ctx.state&&ctx.state.villain&&args.swapped!==undefined&&args.swapped!==null)return fail('反派线里药水失效了，不能变性'); /* 反派线：任何人的 swapped 都拦住（主角、常一江、同学全都不能变） */
         if(aiBaseId(id)!==id){ /* AI 传了性转代号（如 zmyx）：按基础代号处理，swapped 视为 true */
           _warn='性转代号 '+id+' 已按 '+aiBaseId(id)+' 处理（swapped=true）';id=aiBaseId(id);args.swapped=true;
         }
@@ -231,7 +234,7 @@ function callTool(name,args,ctx){
           /* jul / mad 由引擎的 V.cd 控制（男生才有）；sch / rst / cas / cas2 由槽位里的 o 控制，换回校服要清掉 V.cd */
           if(V0)V0.cd=(_outfit==='jul'||_outfit==='mad')?_outfit:'';
         }else{
-          if(!CHARACTERS[id]||!CHARACTERS[id].sprite)return fail('没有这个角色的立绘：'+id);
+          if(!_isVillainId&&(!CHARACTERS[id]||!CHARACTERS[id].sprite))return fail('没有这个角色的立绘：'+id);
           var swp=args.swapped;
           if(swp!==undefined&&swp!==null){
             swp=(swp===true||swp==='true');
@@ -264,7 +267,8 @@ function callTool(name,args,ctx){
           }
           var isSw=!!(ctx.state&&ctx.state.swp&&ctx.state.swp[id]);
           var allowed;
-          if(isSw){
+          if(_isVillainId){allowed=EXPRESSIONS.slice()} /* 反派三人 8 个表情全有，没有性转版 */
+          else if(isSw){
             /* 性转版实际有的表情从素材目录的 spr_<id>x_sch_* 文件名现场归纳（十三位都是 8 个） */
             allowed=[];
             if(typeof AI_SPRITES!=='undefined'&&AI_SPRITES[id]&&AI_SPRITES[id].files){
@@ -336,11 +340,15 @@ function callTool(name,args,ctx){
         if(ctx.state){
           ctx.state.aff=ctx.state.aff||{};
           var _cap=aiAffCapOf(ctx.state,aid); /* 好感上限：默认 72，setAffectionCap 改过就按新上限截断 */
-          var cur=ctx.state.aff[aid]||0, nv=Math.max(-16,Math.min(_cap,cur+d));
+          var _vil=!!ctx.state.villain; /* 反派线：好感只减不增，下限 -80（正常线 -16） */
+          var _d=(_vil&&d>0)?0:d; /* 反派线正 delta 按 0 算，不加 */
+          var cur=ctx.state.aff[aid]||0, nv=Math.max(_vil?-80:-16,Math.min(_cap,cur+_d));
           ctx.state.aff[aid]=nv;
           if(aid==='cyj'&&B.setAff)B.setAff(nv);
-          if(ctx.onAffection)ctx.onAffection(aid,d,nv);
-          return ok({id:aid,delta:d,now:nv,cap:_cap});
+          if(ctx.onAffection)ctx.onAffection(aid,_d,nv);
+          var _r={id:aid,delta:_d,now:nv,cap:_cap};
+          if(_vil&&d>0)_r.warn='反派线里好感只减不增';
+          return ok(_r);
         }
         return ok({id:aid,delta:d});
       }
@@ -402,13 +410,33 @@ function callTool(name,args,ctx){
         return ok({id:cid,cap:cap,times:1});
       }
       case 'closeUp':{
-        var _on=(args.on===true||args.on==='true');
-        if(args.on!==true&&args.on!==false&&args.on!=='true'&&args.on!=='false')return fail('on 必须是 true/false');
-        if(ctx.state)ctx.state.closeUp=_on;
-        if(B.setCloseUp)B.setCloseUp(_on);
+        /* 特写指定角色：id 是角色代号；on=false 或 id=null 关掉；不填 id 默认特写左槽位的人（左槽位没人则右槽位）。
+           state.closeUp 存角色代号（字符串）或 null；桥接按槽位 side（'l'/'r'/null）挂 closeup-l/closeup-r 类名。 */
         var _slots2=ctx.state?aiSlots(ctx.state):[];
-        var _warn2=(_on&&(!_slots2||!_slots2.length))?'当前没人在场，特写等有人上场才看得见':'';
-        var _r2={on:_on};if(_warn2)_r2.warn=_warn2;return ok(_r2);
+        if(args.on===false||args.on==='false'||args.id===null){
+          if(ctx.state)ctx.state.closeUp=null;
+          if(B.setCloseUp)B.setCloseUp(null);
+          return ok({on:false});
+        }
+        var _cid=null;
+        if(typeof args.id==='string'&&args.id){
+          var _want=args.id==='C'?'cyj':(args.id==='P'?'player':args.id);
+          var _hit=null;
+          _slots2.forEach(function(s){if(s&&s.id===_want)_hit=s});
+          if(!_hit)return fail('特写对象不在场上：'+args.id);
+          _cid=_want;
+        }else{
+          var _lft=null,_rgt=null;
+          _slots2.forEach(function(s){if(!s)return;if(s.side==='l'&&!_lft)_lft=s;if(s.side==='r'&&!_rgt)_rgt=s});
+          var _pick=_lft||_rgt;
+          if(!_pick)return fail('当前没人在场，特写等有人上场才看得见');
+          _cid=_pick.id;
+        }
+        if(ctx.state)ctx.state.closeUp=_cid;
+        var _side=null;
+        _slots2.forEach(function(s){if(s&&s.id===_cid)_side=s.side});
+        if(B.setCloseUp)B.setCloseUp(_side);
+        return ok({on:true,id:_cid});
       }
       case 'showChapter':{
         var _title=String(args.title||'').trim();
@@ -450,14 +478,14 @@ function callTool(name,args,ctx){
         return ok({name:_sn});
       }
       case 'playEffect':{
-        /* 画面特效：name 必须是白名单里的 8 个；每回合最多 2 次（ctx 每回合新建，下一回合自动归零）。
-           bw/bars 是持久状态（fx 里记进 cur.fxbw/cur.fxbars），打开后要记得调 bwoff/barsoff 关掉。 */
+        /* 画面特效：name 必须是白名单里的 14 个；每回合最多 2 次（ctx 每回合新建，下一回合自动归零）。
+           bw/bars/blood/flicker/glitch 是持久状态（fx 里记进 cur.*），打开后要记得调 *off 关掉。 */
         var _fx=args.name||'';
-        if(AI_FX.indexOf(_fx)<0)return fail('特效名不在白名单里（只能是 shake/flash/bw/bwoff/bars/barsoff/fadeblack/pulse）：'+_fx);
+        if(AI_FX.indexOf(_fx)<0)return fail('特效名不在白名单里（只能是 shake/flash/bw/bwoff/bars/barsoff/fadeblack/pulse/blood/bloodoff/flicker/flickeroff/glitch/glitchoff）：'+_fx);
         if((ctx._effectCount||0)>=2)return fail('每回合最多放 2 个画面特效');
         ctx._effectCount=(ctx._effectCount||0)+1;
         if(B.fx)B.fx(_fx);
-        if(ctx.state){if(_fx==='bw')ctx.state.fxbw=true;else if(_fx==='bwoff')ctx.state.fxbw=false;else if(_fx==='bars')ctx.state.fxbars=true;else if(_fx==='barsoff')ctx.state.fxbars=false} /* 黑白/黑边是持久状态，记进存档，每回合上下文告诉 AI 开没开 */
+        if(ctx.state){if(_fx==='bw')ctx.state.fxbw=true;else if(_fx==='bwoff')ctx.state.fxbw=false;else if(_fx==='bars')ctx.state.fxbars=true;else if(_fx==='barsoff')ctx.state.fxbars=false;else if(_fx==='blood')ctx.state.fxblood=true;else if(_fx==='bloodoff')ctx.state.fxblood=false;else if(_fx==='flicker')ctx.state.fxflicker=true;else if(_fx==='flickeroff')ctx.state.fxflicker=false;else if(_fx==='glitch')ctx.state.fxglitch=true;else if(_fx==='glitchoff')ctx.state.fxglitch=false} /* 黑白/黑边/血红/闪烁/故障是持久状态，记进存档，每回合上下文告诉 AI 开没开 */
         return ok({name:_fx});
       }
       case 'setPromise':{
@@ -476,15 +504,23 @@ function callTool(name,args,ctx){
         var _when=String(args.when||'').trim();
         if(!_when)return fail('缺少 when（约定的时间，如“周六下午”）');
         if(_when.length>20){_when=_when.slice(0,20);_warnP=_warnP?_warnP+'；时间超过 20 字，已截断':'时间超过 20 字，已截断'}
+        var _due=null; /* 约定日（YYYY-MM-DD）：立约时按当前游戏日期算出来填；到那天上下文会醒目提醒赴约 */
+        if(args.date!==undefined&&args.date!==null&&String(args.date).trim()){
+          var _ds=String(args.date).trim(),_dm=_ds.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+          if(!_dm)return fail('date 必须是 YYYY-MM-DD 格式，如“2026-09-05”：'+_ds);
+          var _dy=+_dm[1],_dmo=+_dm[2],_dd=+_dm[3];
+          if(_dmo<1||_dmo>12||_dd<1||_dd>31)return fail('date 不是合法日期：'+_ds);
+          _due=_dy+'-'+(_dmo<10?'0':'')+_dmo+'-'+(_dd<10?'0':'')+_dd;
+        }
         if(ctx.state){ctx.state.promises=ctx.state.promises||[]}
         var _prs=ctx.state?ctx.state.promises:[];
         var _open=_prs.filter(function(p){return p&&p.done===false});
         if(_open.some(function(p){return p.who===_pw&&p.what===_what}))return fail('已经和'+(CHARACTERS[_pw]?CHARACTERS[_pw].name:_pw)+'约过这件事了，别重复立约');
         if(_open.length>=5)return fail('未完成的约定已经有 5 条了，先完成或取消一条再立新的');
         var _turnNo=ctx.turnNo||((ctx.state&&ctx.state.turn||0)+1);
-        var _pr={id:'pr_'+Date.now()+'_'+Math.floor(Math.random()*1000),who:_pw,what:_what,when:_when,turn:_turnNo,done:false};
+        var _pr={id:'pr_'+Date.now()+'_'+Math.floor(Math.random()*1000),who:_pw,what:_what,when:_when,due:_due,turn:_turnNo,done:false};
         if(ctx.state)ctx.state.promises.push(_pr);
-        var _rp={id:_pr.id,who:_pw,what:_what,when:_when,turn:_turnNo};if(_warnP)_rp.warn=_warnP;return ok(_rp);
+        var _rp={id:_pr.id,who:_pw,what:_what,when:_when,due:_due,turn:_turnNo};if(_warnP)_rp.warn=_warnP;return ok(_rp);
       }
       case 'cancelPromise':{
         /* 取消/完成一条约定：done:true 表示完成了，done:false（或不写）表示取消了。
@@ -498,7 +534,7 @@ function callTool(name,args,ctx){
         var _isDone=args.done===true||args.done==='true';
         _found.done=_isDone?true:'cancelled';
         _found.doneTurn=ctx.turnNo||((ctx.state&&ctx.state.turn||0)+1);
-        return ok({id:_found.id,who:_found.who,what:_found.what,when:_found.when,done:_found.done});
+        return ok({id:_found.id,who:_found.who,what:_found.what,when:_found.when,due:_found.due||null,done:_found.done});
       }
       case 'giveItem':{
         var gname=String(args.name||'').trim();
@@ -675,4 +711,4 @@ function callTool(name,args,ctx){
     }
   }catch(e){return {ok:false,tool:name,error:String(e&&e.message||e)}}
 }
-function SP_EAKER_OK(sp){return sp===''||sp==='C'||sp==='P'||!!CHARACTERS[sp]}
+function SP_EAKER_OK(sp,state){if(sp===''||sp==='C'||sp==='P'||!!CHARACTERS[sp])return true;if(state&&state.villain&&(sp==='msh'||sp==='zyj'||sp==='lg'))return true;return false} /* 反派线：反派三人也能说话（只在反派线） */

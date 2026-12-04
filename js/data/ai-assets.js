@@ -49,9 +49,13 @@ var AI_SPRITES={
  xjt:{name:'邢进涛',note:'学习委员兼四班团支书。高二(4)班同学。正面阳光，为人和善；学习和纪律都上心，乐于助人；做事有条理，爱讲道理；正事上认真负责，平时爱开玩笑。黑色短发往一侧梳，额前一撮头发翘起来；圆脸，脸颊饱满；眉毛粗直；深棕色眼睛，眼神平静；抿嘴微笑；小麦色皮肤；白色拉链运动外套，胸口有圆形校徽，肩膀紫色拼接，内搭黑色高领衫。校服，表情：nrm 平常 / hap 开心 / shy 害羞 / sur 惊讶 / ann 生气 / irr 不耐烦 / dis 嫌弃 / cry 哭。性转版 8 个表情全有（女生，黑色长发到肩膀，发尾微翘，额前一小撮碎发翘起来，一侧戴蓝色蝴蝶发夹，翅膀带花纹，圆脸，同样白色拉链运动外套加黑色高领衫）。',files:['spr_xjt_sch_nrm','spr_xjt_sch_hap','spr_xjt_sch_shy','spr_xjt_sch_sur','spr_xjt_sch_ann','spr_xjt_sch_irr','spr_xjt_sch_dis','spr_xjt_sch_cry','spr_xjtx_sch_nrm','spr_xjtx_sch_hap','spr_xjtx_sch_shy','spr_xjtx_sch_sur','spr_xjtx_sch_ann','spr_xjtx_sch_irr','spr_xjtx_sch_dis','spr_xjtx_sch_cry']},
  gp:{name:'常爷爷',note:'豆浆铺爷爷。灰白短发，灰蓝 polo 衫，深色围裙，肩上搭着白毛巾。表情：nrm 平常 / hap 开心 / shy 害羞 / sur 惊讶 / ann 生气 / irr 不耐烦 / dis 嫌弃 / cry 哭。',files:['spr_gp_sch_nrm','spr_gp_sch_hap','spr_gp_sch_shy','spr_gp_sch_sur','spr_gp_sch_ann','spr_gp_sch_irr','spr_gp_sch_dis','spr_gp_sch_cry']},
  hu:{name:'胡老师',note:'班主任。黑色短卷发，深蓝色 V 领 T 恤（短袖，袖口网眼）。严厉，班会必点名，但心里护着学生。表情：nrm 平常 / hap 开心 / shy 害羞 / sur 惊讶 / ann 生气 / irr 不耐烦 / dis 嫌弃 / cry 哭。',files:['spr_hu_sch_nrm','spr_hu_sch_hap','spr_hu_sch_shy','spr_hu_sch_sur','spr_hu_sch_ann','spr_hu_sch_irr','spr_hu_sch_dis','spr_hu_sch_cry']},
- dean:{name:'教导主任',note:'教导主任李主任。女，姓李。戴眼镜，深色头发盘成低发髻，米色西装配白高领，挂工作牌，别党徽。表情：nrm 平常 / hap 开心 / shy 害羞 / sur 惊讶 / ann 生气 / irr 不耐烦 / dis 嫌弃 / cry 哭。',files:['spr_dean_sch_nrm','spr_dean_sch_hap','spr_dean_sch_shy','spr_dean_sch_sur','spr_dean_sch_ann','spr_dean_sch_irr','spr_dean_sch_dis','spr_dean_sch_cry']}
+ dean:{name:'教导主任',note:'教导主任李主任。女，姓李。戴眼镜，深色头发盘成低发髻，米色西装配白高领，挂工作牌，别党徽。表情：nrm 平常 / hap 开心 / shy 害羞 / sur 惊讶 / ann 生气 / irr 不耐烦 / dis 嫌弃 / cry 哭。',files:['spr_dean_sch_nrm','spr_dean_sch_hap','spr_dean_sch_shy','spr_dean_sch_sur','spr_dean_sch_ann','spr_dean_sch_irr','spr_dean_sch_dis','spr_dean_sch_cry']},
+ /* 反派线专用（只在反派线出现，正常线绝不提）：不在 CHARACTERS 里，不可攻略、没有好感、图鉴不列。 */
+ msh:{name:'🐴',note:'英语教师，反派小组的首脑。平时温和耐心、讲课生动、从不发火，学生都觉得她好说话；背地里控制欲极强、记仇，擅长挑拨离间，让别人替她动手，自己永远站在“受害者”那一边。从不亲自出面，只在背后递话、收尾。外貌：棕色齐耳短发，左侧一撮碎发遮住半边眉毛；细长眼睛，笑起来眯成一条缝；常穿浅灰色连帽外套，里面白色高领衫；左手无名指一枚不起眼的银戒指，转戒指是她动心思时的习惯动作。口头禅：“老师都是为你好。”“这事可别往外说。”表情：nrm 平常 / hap 开心 / shy 害羞 / sur 惊讶 / ann 生气 / irr 不耐烦 / dis 嫌弃 / cry 哭。',files:['spr_msh_sch_nrm','spr_msh_sch_hap','spr_msh_sch_shy','spr_msh_sch_sur','spr_msh_sch_ann','spr_msh_sch_irr','spr_msh_sch_dis','spr_msh_sch_cry']},
+ zyj:{name:'郑老师',note:'物理老师，反派小组的执行者。脾气爆、动手快。中年男子，黑色短发、发顶略稀，圆脸淡胡茬，戴黑框眼镜，眼神凶、眉头常皱，穿蓝色细条纹衬衫、袖口卷到小臂，身材壮实、站姿挺直，看着像体育老师、实际是物理老师。表情：nrm 平常 / hap 开心 / shy 害羞 / sur 惊讶 / ann 生气 / irr 不耐烦 / dis 嫌弃 / cry 哭。',files:['spr_zyj_sch_nrm','spr_zyj_sch_hap','spr_zyj_sch_shy','spr_zyj_sch_sur','spr_zyj_sch_ann','spr_zyj_sch_irr','spr_zyj_sch_dis','spr_zyj_sch_cry']},
+ lg:{name:'刘老师',note:'玄学家，反派小组里郑老师的随从。装神弄鬼、散布谣言。老年男子，白发短发、发顶稀疏，脸瘦眼窝深，穿深灰色长袖 Polo 衫，身形干瘦、背微驼，手里常捏一串木珠子，神神叨叨。表情：nrm 平常 / hap 开心 / shy 害羞 / sur 惊讶 / ann 生气 / irr 不耐烦 / dis 嫌弃 / cry 哭。',files:['spr_lg_sch_nrm','spr_lg_sch_hap','spr_lg_sch_shy','spr_lg_sch_sur','spr_lg_sch_ann','spr_lg_sch_irr','spr_lg_sch_dis','spr_lg_sch_cry']}
 };
-/* BGM：13 首。感情/适用场景按文件名 + 引擎 END_BGM 与剧本 MU() 用法归纳。 */
+/* BGM：19 首。感情/适用场景按文件名 + 引擎 END_BGM 与剧本 MU() 用法归纳。 */
 var AI_BGM=[
  {n:'Upbeat1',d:'明快日常一：轻快、上学路上、日常。'},
  {n:'Upbeat2',d:'明快日常二：轻快、课间、热闹。'},
@@ -59,12 +63,18 @@ var AI_BGM=[
  {n:'Upbeat4',d:'热闹：庆典、校园祭、人多。'},
  {n:'Healing1',d:'静谧治愈：安静、夜晚、独处、温柔。'},
  {n:'Healing2',d:'温柔治愈：标题曲、回忆、暖心。'},
- {n:'Mysterious1',d:'神秘：研究会、不可思议、悬念。'},
+ {n:'TechMysterious1',d:'科技神秘：未来科技、神秘事件、电子悬念。'},
  {n:'Cozy1',d:'温暖：豆浆铺、家里、家常、安心。'},
  {n:'Happy1',d:'甜蜜：开心、告白成功、好结局。'},
  {n:'Melancholy1',d:'雨与惆怅：下雨、失落、想念。'},
  {n:'Melancholy2',d:'遗憾：错过、分别、坏结局。'},
  {n:'Funny1',d:'搞笑：喜剧、变身、出糗、轻松。'},
- {n:'Playful1',d:'俏皮：玩笑、捉弄、活泼。'}
+ {n:'Playful1',d:'俏皮：玩笑、捉弄、活泼。'},
+ {n:'Dark1',d:'阴沉压迫：反派谋划、霸凌、威胁。'},
+ {n:'Dark2',d:'阴沉压迫：恐怖梦魇、心理压迫、步步紧逼。'},
+ {n:'Tense1',d:'紧张对峙：正面冲突、剑拔弩张。'},
+ {n:'Tense2',d:'紧张对峙：对峙升级、层层递进。'},
+ {n:'Mysterious1',d:'神秘：氛围悬疑、诡异、暗中调查。'},
+ {n:'Mysterious2',d:'神秘：悬疑侦探、暗中调查。'}
 ];
 var AI_BGM_NAMES=AI_BGM.map(function(b){return b.n});

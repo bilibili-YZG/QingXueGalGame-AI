@@ -105,6 +105,40 @@ body{background:#0c0a1a;color:var(--paper);font-family:var(--f-ui);overflow:hidd
 #hud span#hudName{color:var(--paper);font-weight:700;font-size:17px}
 #hud.bump i{animation:beat .6s}
 @keyframes beat{30%{transform:scale(1.45)}}
+/* 反派线：好感徽章损坏效果（暗红破败 + 文字轻微 RGB 错位 + 间歇小抖动，幅度小、别晃得看不清字） */
+#hud.villain-dmg{background:rgba(26,8,10,.88);border-color:rgba(150,30,30,.9);color:#d8b0b0;animation:hud-dmg 2.4s infinite}
+#hud.villain-dmg i{color:#8a2020}
+#hud.villain-dmg b,#hud.villain-dmg span#hudName{color:#e8c8c8}
+#hud.villain-dmg span{color:#a07878}
+#hud.villain-dmg b,#hud.villain-dmg span,#hud.villain-dmg i{text-shadow:1px 0 rgba(255,40,40,.55),-1px 0 rgba(40,200,255,.45)}
+@keyframes hud-dmg{0%,88%,100%{transform:translate(0,0) skewX(0)}90%{transform:translate(.5px,-.5px) skewX(-.6deg)}92%{transform:translate(-.5px,.5px) skewX(.6deg)}94%{transform:translate(.5px,0) skewX(0)}96%{transform:translate(0,.5px) skewX(-.4deg)}}
+@media (prefers-reduced-motion:reduce){#hud.villain-dmg{animation:none}}
+
+/* 反派线整体阴暗版（#stage.villain-dark）：暗底 + 暗红/暗紫，取代粉色强调；只在反派线生效，正常线完全不变。#hud 的损坏效果另在 .villain-dmg 里，这里不碰 #hud */
+#stage.villain-dark #box{background:linear-gradient(180deg,rgba(26,8,10,.9),rgba(14,5,7,.94));border-color:rgba(150,30,30,.75);box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#stage.villain-dark #tx{color:#d8dce8}
+#stage.villain-dark #nm{background:linear-gradient(90deg,#5a1620,#7a2a3a)}
+#stage.villain-dark #nx{color:#b05050}
+#stage.villain-dark .mb{border-color:rgba(150,30,30,.8);background:rgba(20,8,10,.8);color:#d8b0b0}
+#stage.villain-dark .mb:hover,#stage.villain-dark .mb.act{background:#6e1a1a;color:#f0d8d8}
+#stage.villain-dark #menu{background:rgba(14,5,7,.85);border-color:rgba(150,30,30,.55)}
+#stage.villain-dark #aiFree input{border-color:rgba(150,30,30,.8);background:rgba(20,8,10,.9);color:#d8dce8}
+#stage.villain-dark #aiFree input::placeholder{color:rgba(200,170,170,.5)}
+#stage.villain-dark .ch{background:linear-gradient(90deg,rgba(60,14,18,.94),rgba(30,8,12,.94));border-color:rgba(150,30,30,.85);color:#d8dce8}
+#stage.villain-dark .ch:hover{background:linear-gradient(90deg,#6e1a1a,#8a2a2a);color:#fff}
+#stage.villain-dark #qm{background:rgba(8,3,4,.85)}
+#stage.villain-dark #qm button{border-color:rgba(150,30,30,.85);background:rgba(30,8,12,.94);color:#d8b0b0}
+#stage.villain-dark #qm button:active{background:#6e1a1a;color:#f0d8d8}
+#stage.villain-dark #qm .qmg h3{color:#b05050}
+#stage.villain-dark #qm .qmg h3::after{background:rgba(150,30,30,.45)}
+#stage.villain-dark .panel{background:rgba(12,4,6,.98)}
+#stage.villain-dark .panel h2{color:#e8c8c8}
+#stage.villain-dark #dateHud{background:rgba(20,8,10,.85);border-color:rgba(150,30,30,.85);color:#d8b0b0}
+#stage.villain-dark #aiBadge{border-color:rgba(150,30,30,.8);color:#b05050;background:rgba(20,8,10,.9)}
+#stage.villain-dark #toast .tt{border-color:rgba(150,30,30,.9);background:rgba(20,8,10,.92)}
+#stage.villain-dark #cap b{text-shadow:0 0 30px rgba(150,30,30,.7)}
+#stage.villain-dark #cap small{color:#b05050}
+#stage.villain-dark #cap i{background:linear-gradient(90deg,transparent,#8a2020,transparent)}
 
 /* 选项：舞台有 transform（缩放/横置）会新建层叠上下文，z-index 只在舞台内部比大小；
    光靠 z-index 不够——#chs 原来在 DOM 里排在 #aiFree/#menu 前面，同层后出现的会压住它。
@@ -468,6 +502,14 @@ body{background:#0c0a1a;color:var(--paper);font-family:var(--f-ui);overflow:hidd
 #stage.fxbw .bg,#stage.fxbw #spr,#stage.fxbw #npc{filter:grayscale(1) contrast(1.05)}
 #stage.fxbars::before,#stage.fxbars::after{content:'';position:absolute;left:0;right:0;height:9%;background:#000;z-index:6;pointer-events:none}
 #stage.fxbars::before{top:0}#stage.fxbars::after{bottom:0}
+/* 反派线恐怖滤镜（专给反派用，照 fxbw/fxbars 的模式）：blood 血红暗角、flicker 闪烁、glitch 故障 */
+#stage.fxblood{box-shadow:inset 0 0 180px 70px rgba(150,0,0,.68)}
+#stage.fxblood .bg,#stage.fxblood #spr,#stage.fxblood #npc{filter:saturate(.6) brightness(.9) contrast(1.08) sepia(.38) hue-rotate(-20deg)}
+#stage.fxflicker .bg,#stage.fxflicker #spr,#stage.fxflicker #npc{animation:fxflick 1.2s steps(2,end) infinite}
+@keyframes fxflick{0%,100%{filter:brightness(1)}42%{filter:brightness(.8)}55%{filter:brightness(.96)}72%{filter:brightness(.86)}}
+#stage.fxglitch .bg,#stage.fxglitch #spr,#stage.fxglitch #npc{animation:fxglitch .38s steps(2,end) infinite}
+@keyframes fxglitch{0%{transform:translate(0,0);filter:drop-shadow(2px 0 0 rgba(255,0,60,.55)) drop-shadow(-2px 0 0 rgba(0,255,255,.45))}25%{transform:translate(-2px,1px);filter:drop-shadow(-2px 0 0 rgba(255,0,60,.55)) drop-shadow(2px 0 0 rgba(0,255,255,.45))}50%{transform:translate(2px,-1px);filter:hue-rotate(18deg)}75%{transform:translate(-1px,0);filter:drop-shadow(2px 0 0 rgba(255,0,60,.4)) drop-shadow(-2px 0 0 rgba(0,255,255,.5))}100%{transform:translate(0,0);filter:none}}
+@media (prefers-reduced-motion:reduce){#stage.fxflicker .bg,#stage.fxflicker #spr,#stage.fxflicker #npc,#stage.fxglitch .bg,#stage.fxglitch #spr,#stage.fxglitch #npc{animation:none}}
 #stage.pulse{animation:pulse .6s ease-out}
 @keyframes pulse{0%,100%{transform:translate(var(--tx),var(--ty)) rotate(var(--rot)) scale(var(--sc))}30%{transform:translate(var(--tx),var(--ty)) rotate(var(--rot)) scale(calc(var(--sc) * 1.025))}}
 @media (prefers-reduced-motion:reduce){#stage.pulse,#fk.go{animation:none}}
@@ -679,9 +721,11 @@ body{background:#0c0a1a;color:var(--paper);font-family:var(--f-ui);overflow:hidd
 #chs::before{content:"";position:absolute;left:0;right:0;top:0;bottom:var(--res);z-index:-1;pointer-events:none;
   background:linear-gradient(180deg,rgba(12,10,26,0) 0,rgba(12,10,26,.6) 24%,rgba(12,10,26,.6) 76%,rgba(12,10,26,0) 100%)}
 
-/* v29：closeUp 特写（立绘脸部放大裁切，不换图；.full 全身戏服不参与，免得裁坏；右槽镜像要保留 scaleX(-1)） */
-#stage.closeup #spr:not(.full) img.cur{transform:scale(2.1);transform-origin:50% 18%}
-#stage.closeup #npc:not(.full) img.cur{transform:scaleX(-1) scale(2.1);transform-origin:50% 18%}
+/* v29：closeUp 特写（指定角色的脸部放大裁切，不换图；.full 全身戏服不参与，免得裁坏；右槽镜像要保留 scaleX(-1)；另一槽位隐藏） */
+#stage.closeup-l #spr:not(.full) img.cur{transform:scale(2.1);transform-origin:50% 18%}
+#stage.closeup-l #npc{opacity:0}
+#stage.closeup-r #npc:not(.full) img.cur{transform:scaleX(-1) scale(2.1);transform-origin:50% 18%}
+#stage.closeup-r #spr{opacity:0}
 /* v29：手机消息（sendPhoneMessage 的历史列表） */
 #aiPhoneList{display:flex;flex-direction:column;gap:10px;max-height:52vh;overflow:auto}
 .ph-msg{background:rgba(185,169,255,.14);border:1px solid rgba(185,169,255,.35);border-radius:12px;padding:10px 14px;max-width:78%}

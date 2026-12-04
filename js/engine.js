@@ -1,8 +1,8 @@
 (function(){
 var $=function(i){return document.getElementById(i)};
 var stage=$('stage');
-var TRK=['Upbeat1','Upbeat2','Upbeat3','Upbeat4','Healing1','Healing2','Mysterious1','Cozy1','Happy1','Melancholy1','Melancholy2','Funny1','Playful1'];
-var TRK_ZH={Upbeat1:'明快日常一',Upbeat2:'明快日常二',Upbeat3:'活力',Upbeat4:'热闹',Healing1:'静谧治愈',Healing2:'温柔治愈',Mysterious1:'神秘',Cozy1:'温暖',Happy1:'甜蜜',Melancholy1:'雨与惆怅',Melancholy2:'遗憾',Funny1:'搞笑',Playful1:'俏皮'};
+var TRK=['Upbeat1','Upbeat2','Upbeat3','Upbeat4','Healing1','Healing2','TechMysterious1','Cozy1','Happy1','Melancholy1','Melancholy2','Funny1','Playful1','Dark1','Dark2','Tense1','Tense2','Mysterious1','Mysterious2'];
+var TRK_ZH={Upbeat1:'明快日常一',Upbeat2:'明快日常二',Upbeat3:'活力',Upbeat4:'热闹',Healing1:'静谧治愈',Healing2:'温柔治愈',TechMysterious1:'科技神秘',Cozy1:'温暖',Happy1:'甜蜜',Melancholy1:'雨与惆怅',Melancholy2:'遗憾',Funny1:'搞笑',Playful1:'俏皮',Dark1:'阴沉压迫一',Dark2:'阴沉压迫二',Tense1:'紧张对峙一',Tense2:'紧张对峙二',Mysterious1:'神秘一',Mysterious2:'神秘二'};
 function img(n){if(ASSETS&&ASSETS[n])return ASSETS[n];if(n==='tsall')return 'assets/bg/tsall.png';var d=n.indexOf('spr_')===0?'sprites':n.indexOf('cg_')===0?'cg':'bg';return 'assets/'+d+'/'+n+'.webp'}
 var IS_TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 
@@ -99,7 +99,7 @@ function playBgm(n){
   setTimeout(warmBgm,4000);
 }
 var warmed=false;
-function warmBgm(){if(warmed)return;warmed=true;var q=['Upbeat1','Cozy1','Playful1','Healing1','Upbeat3','Mysterious1','Funny1','Healing2','Happy1','Melancholy1'],i=0;
+function warmBgm(){if(warmed)return;warmed=true;var q=['Upbeat1','Cozy1','Playful1','Healing1','Upbeat3','TechMysterious1','Funny1','Healing2','Happy1','Melancholy1'],i=0;
   (function nx(){if(i>=q.length)return;var u=encodeURI(trackUrls(q[i++])[0]);fetch(u,{cache:'force-cache'}).then(function(r){return r.blob()}).then(function(){setTimeout(nx,1500)}).catch(function(){setTimeout(nx,1500)})})()}
 function tryPlay(a){if(document.hidden&&settings.bgPause==1)return;var p=a.play();if(p&&p.catch)p.catch(function(){})}
 
@@ -220,6 +220,7 @@ function badSlot(side,f){
 }
 function showSlot(side){
   var slot=cur.slots[side], el=$(SLOT_EL[side]);
+  if(slot&&slot.id==='player'&&V&&V.villain){slotTok[side]++;el.classList.remove('on');return} /* 反派线：主角立绘绝不出现（槽位里有 player 也藏起来） */
   if(!slot||onCg()){slotTok[side]++;el.classList.remove('on');return}
   var f=slotFile(slot);
   if(!f){slotTok[side]++;el.classList.remove('on');return}
@@ -333,24 +334,24 @@ window.XYL_AI={
   setInGame:function(v){inGame=!!v},
   openScr:openScr,closeScr:closeScr,hideScr:hideScr,setHidden:setHidden,isHidden:function(){return hidden},
   confirmBox:confirmBox, /* 返回标题确认：ai-ui.js 走桥接调这里（engine 的 IIFE 里 confirmBox 不是全局） */
-  /* 常一江好感设为 nv（-16..各人上限），带提示/音效/HUD；其他角色好感只记 AIAFF，不进剧本 V */
+  /* 常一江好感设为 nv（正常线 -16，反派线 -80..各人上限），带提示/音效/HUD；其他角色好感只记 AIAFF，不进剧本 V */
   setAff:function(nv){
-    var old=V.aff||0;V.aff=Math.max(-16,Math.min(aiAffCaps.cyj||AFF_MAX,nv));
+    var old=V.aff||0;V.aff=Math.max((V&&V.villain)?-80:-16,Math.min(aiAffCaps.cyj||AFF_MAX,nv));
     if(settings.afft==1){if(V.aff>old)toast('♥ 常一江的好感度 +'+(V.aff-old));else if(V.aff<old)toast('♥ 常一江的好感度 '+(V.aff-old))}
     if(V.aff>old)sfx('heart');else if(V.aff<old)sfx('down');
     updHud();
   },
-  setAffOther:function(id,nv){AIAFF[id]=Math.max(-16,Math.min(aiAffCaps[id]||72,nv));updHud()},
+  setAffOther:function(id,nv){AIAFF[id]=Math.max((V&&V.villain)?-80:-16,Math.min(aiAffCaps[id]||72,nv));updHud()},
   setAffCap:function(id,cap){aiAffCaps[id]=cap}, /* setAffectionCap：调单人好感上限（40~100） */
-  setCloseUp:function(on){stage.classList.toggle('closeup',!!on)}, /* closeUp：立绘脸部特写开/关 */
+  setCloseUp:function(side){stage.classList.remove('closeup','closeup-l','closeup-r');if(side==='l')stage.classList.add('closeup-l');else if(side==='r')stage.classList.add('closeup-r')}, /* closeUp：特写指定角色的脸部，其他人隐藏；side 是 'l'/'r'，null 关掉 */
   getAff:function(id){return id==='cyj'?(V.aff||0):(AIAFF[id]||0)},
   initV:function(o){V=Object.assign({},o);updHud()},
-  setSprite:function(id,e,side,outfit){side=(side==='r')?'r':'l';var s={id:id,e:e||'nrm'};if((id==='cyj'||id==='player')&&outfit)s.o=outfit;var _o=side==='r'?'l':'r';if(cur.slots[_o]&&slotBase(cur.slots[_o].id)===slotBase(id)){cur.slots[_o]=null;hideSlot(_o)} /* 同一个人不能同时占两边：写新边前先清掉另一边的同一个人（换边/性转代号时旧边会残留，两边同时显示同一张立绘），按基础代号比 */cur.slots[side]=s;showSlot(side)},
+  setSprite:function(id,e,side,outfit){if(id==='player'&&V&&V.villain)return; /* 反派线：主角立绘绝不出现（无论主角立绘开关开没开） */side=(side==='r')?'r':'l';var s={id:id,e:e||'nrm'};if((id==='cyj'||id==='player')&&outfit)s.o=outfit;var _o=side==='r'?'l':'r';if(cur.slots[_o]&&slotBase(cur.slots[_o].id)===slotBase(id)){cur.slots[_o]=null;hideSlot(_o)} /* 同一个人不能同时占两边：写新边前先清掉另一边的同一个人（换边/性转代号时旧边会残留，两边同时显示同一张立绘），按基础代号比 */cur.slots[side]=s;showSlot(side)},
   hideSprite:function(a){if(a==='l'||a==='r'){cur.slots[a]=null;hideSlot(a);return}['l','r'].forEach(function(side){if(cur.slots[side]&&cur.slots[side].id===a){cur.slots[side]=null;hideSlot(side)}})},
   dimSpeaker:function(w){slotDim(w)},
   setWeather:setWeather, /* 天气粒子 + 时间滤镜（AI 模式 setWeather 工具） */
-  /* 药水：常一江喝药水变性，男 ↔ 女来回切换，返回新性别 'b'/'g' */
-  swapGender:function(){V.sex=V.sex==='g'?'b':'g';showSlots();updHud();return V.sex},
+  /* 药水：常一江喝药水变性，男 ↔ 女来回切换，返回新性别 'b'/'g'；反派线药水全部失效，直接拒绝 */
+  swapGender:function(){if(V&&V.villain){toast('反派线里药水失效了',1);return V.sex}V.sex=V.sex==='g'?'b':'g';showSlots();updHud();return V.sex},
   refreshTitle:function(){refreshTitle()},
   refreshHud:function(){updHud()},
   toTitle:function(){toTitle()}
@@ -364,6 +365,13 @@ function fx(n){
   if(n==='bwoff'){stage.classList.remove('fxbw');cur.fxbw=0}
   if(n==='bars'){stage.classList.add('fxbars');cur.fxbars=1}
   if(n==='barsoff'){stage.classList.remove('fxbars');cur.fxbars=0}
+  /* 反派线恐怖滤镜（照 bw/bars 的模式）：blood 血红暗角、flicker 闪烁、glitch 故障；持久状态，用完记得调 *off 关掉 */
+  if(n==='blood'){stage.classList.add('fxblood');cur.fxblood=1}
+  if(n==='bloodoff'){stage.classList.remove('fxblood');cur.fxblood=0}
+  if(n==='flicker'){stage.classList.add('fxflicker');cur.fxflicker=1}
+  if(n==='flickeroff'){stage.classList.remove('fxflicker');cur.fxflicker=0}
+  if(n==='glitch'){stage.classList.add('fxglitch');cur.fxglitch=1}
+  if(n==='glitchoff'){stage.classList.remove('fxglitch');cur.fxglitch=0}
   if(n==='fadeblack'&&settings.motion==1){var k=$('fk');if(k){k.classList.remove('go');void k.offsetWidth;k.classList.add('go')}}
   if(n==='pulse'&&settings.motion==1){stage.classList.remove('pulse');void stage.offsetWidth;stage.classList.add('pulse');setTimeout(function(){stage.classList.remove('pulse')},600)}
 }
@@ -377,23 +385,26 @@ var LVN=[[-99,'彻底决裂','{他}看到你就绕开走。要不是同班，大
 var NEG_MIN=16;   // 好感页面红条的满格：-16
 function lvOf(a){var r=LV[0];if(a<0){r=LVN[0];LVN.forEach(function(l){if(a>=l[0])r=l});return r}LV.forEach(function(l){if(a>=l[0])r=l});return r}
 function updHud(){
+  $('hud').classList.toggle('villain-dmg',!!(V&&V.villain)); /* 反派线：左上角好感徽章呈损坏效果 */
+  stage.classList.toggle('villain-dark',!!(V&&V.villain)); /* 反派线：整体阴暗版（updHud 跟着 initV/好感同步走，开局/续档/回溯都覆盖；回标题时 toTitle 摘掉） */
   var on=inGame&&settings.hud==1&&!hidden&&V&&V.aff!=null;
   $('hud').classList.toggle('on',!!on);
   if(!on)return;
-  /* 左上角只显示被钉的那个人（默认常一江）：名字 + 好感数值 + 档位。钉谁存在 AI 存档里（AIS.hudPin），
-     没进 AI 模式时用本地默认值 'cyj'。 */
+  /* 左上角只显示被钉的那个人（没手动钉过时默认好感最高的人）：名字 + 好感数值 + 档位。钉谁存在 AI 存档里（AIS.hudPin），
+     没进 AI 模式时用本地默认值（null = 好感最高的人）。 */
   var pin=hudPinGet(), a=pin==='cyj'?(V.aff||0):(window.XYL_AI&&XYL_AI.getAff?XYL_AI.getAff(pin):0);
   $('hudName').textContent=pin==='cyj'?'常一江':(NPN[pin]||pin);
   $('hudn').textContent=a;$('hudl').textContent=pin==='cyj'?lvOf(a)[1]:lvOfSub(a)[1];
 }
-/* 钉人：AI 存档里的 AIS.hudPin 为准；没存档/没进 AI 模式时用本地值（默认常一江）。 */
-var hudPinLocal='cyj';
-function hudPinGet(){if(window.XYL_AI&&window.XYL_AI.getHudPin){var p=window.XYL_AI.getHudPin();if(p)return p}return hudPinLocal}
-function hudPinSet(id){hudPinLocal=id;if(window.XYL_AI&&window.XYL_AI.setHudPin)window.XYL_AI.setHudPin(id);updHud()}
+/* 钉人：AI 存档里的 AIS.hudPin 为准（null = 没手动钉过，按好感最高的人显示）；没存档/没进 AI 模式时用本地值（null = 按好感最高的人显示）。 */
+var hudPinLocal=null;
+function topAffId(){var order=['ljy','yxk','lxt','ctr','zny','zmy','zzy','wym','lsr','tqz','wzw','zab','cyj'],best=null,bestV=-999;order.forEach(function(id){var v=id==='cyj'?(V.aff||0):(AIAFF[id]||0);if(v>bestV){bestV=v;best=id}});return best||'ljy'}
+function hudPinGet(){if(window.XYL_AI&&window.XYL_AI.getHudPin){var p=window.XYL_AI.getHudPin();if(p)return p}if(hudPinLocal)return hudPinLocal;return topAffId()}
+function hudPinSet(id){hudPinLocal=id||null;if(window.XYL_AI&&window.XYL_AI.setHudPin)window.XYL_AI.setHudPin(id||null);updHud()}
 /* 好感页面十三页签：常一江 + 十二位同学（常爷爷不是攻略对象，没有好感度）。
    副可攻略的好感档位与主角刻度相同（-16~72），描述里 {N} 换成角色名。
    每个页签旁边有个钉按钮：点一下把这个人钉到左上角（📌），再点取消回默认（常一江）。 */
-var AFF_TABS=['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy','wym','lsr','tqz','wzw','zab'],affTab='cyj';
+var AFF_TABS=['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy','wym','lsr','tqz','wzw','zab'],affTab=null; /* 好感页默认页签：null = 好感最高的人 */
 var LV2=[[0,'刚认识','{N}只知道你是班里的新同学。'],[10,'熟悉起来','{N}见到你会主动打招呼了。'],[22,'好朋友','{N}遇到事会第一个想到你。'],[34,'亲近','你们之间已经不需要太多解释。'],[48,'心动','{N}看你的时候，耳尖会悄悄变红。'],[62,'非你不可','这一年里，你是{N}最重要的人。']];
 var LVN2=[[-99,'彻底决裂','{N}看到你就绕开走。'],[-12,'厌恶','{N}对你只剩下冷脸。'],[-7,'互相无视','你们说话的次数，一只手数得过来。'],[-3,'嫌弃','{N}看你的眼神里多了几分不耐烦。']];
 function lvOfSub(a){var r=LV2[0];if(a<0){r=LVN2[0];LVN2.forEach(function(l){if(a>=l[0])r=l});return r}LV2.forEach(function(l){if(a>=l[0])r=l});return r}
@@ -417,13 +428,14 @@ function renderAffTabs(){
     if(tid===affTab)b.classList.add('on');
     b.onclick=stop(function(){affTab=tid;renderAff()});
     var p=document.createElement('button');p.className='pin';p.setAttribute('data-pin',tid);
-    p.title=tid===pin?'取消钉在左上角（回到默认常一江）':'钉到左上角';
+    p.title=tid===pin?'取消钉在左上角（回到好感最高的人）':'钉到左上角';
     p.textContent=tid===pin?'📌':'📍';
-    p.onclick=stop(function(){hudPinSet(tid===pin?'cyj':tid);renderAff()});
+    p.onclick=stop(function(){hudPinSet(tid===pin?null:tid);renderAff()});
     w.appendChild(b);w.appendChild(p);tabs.appendChild(w);
   });
 }
 function renderAff(){
+  if(!affTab)affTab=topAffId(); /* 好感页默认页签：好感最高的人 */
   var id=affTab, isMain=id==='cyj';
   var name=isMain?'常一江':NPN[id];
   var a=isMain?(V.aff||0):(window.XYL_AI&&XYL_AI.getAff?XYL_AI.getAff(id):0);
@@ -514,14 +526,14 @@ function refreshTitle(){
 }
 function toTitle(){
   if(window.XYL_AI_MODE){window.XYL_AI_MODE=false;window.XYL_AI_START=false;['aiSetup','aiGal','aiFree','aiBadge'].forEach(function(i){var el=$(i);if(el)el.classList.remove('on')});var pb=$('potionBtn');if(pb)pb.style.display='none'}
-  stage.classList.remove('fxbw','fxbars');inGame=false;clearInterval(tmr);
+  stage.classList.remove('fxbw','fxbars','fxblood','fxflicker','fxglitch','villain-dark');inGame=false;clearInterval(tmr);
   $('mAuto').classList.remove('act');$('mSkip').classList.remove('act');
   hidden=false;$('box').style.visibility='';$('menu').style.visibility='';
   ['aiFree','aiBadge','potionBtn','hideBtn','dateHud'].forEach(function(id){var e=$(id);if(e)e.style.visibility=''});
   if(window.XYL_AI&&typeof window.XYL_AI._syncHidden==='function')window.XYL_AI._syncHidden(false);
   hideScr();$('box').classList.remove('on');$('menu').classList.remove('on');$('chs').classList.remove('on');cur.slots={l:null,r:null};hideSlot('l');hideSlot('r');$('hud').classList.remove('on');$('endc').classList.remove('on');
   setWeather('clear','noon'); /* 回标题：天气粒子与时间滤镜清掉，别留在标题画面上（续档时 aiApplyStateToEngine 会按存档重新盖上） */
-  stage.classList.remove('closeup'); /* 回标题：特写也清掉，别留在标题画面上 */
+  stage.classList.remove('closeup','closeup-l','closeup-r'); /* 回标题：特写也清掉，别留在标题画面上 */
   setBg('07_school_gate_sakura');$('title').classList.add('on');refreshTitle();
   if(aud){fadeOut(aud);aud=null;audN=''}
   playBgm('Healing2');
@@ -529,9 +541,7 @@ function toTitle(){
 refreshTitle();
 var pg='m';
 function setHint(){
-  $('cp').innerHTML=pg==='m'
-   ?'你（男生）× 常一江（男生）<br>开局是【双男主】。至于以后会不会变……要看你选哪个社团。<br><small>男生、女生的剧情有不同的台词和专属小场景。</small>'
-   :'你（女生）× 常一江（男生）<br>开局是【男女主】。至于以后会不会变……要看你选哪个社团。<br><small>男生、女生的剧情有不同的台词和专属小场景。</small>';
+  $('cp').innerHTML='你是刚转学到高二(4)班的新同学，故事从你开始。<br>开局由你自己选；之后会遇到谁、走向哪里，都看你的选择。<br><small>男生、女生的剧情有不同的台词和专属小场景。</small>';
 }
 function toSetup(){openScr('setup');var lp=jget('xyl_last',null);if(lp&&!$('pn').value){$('pn').value=lp.pn||'';(lp.pg==='f'?$('gf'):$('gm')).onclick()}setHint();if(!IS_TOUCH)$('pn').focus();playBgm('Upbeat1')}
 /* 内容提示：首次开始游戏前出现一次（设备本地记录 xyl_cn，不随存档导出） */
@@ -543,16 +553,35 @@ $('sBack').onclick=function(){closeScr('setup')};
 $('gm').onclick=function(){pg='m';$('gm').classList.add('on');$('gf').classList.remove('on');setHint()};
 $('gf').onclick=function(){pg='f';$('gf').classList.add('on');$('gm').classList.remove('on');setHint()};
 $('pn').addEventListener('keydown',function(e){if(e.key==='Enter'){this.blur()}});
+/* 隐藏反派线触发判断：起名 lgj / li gen jian（任意大小写空格写法）/ 拼音正好是 li-gen-jian 的 3 个汉字 / 直接叫 🗡️，任一满足即反派线。
+   拼音查表只覆盖常见字：li（李理礼里丽莉力立黎励俐利历厉栗璃鲤篱郦吏荔俪砺痢笠隶澧鲡）、gen（根跟亘艮）、jian（坚建剑健见践鉴渐间简检减剪拣荐贱舰箭件键溅谏缄）。 */
+function isVillainName(n){
+  var s=String(n||'').replace(/\s+/g,'');
+  if(!s)return false;
+  if(s.indexOf('🗡️')>=0||s.indexOf('🗡')>=0)return true;
+  var low=s.toLowerCase();
+  if(low==='lgj'||low==='ligenjian')return true;
+  if(s.length===3){
+    var LI='李理礼里丽莉力立黎励俐利历厉栗璃鲤篱郦吏荔俪砺痢笠隶澧鲡';
+    var GEN='根跟亘艮';
+    var JIAN='坚建剑健见践鉴渐间简检减剪拣荐贱舰箭件键溅谏缄';
+    if(LI.indexOf(s[0])>=0&&GEN.indexOf(s[1])>=0&&JIAN.indexOf(s[2])>=0)return true;
+  }
+  return false;
+}
 $('sGo').onclick=function(){
   var n=$('pn').value.trim();
   if(!n){toast('请先设置你的名字',1);$('pn').style.outline='2px solid #ff9fbd';$('pn').focus();return}
+  /* 反派线触发（在角色重名检查之前）：触发后强制男性，V.villain=true */
+  var _villain=isVillainName(n);
+  if(_villain){pg='m';$('gm').classList.add('on');$('gf').classList.remove('on')}
   /* 主角起名不得与角色重名（全名或小名，精确匹配）：冲突时由该角色用自己的口吻拒绝 */
   var hit=null;for(var k in CHARACTERS){if(k==='player')continue;var c=CHARACTERS[k];if(n===c.name||n===c.short){hit=c;break}}
   if(hit){toast(hit.name+'：'+(hit.refuse||'这个名字已经有人用了，换一个吧。'),1);$('pn').style.outline='2px solid #ff9fbd';$('pn').focus();return}
   $('pn').style.outline='';$('pn').blur();
-  V={pn:n,pg:pg,sex:'b'};lset('xyl_last',JSON.stringify({pn:n,pg:pg}));
+  V={pn:n,pg:pg,sex:'b',villain:_villain};lset('xyl_last',JSON.stringify({pn:n,pg:pg}));
   hideScr();$('title').classList.remove('on');
-  cur={bg:'',bgm:0,slots:{l:null,r:null}};stage.classList.remove('fxbw','fxbars');inGame=true;logs=[];hidden=false;
+  cur={bg:'',bgm:0,slots:{l:null,r:null}};stage.classList.remove('fxbw','fxbars','fxblood','fxflicker','fxglitch');inGame=true;logs=[];hidden=false;
   hideSlot('l');hideSlot('r');$('chs').classList.remove('on');
   if(window.XYL_AI_START){window.XYL_AI_START=false;if(window.XYL_AI&&window.XYL_AI.begin){window.XYL_AI.begin();return}}
   if(window.XYL_AI&&window.XYL_AI.begin)window.XYL_AI.begin();
@@ -625,7 +654,7 @@ document.querySelectorAll('#set .tab').forEach(function(t){t.onclick=function(e)
   document.querySelectorAll('#set .pane').forEach(function(p){p.classList.toggle('on',p.id===t.dataset.t)});
   if(t.dataset.t==='pT')startPreview();else stopPreview();
 }});
-var pvT=null,PV='九月的风里，还夹着一点没来得及收走的夏天。靠窗的位置上，常一江又睡着了。';
+var pvT=null,PV='九月的风里，还夹着一点没来得及收走的夏天。樱花道尽头，是新学期的第一天。';
 function startPreview(){
   stopPreview();var el=$('pvw'),i=0;el.textContent='';
   var sp=settings.spd>=100?0:Math.max(8,70-settings.spd*.62);
