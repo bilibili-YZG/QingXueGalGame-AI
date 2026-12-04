@@ -52,7 +52,7 @@ var CHARACTERS={
     persona:'学校里公认的编程高手，写代码、做小程序、搭学校系统都找他，同学们有软件问题第一个想到的就是他。平时话不多，冷静直接，爱讲技术梗；还懂一点 AI，会调模型、写提示词、拿 AI 工具折腾点小玩意。硬件一窍不通，电脑坏了别找他。',
     speech:'说话简短直接，爱用技术梗；聊起代码和 AI 滔滔不绝，别的就“嗯”“哦”。',
     refuse:'报错了。名字冲突，换一个。',
-    look:'黑发微乱，刘海遮半边眉毛，眼神有点困又很专注。不戴眼镜，平时也不拿手机。穿校服，脖子上挂着耳机，背个装笔记本的单肩包。站姿有点驼背，低头看屏幕那种，笑起来很淡，不笑的时候像在想代码。',
+    look:'黑发微乱，刘海遮半边眉毛，眼神有点困又很专注。不戴眼镜，平时也不拿手机。穿校服，脖子上挂着耳机，背个装笔记本的单肩包。站姿有点驼背，低头看屏幕那种，笑起来很淡，不笑的时候像在想代码。性转版是紫色长发双马尾（深色缎带扎起），发丝微乱，紫色眼睛，脖子上照样挂着黑色耳机。',
     rel:{},
     sprite:{type:'npc',expr:['nrm','hap','shy','sur','ann','irr','dis','cry'],swap:true}},
   zmy:{id:'zmy',name:'赵鸣远',short:'鸣远',role:'语文课代表',gender:'男',factions:['高二(4)班'],
@@ -119,6 +119,14 @@ var CHARACTERS={
     rel:{player:'同班同学，学习委员。'},
     states:'性转后是女生：黑色长发到肩膀，发尾微翘，额前一小撮碎发翘起来；一侧戴蓝色蝴蝶发夹，翅膀带花纹；圆脸，脸颊饱满；眉毛粗直；深棕色杏眼，眼尾微微下垂；抿嘴微笑；小麦色皮肤；白色拉链运动外套，胸口有圆形校徽，肩膀紫色拼接，内搭黑色高领衫；性格语气和男版一样。',
     sprite:{type:'npc',outfits:['sch'],expr:['nrm','hap','shy','sur','ann','irr','dis','cry'],swap:true}},
+  gmx:{id:'gmx',name:'郭梦宣',short:'梦宣',role:'高二(2)班学生·文艺委员',gender:'女',factions:['高二(2)班'],
+    persona:'高二(2)班文艺委员，喜欢画画，课间在本子角上画小人儿，班里的黑板报多半是她画的。文静慢热，轻声细语；心细，别人随口提过的小事都记得住；不太会拒绝人，答应的事都认真做完。熟了之后会小声吐槽，声音越小、话越毒。',
+    speech:'轻声细语，语速慢，开口前爱先“嗯——”想一下，句子短。口头禅：“没关系的。”“我都可以。”',
+    refuse:'嗯……我的名字，还是换一个吧。',
+    look:'黑色中短发，长度刚到肩膀，额前是薄薄的碎刘海，两颊边垂着细碎的发丝；皮肤白皙，脸型圆润、下巴不尖；眼睛圆润温和，眼神安静；穿白色拉链校服外套（袖子和侧摆是紫色拼接），里面是白色翻领衬衫。',
+    rel:{player:'高二(2)班的同学，不在一个班，偶尔因为黑板报和文艺活动碰到。',lsr:'同班同学。'},
+    states:'性转后是男生：黑色短发，额前碎刘海，皮肤白皙，脸型圆润、下巴不尖，眼睛圆润温和；左手腕有一根紫色编织手绳；穿同样的白色拉链校服外套（袖子和侧摆是紫色拼接），里面是白色翻领衬衫；性格语气和女版一样文静，话更少。',
+    sprite:{type:'npc',outfits:['sch'],expr:['nrm','hap','shy','sur','ann','irr','dis','cry'],swap:true}},
   gp:{id:'gp',name:'常爷爷',short:'爷爷',role:'常家豆浆铺掌柜',gender:'男',factions:[],
     persona:'常家豆浆铺的爷爷，凌晨四点就开灶磨豆浆。和蔼、爱留老照片（比如“一江五岁踩板凳磨豆浆那张”），爱给客人加蛋、加豆浆。铺子是家里的根。',
     speech:'慢悠悠、笑呵呵，爱讲“一江小时候”。',
@@ -155,7 +163,7 @@ var CHARACTERS={
     rel:{},
     sprite:{type:'npc',expr:['nrm','hap','shy','sur','ann','irr','dis','cry']}},
   msh:{id:'msh',name:'🐴',short:'🐴',role:'英语教师',gender:'女',factions:['教师'],
-    persona:'英语教师。平时温和耐心、从不发火；背地里控制欲极强、记仇，擅长挑拨离间，让别人替她动手，自己永远站在“受害者”那一边。和🗡️是恋人（师生恋），被学生会检举后把关系藏了起来，但没有分手；她对🗡️是恋人的亲近、占有欲和护着，跟对郑老师、刘老师那种上级口吻完全不同。',
+    persona:'英语教师。平时温和耐心、从不发火；背地里控制欲极强、记仇，擅长挑拨离间，让别人替她动手，自己永远站在“受害者”那一边。和🗡️是恋人（师生恋），被学生会检举后把关系藏了起来，但没有分手；她对🗡️是恋人的亲近、占有欲和护着，跟对郑老师、刘老师那种上级口吻完全不同。反派线里她不躲不藏：藏的只是恋情，人可不藏——她行事张扬、猖狂，仗着教师身份当面施压、挑拨、拉拢，根本不怕被人看见，越是人多越敢来劲。',
     speech:'平时温和耐心，口头禅是“老师都是为你好。”“这事可别往外说。”',
     refuse:'老师都是为你好，这名字啊，还是换一个吧。',
     look:'棕色齐耳短发、左侧一撮碎发遮住半边眉毛、细长眼睛笑起来眯成缝、浅灰色连帽外套+白色高领衫、左手无名指银戒指（转戒指是动心思的习惯动作）。',
@@ -167,7 +175,7 @@ var AI_FACTIONS=['高二(4)班','高二(2)班','教师','戏剧社','超自然�
 /* 说话人代号 -> 角色 id（AI 输出的 speaker 用这个） */
 var SPEAKER_MAP={C:'cyj',P:'player',ljy:'ljy',yxk:'yxk',lxt:'lxt',ctr:'ctr',zny:'zny',zmy:'zmy',wym:'wym',zzy:'zzy',gp:'gp',hu:'hu',dean:'dean',
 /* 性转版代号没有独立条目：AI 写成 ljyx/zmyx 之类时按原角色算，台词才不会被降级成旁白 */
-ljyx:'ljy',yxkx:'yxk',lxtx:'lxt',ctrx:'ctr',znyx:'zny',zmyx:'zmy',wymx:'wym',zzyx:'zzy',lsr:'lsr',lsrx:'lsr',tqz:'tqz',tqzx:'tqz',wzw:'wzw',wzwx:'wzw',zab:'zab',zabx:'zab',xjt:'xjt',xjtx:'xjt',playerx:'player',zyj:'zyj',lg:'lg',msh:'msh'};
+ljyx:'ljy',yxkx:'yxk',lxtx:'lxt',ctrx:'ctr',znyx:'zny',zmyx:'zmy',wymx:'wym',zzyx:'zzy',lsr:'lsr',lsrx:'lsr',tqz:'tqz',tqzx:'tqz',wzw:'wzw',wzwx:'wzw',zab:'zab',zabx:'zab',xjt:'xjt',xjtx:'xjt',gmx:'gmx',gmxx:'gmx',playerx:'player',zyj:'zyj',lg:'lg',msh:'msh'};
 var EXPRESSIONS=['nrm','hap','shy','sur','ann','irr','dis','cry'];
 /* 每个 NPC 可用的表情（按实际立绘文件） */
-var NPC_EXPR={player:['nrm','hap','shy','sur','ann','irr','dis','cry'],ljy:['nrm','hap','shy','sur','ann','irr','dis','cry'],yxk:['nrm','hap','shy','sur','ann','irr','dis','cry'],lxt:['nrm','hap','shy','sur','ann','irr','dis','cry'],ctr:['nrm','hap','shy','sur','ann','irr','dis','cry'],zny:['nrm','hap','shy','sur','ann','irr','dis','cry'],zmy:['nrm','hap','shy','sur','ann','irr','dis','cry'],wym:['nrm','hap','shy','sur','ann','irr','dis','cry'],zzy:['nrm','hap','shy','sur','ann','irr','dis','cry'],lsr:['nrm','hap','shy','sur','ann','irr','dis','cry'],tqz:['nrm','hap','shy','sur','ann','irr','dis','cry'],wzw:['nrm','hap','shy','sur','ann','irr','dis','cry'],zab:['nrm','hap','shy','sur','ann','irr','dis','cry'],xjt:['nrm','hap','shy','sur','ann','irr','dis','cry'],gp:['nrm','hap','shy','sur','ann','irr','dis','cry'],hu:['nrm','hap','shy','sur','ann','irr','dis','cry'],dean:['nrm','hap','shy','sur','ann','irr','dis','cry'],zyj:['nrm','hap','shy','sur','ann','irr','dis','cry'],lg:['nrm','hap','shy','sur','ann','irr','dis','cry'],msh:['nrm','hap','shy','sur','ann','irr','dis','cry']};
+var NPC_EXPR={player:['nrm','hap','shy','sur','ann','irr','dis','cry'],ljy:['nrm','hap','shy','sur','ann','irr','dis','cry'],yxk:['nrm','hap','shy','sur','ann','irr','dis','cry'],lxt:['nrm','hap','shy','sur','ann','irr','dis','cry'],ctr:['nrm','hap','shy','sur','ann','irr','dis','cry'],zny:['nrm','hap','shy','sur','ann','irr','dis','cry'],zmy:['nrm','hap','shy','sur','ann','irr','dis','cry'],wym:['nrm','hap','shy','sur','ann','irr','dis','cry'],zzy:['nrm','hap','shy','sur','ann','irr','dis','cry'],lsr:['nrm','hap','shy','sur','ann','irr','dis','cry'],tqz:['nrm','hap','shy','sur','ann','irr','dis','cry'],wzw:['nrm','hap','shy','sur','ann','irr','dis','cry'],zab:['nrm','hap','shy','sur','ann','irr','dis','cry'],xjt:['nrm','hap','shy','sur','ann','irr','dis','cry'],gmx:['nrm','hap','shy','sur','ann','irr','dis','cry'],gp:['nrm','hap','shy','sur','ann','irr','dis','cry'],hu:['nrm','hap','shy','sur','ann','irr','dis','cry'],dean:['nrm','hap','shy','sur','ann','irr','dis','cry'],zyj:['nrm','hap','shy','sur','ann','irr','dis','cry'],lg:['nrm','hap','shy','sur','ann','irr','dis','cry'],msh:['nrm','hap','shy','sur','ann','irr','dis','cry']};
