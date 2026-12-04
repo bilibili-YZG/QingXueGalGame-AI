@@ -303,11 +303,11 @@ function slotDim(w){
 }
 
 /* ---- 立绘预载：缺图的先标记为坏图，之后不再请求 ---- */
-var NPN={ljy:'李佳瑜',yxk:'杨小焜',lxt:'刘馨桐',ctr:'陈天睿',zny:'张宁远',zmy:'赵鸣远',wym:'闻一鸣',zzy:'赵子一',lsr:'李思睿',tqz:'仝启正',wzw:'王子文',gp:'常爷爷'};
+var NPN={ljy:'李佳瑜',yxk:'杨小焜',lxt:'刘馨桐',ctr:'陈天睿',zny:'张宁远',zmy:'赵鸣远',wym:'闻一鸣',zzy:'赵子一',lsr:'李思睿',tqz:'仝启正',wzw:'王子文',zab:'张奥博',xjt:'邢进涛',gp:'常爷爷'};
 var NBAD={};
 /* 同学立绘预载：缺图的先标记为坏图，之后不再请求 */
-var NPC_PRELOAD={"ljy": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "ljyx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "yxk": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "yxkx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "lxt": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "lxtx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "ctr": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "ctrx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zny": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "znyx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zmy": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zmyx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "wym": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "wymx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zzy": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zzyx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "lsr": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "lsrx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "tqz": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "tqzx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "wzw": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "wzwx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "gp": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "gpx": [], "hu": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "dean": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "player": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "playerx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"]};
-var NPC_X=["ljy", "yxk", "lxt", "ctr", "zny", "zmy", "wym", "zzy", "lsr", "tqz", "wzw"];
+var NPC_PRELOAD={"ljy": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "ljyx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "yxk": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "yxkx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "lxt": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "lxtx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "ctr": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "ctrx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zny": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "znyx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zmy": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zmyx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "wym": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "wymx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zzy": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zzyx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "lsr": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "lsrx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "tqz": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "tqzx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "wzw": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "wzwx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zab": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zabx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "xjt": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "xjtx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "gp": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "gpx": [], "hu": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "dean": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "player": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "playerx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"]};
+var NPC_X=["ljy", "yxk", "lxt", "ctr", "zny", "zmy", "wym", "zzy", "lsr", "tqz", "wzw", "zab", "xjt"];
 setTimeout(function(){Object.keys(NPC_PRELOAD).forEach(function(id){NPC_PRELOAD[id].forEach(function(e){
   var n='spr_'+id+'_'+((id==='player'||id==='playerx')?'cas':'sch')+'_'+e,i=new Image();i.onerror=function(){NBAD[n]=1};i.src=img(n)})});
   NPC_X.forEach(function(id){var nx='spr_'+id+'x_sch_nrm',im=new Image();im.onerror=function(){NBAD[nx]=1};im.src=img(nx)});},1200);
@@ -390,10 +390,10 @@ function updHud(){
 var hudPinLocal='cyj';
 function hudPinGet(){if(window.XYL_AI&&window.XYL_AI.getHudPin){var p=window.XYL_AI.getHudPin();if(p)return p}return hudPinLocal}
 function hudPinSet(id){hudPinLocal=id;if(window.XYL_AI&&window.XYL_AI.setHudPin)window.XYL_AI.setHudPin(id);updHud()}
-/* 好感页面十二页签：常一江 + 十一位同学（常爷爷不是攻略对象，没有好感度）。
+/* 好感页面十三页签：常一江 + 十二位同学（常爷爷不是攻略对象，没有好感度）。
    副可攻略的好感档位与主角刻度相同（-16~72），描述里 {N} 换成角色名。
    每个页签旁边有个钉按钮：点一下把这个人钉到左上角（📌），再点取消回默认（常一江）。 */
-var AFF_TABS=['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy','wym','lsr','tqz','wzw'],affTab='cyj';
+var AFF_TABS=['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy','wym','lsr','tqz','wzw','zab'],affTab='cyj';
 var LV2=[[0,'刚认识','{N}只知道你是班里的新同学。'],[10,'熟悉起来','{N}见到你会主动打招呼了。'],[22,'好朋友','{N}遇到事会第一个想到你。'],[34,'亲近','你们之间已经不需要太多解释。'],[48,'心动','{N}看你的时候，耳尖会悄悄变红。'],[62,'非你不可','这一年里，你是{N}最重要的人。']];
 var LVN2=[[-99,'彻底决裂','{N}看到你就绕开走。'],[-12,'厌恶','{N}对你只剩下冷脸。'],[-7,'互相无视','你们说话的次数，一只手数得过来。'],[-3,'嫌弃','{N}看你的眼神里多了几分不耐烦。']];
 function lvOfSub(a){var r=LV2[0];if(a<0){r=LVN2[0];LVN2.forEach(function(l){if(a>=l[0])r=l});return r}LV2.forEach(function(l){if(a>=l[0])r=l});return r}
@@ -406,7 +406,7 @@ function affSpriteFor(id,a){
   if(!NBAD[fb])return fb;
   return null; /* 立绘全缺（比如还没发图的新角色）：别返回已知的坏文件名，调用方直接藏起立绘位 */
 }
-/* 好感页签是动态生成的（AFF_TABS 十二个人，每人一个页签 + 一个钉按钮）。 */
+/* 好感页签是动态生成的（AFF_TABS 十三个人，每人一个页签 + 一个钉按钮）。 */
 function renderAffTabs(){
   var tabs=$('affTabs');if(!tabs)return;
   tabs.innerHTML='';
@@ -546,6 +546,9 @@ $('pn').addEventListener('keydown',function(e){if(e.key==='Enter'){this.blur()}}
 $('sGo').onclick=function(){
   var n=$('pn').value.trim();
   if(!n){toast('请先设置你的名字',1);$('pn').style.outline='2px solid #ff9fbd';$('pn').focus();return}
+  /* 主角起名不得与角色重名（全名或小名，精确匹配）：冲突时由该角色用自己的口吻拒绝 */
+  var hit=null;for(var k in CHARACTERS){if(k==='player')continue;var c=CHARACTERS[k];if(n===c.name||n===c.short){hit=c;break}}
+  if(hit){toast(hit.name+'：'+(hit.refuse||'这个名字已经有人用了，换一个吧。'),1);$('pn').style.outline='2px solid #ff9fbd';$('pn').focus();return}
   $('pn').style.outline='';$('pn').blur();
   V={pn:n,pg:pg,sex:'b'};lset('xyl_last',JSON.stringify({pn:n,pg:pg}));
   hideScr();$('title').classList.remove('on');

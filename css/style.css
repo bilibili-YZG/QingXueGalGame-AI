@@ -257,7 +257,12 @@ body{background:#0c0a1a;color:var(--paper);font-family:var(--f-ui);overflow:hidd
 .opt>label,.opt>span{font:500 22px var(--f-ui);color:var(--lav2)}
 .opt .val{font-size:18px;color:var(--gold);min-width:110px;display:inline-block;text-align:right}
 .rng{display:flex;align-items:center;gap:16px}
-.rng input{width:380px;accent-color:var(--sakura);height:30px}
+.rng input{flex:1;min-width:120px;width:auto;-webkit-appearance:none;appearance:none;background:transparent;accent-color:var(--sakura);height:30px;touch-action:none;cursor:pointer}
+/* 滑杆手感：轨道加粗、滑块做大好抓；横拖只归滑杆，不抢面板滚动 */
+.rng input::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:rgba(255,255,255,.28)}
+.rng input::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:28px;height:28px;border-radius:50%;background:var(--sakura);border:2px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.45);cursor:pointer}
+.rng input::-moz-range-track{height:8px;border-radius:4px;background:rgba(255,255,255,.28)}
+.rng input::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:var(--sakura);border:2px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.45);cursor:pointer}
 .opt .seg button{font-size:19px;width:auto;padding:8px 20px}
 .opt .note{grid-column:2;font-size:16px;color:rgba(233,227,255,.6);margin-top:-10px;line-height:1.5}
 #pvw{position:relative;border-radius:16px;border:2px solid rgba(185,169,255,.6);padding:22px 28px;font-size:var(--fs);line-height:1.62;min-height:calc(var(--fs)*1.62*2 + 48px);background:linear-gradient(180deg,rgba(43,35,84,calc(.84*var(--boxa))),rgba(28,22,56,calc(.92*var(--boxa)))),url("assets/01_classroom_day.webp") center/cover;max-width:760px}
@@ -321,7 +326,9 @@ body{background:#0c0a1a;color:var(--paper);font-family:var(--f-ui);overflow:hidd
 #stage.mob .opt>label,#stage.mob .opt>span{font-size:26px}
 #stage.mob .opt .seg button{font-size:24px;padding:12px 22px}
 #stage.mob .opt .note{font-size:20px}
-#stage.mob .rng input{width:400px;height:44px}
+#stage.mob .rng input{height:44px}
+#stage.mob .rng input::-webkit-slider-thumb{width:34px;height:34px}
+#stage.mob .rng input::-moz-range-thumb{width:34px;height:34px}
 #stage.mob .dbtn{font-size:24px;padding:14px 26px}
 #stage.mob .hint{font-size:21px}
 #stage.mob .lvd{font-size:23px}#stage.mob .chip{font-size:21px}#stage.mob .sub{font-size:24px}
@@ -717,3 +724,36 @@ body{background:#0c0a1a;color:var(--paper);font-family:var(--f-ui);overflow:hidd
 #aiFree{flex-wrap:wrap}
 #stage:not(:has(#menu.on)) #aiFree .dup{display:block}
 #stage:not(:has(#menu.on)) #aiFree input{flex-basis:100%}
+
+/* ===== 角色锁（开局面板）===== */
+.ai-locks{display:flex;flex-direction:column;gap:6px;flex:1}
+.ai-lock-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ai-lock-row b{min-width:90px;font-size:16px;color:var(--paper)}
+.ai-lock-row .dbtn{padding:4px 12px;font-size:14px;border-radius:999px}
+.ai-lock-row .dbtn.on{background:#b9a9ff;color:#1c1638;border-color:#b9a9ff}
+.ai-lock-eff{font-size:14px;color:rgba(233,227,255,.65)}
+/* ===== 鉴赏阁：势力筛选 + 两性子页面 ===== */
+.spr-factions{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
+.spr-factions button{padding:6px 14px;border-radius:999px;border:1.5px solid rgba(185,169,255,.5);background:rgba(255,255,255,.04);color:#e9e3ff;font:600 15px var(--f-ui);cursor:pointer}
+.spr-factions button.on{background:#d8a7e8;color:#1c1638;border-color:#d8a7e8}
+.spr-vers{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.spr-vers button{padding:8px 18px;border-radius:12px;border:1.5px solid rgba(185,169,255,.5);background:rgba(255,255,255,.04);color:#e9e3ff;font:600 16px var(--f-ui);cursor:pointer}
+.spr-vers button small{opacity:.7;font-weight:400}
+.spr-vers button.on{background:#b9a9ff;color:#1c1638;border-color:#b9a9ff}
+/* ===== 更新公告 ===== */
+.ann-item{margin-bottom:28px;padding:20px 22px;border:2px solid rgba(185,169,255,.35);border-radius:18px;background:rgba(20,16,40,.55)}
+.ann-item h3{font-size:22px;margin:0 0 12px}
+.ann-item h3 small{font-size:15px;color:rgba(233,227,255,.6);font-weight:400}
+.ann-figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.ann-fig{margin:0}
+.ann-fig img{width:100%;aspect-ratio:1/1;object-fit:cover;object-position:center 20%;display:block;border-radius:14px;border:2px solid rgba(185,169,255,.3)}
+.ann-fig figcaption{margin-top:8px;font-size:16px;line-height:1.6;color:rgba(233,227,255,.9)}
+/* ===== 药水面板：锁了的行灰掉点不了 ===== */
+.rwi:disabled{opacity:.55;cursor:not-allowed}
+.rwi:disabled:hover,.rwi:disabled:active{background:rgba(255,255,255,.05)}
+/* ===== 角色锁伸缩区：默认收起，点开才展开，别平铺占地方 ===== */
+.ai-lock-sec{margin:10px 0}
+.ai-lock-toggle{width:100%;text-align:left;font-size:17px;padding:10px 16px}
+.ai-lock-toggle.on{background:#b9a9ff;color:#1c1638;border-color:#b9a9ff}
+.ai-lock-toggle span{opacity:.75;font-size:15px}
+#aiLockBody{margin-top:10px}

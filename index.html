@@ -62,6 +62,7 @@
       <button class="btn" id="bPlotLog">📖 剧情记录</button>
       <button class="btn" id="bAiGal">🖼 AI CG 鉴赏</button>
       <button class="btn" id="bSprGal">🎨 鉴赏阁</button>
+      <button class="btn" id="bAnnounce">📢 更新公告</button>
       <button class="btn" id="bAch">成就</button>
       <button class="btn" id="bSet">设置</button>
     </div>
@@ -80,6 +81,8 @@
   <div class="scr" id="aiSetup"><div class="panel"><button class="mb x" data-close="aiSetup">关闭 ✕</button><h2>AI 模式 · 选择开局</h2>
     <div class="hint">AI 会现编一个全新的随机故事（不走原剧本）。三种开局方式：AI 现编、自己写、固定开局随机抽；也可以继续上次没讲完的 AI 故事。</div>
     <div class="row ai-mode-row"><button class="btn ai-mode on" id="aiModeAI" style="width:170px">🤖 AI 现编</button><button class="btn ai-mode" id="aiModeCustom" style="width:170px">✍️ 自己写开局</button><button class="btn ai-mode" id="aiModeFixed" style="width:170px">🎲 固定开局</button></div>
+    <div class="ai-lock-sec"><button class="btn ai-lock-toggle" id="aiLockToggle">🔒 角色锁 <span id="aiLockCount"></span></button>
+    <div id="aiLockBody" style="display:none"><div class="hint">开局前锁角色：锁原版 = 开局就是性转版、不可变回；锁性转版 = 不可变性；两版都锁 = 本局不出场。主角两版不能都锁。</div><div id="aiCharLocks" class="ai-locks"></div></div></div>
     <div id="aiCustomBox" style="display:none">
       <div class="row"><label for="aiCustomPlace">场景</label><select id="aiCustomPlace" style="flex:1"></select></div>
       <div class="row" style="align-items:flex-start"><label>在场角色</label><div id="aiCustomChars" class="ai-chars"></div></div>
@@ -96,14 +99,20 @@
     <div id="aiGalGrid" class="gal"></div>
   </div></div>
   <div class="scr" id="aiSprGal"><div class="panel"><button class="mb x" data-close="aiSprGal">关闭 ✕</button><h2>🎨 鉴赏阁</h2>
-    <div class="hint">全部角色的立绘都在这里：按角色分组，性转版单独成组。点一张看大图，还能换表情；没有的表情是灰的。</div>
+    <div class="hint">全部角色的立绘都在这里：一个角色一个页签，两性是同一角色的子页面（原版/性转版切换）；上面可以按势力筛选。点一张看大图，还能换表情；没有的表情是灰的。</div>
+    <div id="aiSprFactions" class="spr-factions"></div>
     <div id="aiSprTabs" class="spr-tabs"></div>
+    <div id="aiSprVers" class="spr-vers"></div>
     <div id="aiSprList"></div>
     <div id="aiSprView" style="display:none">
       <div class="row" style="align-items:center"><button class="dbtn" id="aiSprBack">← 返回列表</button><b id="aiSprCap" class="spr-cap"></b><button class="dbtn" id="aiSprReset">重置 1x</button></div>
       <div class="spr-view-img"><img id="aiSprImg" alt="" draggable="false"></div>
       <div id="aiSprExprs" class="spr-exprs"></div>
     </div>
+  </div></div>
+  <div class="scr" id="aiAnnounce"><div class="panel"><button class="mb x" data-close="aiAnnounce">关闭 ✕</button><h2>📢 更新公告</h2>
+    <div class="hint">版本更新、新功能和活动都在这里：每条公告下面配图和文字。</div>
+    <div id="aiAnnounceList"></div>
   </div></div>
   <div class="scr" id="aiItems"><div class="panel"><button class="mb x" data-close="aiItems">关闭 ✕</button><h2>🎒 道具</h2>
     <div class="hint" style="margin-bottom:12px">AI 给你的道具都在这里：点一张看大图。道具会跟着 AI 存档保存；回溯到更早的回合时，之后才得到的道具会消失。</div>
@@ -289,6 +298,7 @@
 <script src="js/data/characters.js"></script>
 <script src="js/data/story-bible.js"></script>
 <script src="js/data/ai-assets.js"></script>
+<script src="js/data/announcements.js"></script>
 <script src="js/ai-config.js"></script>
 <script src="js/ai-tools.js"></script>
 <script src="js/ai-engine.js"></script>

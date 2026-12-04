@@ -107,10 +107,18 @@ if(t)t.textContent=title;
 card.classList.add('on');
 card.onclick=function(){card.classList.remove('on')};
 }
-/* ---- 随机开局 ---- */
+/* ---- 随机开局 ----
+   固定开局：锁了两版（消失）的角色不能在场，抽到的开局里有消失的人就过滤掉，全是消失的人就重抽。 */
 function aiPickOpening(){
-var i=Math.floor(Math.random()*RANDOM_OPENINGS.length);
-return RANDOM_OPENINGS[i];
+var gone=aiGoneCharIds();
+for(var t=0;t<20;t++){
+var o=RANDOM_OPENINGS[Math.floor(Math.random()*RANDOM_OPENINGS.length)];
+var chars=(o.chars||[]).filter(function(id){return gone.indexOf(id)<0});
+if(chars.length){var c={};for(var k in o)c[k]=o[k];c.chars=chars;return c}
+}
+var o2=RANDOM_OPENINGS[Math.floor(Math.random()*RANDOM_OPENINGS.length)];
+var c2={};for(var k in o2)c2[k]=o2[k];c2.chars=(o2.chars||[]).filter(function(id){return gone.indexOf(id)<0});
+return c2;
 }
 function aiOpeningText(o){
 var names=(o.chars||[]).map(function(id){return CHARACTERS[id]?CHARACTERS[id].name:id}).join('、');
@@ -120,7 +128,8 @@ return '\n开场事件：'+(o.event||'')+'\n在场：'+names+'\n'+(o.hook||'');
 /* ---- 新局 / 继续 ---- */
 function aiNewState(pn,pg,opening){
 return {v:1,pn:pn,pg:pg,sex:'b',aff:{cyj:0,ljy:0,yxk:0,lxt:0,ctr:0,zny:0,zmy:0,zzy:0},rel:{},affCap:{},affCapCount:{},chapters:[],phoneMsgs:[],closeUp:false,fxbw:false,fxbars:false,aiAchLastTurn:0,bg:'07_school_gate_sakura',bgm:'Upbeat1',weather:'clear',time:'morning',
-gameDate:'2026-09-01',timeSlot:'morning', /* 游戏内时钟：开局 2026-09-01（周二）早上；字段名和默认值是和工具组约定好的，别改 */
+gameDate:'2026-09-01',timeSlot:'morning',clockMin:480, /* 游戏内时钟：开局 2026-09-01（周二）早上 8:00；每回合自动走 15 分钟 */
+charLock:{}, /* 角色锁：{id:{pre,post}}，pre=锁原版（开局即性转、不可变回），post=锁性转版（不可变性），两版都锁=本局不存在；开局前在开局面板里设，aiStartFromOpening 时应用 */
 slots:[],hudPin:'cyj',
 scene:'开场',turn:0,seed:opening.id+'-'+Date.now(),opening:opening.id,
 openingText:aiOpeningText(opening),history:[],summary:'',memos:[],swp:(pg==='f'?{player:true}:{}),met:{},ended:false,cgCount:0,endings:[],epiFrom:null,endingPlan:null,
@@ -153,11 +162,11 @@ if(!Array.isArray(s.genderLog))s.genderLog=[]; /* 旧存档没有变性记录时
 if(!Array.isArray(s.lastToolCalls))s.lastToolCalls=[]; /* 旧存档没有上回合操作记录时补上 */
 if(!Array.isArray(s.midChoices))s.midChoices=[]; /* 旧存档没有中途选择记录时补上 */
 if(!s.aff)s.aff={}; /* 旧存档没有新同学的好感度时默认 0，不报错 */
-['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy','wym','lsr','tqz','wzw'].forEach(function(id){if(typeof s.aff[id]!=='number')s.aff[id]=0});
+['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy','wym','lsr','tqz','wzw','zab'].forEach(function(id){if(typeof s.aff[id]!=='number')s.aff[id]=0});
 if(!s.rel)s.rel={}; /* 旧存档没有关系阶段时默认全是“同学” */
 if(!s.affCap)s.affCap={}; /* 旧存档没有好感上限时默认 72 */
 if(!s.affCapCount)s.affCapCount={}; /* 旧存档没有上限调整次数时默认 0 次 */
-['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy','wym','lsr','tqz','wzw'].forEach(function(id){var _cp=(typeof s.affCap[id]==='number')?s.affCap[id]:72;if(s.aff[id]>_cp)s.aff[id]=_cp}); /* 上限调低后存档里的好感不能超过新上限 */
+['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy','wym','lsr','tqz','wzw','zab'].forEach(function(id){var _cp=(typeof s.affCap[id]==='number')?s.affCap[id]:72;if(s.aff[id]>_cp)s.aff[id]=_cp}); /* 上限调低后存档里的好感不能超过新上限 */
 if(!Array.isArray(s.chapters))s.chapters=[]; /* 旧存档没有章节列表时补上 */
 if(!Array.isArray(s.phoneMsgs))s.phoneMsgs=[]; /* 旧存档没有手机消息时补上 */
 if(!Array.isArray(s.promises))s.promises=[]; /* 旧存档没有约定时补上 */
@@ -170,28 +179,41 @@ if(!s.weather||(typeof AI_WEATHER!=='undefined'&&AI_WEATHER.indexOf(s.weather)<0
 if(!s.time||(typeof AI_TIME!=='undefined'&&AI_TIME.indexOf(s.time)<0))s.time='noon';
 if(!s.gameDate||!/^\d{4}-\d{2}-\d{2}$/.test(s.gameDate))s.gameDate='2026-09-01'; /* 旧存档没有时钟字段：日期默认从 2026-09-01 起算，别崩 */
 if(!s.timeSlot||(typeof AI_TIME!=='undefined'&&AI_TIME.indexOf(s.timeSlot)<0))s.timeSlot=(s.time&&(typeof AI_TIME==='undefined'||AI_TIME.indexOf(s.time)>=0))?s.time:'morning'; /* 旧存档的时段跟它原来的时间走，没有就默认早上 */
+if(typeof s.clockMin!=='number'||isNaN(s.clockMin))s.clockMin=(typeof AI_SLOT_CANON!=='undefined'&&AI_SLOT_CANON[s.timeSlot])||480; /* 旧存档没有分钟数时按时段落到 canonical 时间（早上 8:00 / 中午 12:30 / 黄昏 17:30 / 晚上 20:00） */
+if(!s.charLock||typeof s.charLock!=='object')s.charLock={}; /* 旧存档没有角色锁时默认没锁 */
 if(!Array.isArray(s.slots)){s.slots=[]; /* 旧存档只有 cy/np 时，第一次用 aiSlots() 就地迁移成双槽位 */}
 s.busy=false; /* 读档永远从“不在回合中”开始 */
 return s}catch(e){return null}
 }
-/* ---- 游戏内时钟：AIS.gameDate（YYYY-MM-DD，默认 2026-09-01）+ AIS.timeSlot（morning/noon/sunset/night，默认 morning）----
-   每回合推进一个时段：早上→中午→黄昏→晚上→下一天早上（日期+1）；setWeather 改了时间，时钟跟着走，不额外推进。
-   AIS.time 是老字段（天气滤镜/剧情记录用），推进时一起同步，别各走各的。
+/* ---- 游戏内时钟：AIS.gameDate（YYYY-MM-DD，默认 2026-09-01）+ AIS.timeSlot（morning/noon/sunset/night，默认 morning）+ AIS.clockMin（当天分钟数 0~1439，默认 480=早上 8:00）----
+   时间每回合自动走 15 分钟：clockMin+15，跨天则日期+1；时段由 clockMin 推，滤镜跟着走。
+   AI 用 setTime 跳大段时 clockMin 已被拨到对应时段的 canonical 时间，这里只接着往后走，不冲突。
+   setWeather 改 time 只改滤镜、不动 clockMin，【当前时间】以 clockMin 为准。
+   AIS.time 是老字段（天气滤镜/剧情记录用），时段变化且滤镜之前跟着时钟走时才同步，别把 AI 用 setWeather 特意换的滤镜时段盖回去。
    字段名和默认值是和工具组约定好的，别改；setTime（工具组）改完时钟后调 XYL_AI.syncDateHud 刷新 HUD。 */
 var AI_SLOT_ORDER=['morning','noon','sunset','night'];
 var AI_SLOT_NAME={morning:'早上',noon:'中午',sunset:'黄昏',night:'晚上'};
+var AI_SLOT_CANON={morning:480,noon:750,sunset:1050,night:1200}; /* setTime 拨时段时 clockMin 落到的分钟数：早上 8:00 / 中午 12:30 / 黄昏 17:30 / 晚上 20:00 */
 var AI_WEEKDAY=['周日','周一','周二','周三','周四','周五','周六'];
+function aiSlotFromMin(m){if(m>=300&&m<720)return 'morning';if(m>=720&&m<1020)return 'noon';if(m>=1020&&m<1140)return 'sunset';return 'night'}
+function aiClockText(){
+if(!AIS)return '';
+var m=(typeof AIS.clockMin==='number'&&!isNaN(AIS.clockMin))?AIS.clockMin:480;
+var h=Math.floor(m/60),mm=m%60;
+return h+':'+(mm<10?'0':'')+mm;
+}
 function aiEnsureClock(){
 if(!AIS)return;
 if(!AIS.gameDate||!/^\d{4}-\d{2}-\d{2}$/.test(AIS.gameDate))AIS.gameDate='2026-09-01';
 if(AI_SLOT_ORDER.indexOf(AIS.timeSlot)<0)AIS.timeSlot=(AIS.time&&AI_SLOT_ORDER.indexOf(AIS.time)>=0)?AIS.time:'morning';
 if(!AIS.time||AI_SLOT_ORDER.indexOf(AIS.time)<0)AIS.time=AIS.timeSlot;
+if(typeof AIS.clockMin!=='number'||isNaN(AIS.clockMin))AIS.clockMin=AI_SLOT_CANON[AIS.timeSlot]||480;
 }
 function aiDateText(){
 if(!AIS||!AIS.gameDate)return '';
 var p=String(AIS.gameDate).split('-'),m=+p[1],d=+p[2],wd='';
 try{var dt=new Date(+p[0],m-1,d);wd=AI_WEEKDAY[dt.getDay()]||''}catch(e){}
-return m+'月'+d+'日'+(wd?' '+wd:'')+'·'+(AI_SLOT_NAME[AIS.timeSlot]||'');
+return m+'月'+d+'日'+(wd?' '+wd:'')+'·'+(AI_SLOT_NAME[AIS.timeSlot]||'')+' '+aiClockText();
 }
 function aiSyncDateHud(){
 var el=aiEl('dateHud');if(!el)return;
@@ -201,12 +223,26 @@ if(on)el.textContent=aiDateText();
 }
 /* （syncDateHud 的桥接挂在文件末尾接线块里，那里有 typeof window 守卫；顶层直接写会在无 window 的 vm 测试里炸） */
 function aiAdvanceClock(turn,prevTime){
-/* 时间不再自动走：只跟 setWeather 改过的时间走；推进/跳时间全由 AI 用 setTime 决定 */
+/* 时间每回合自动走 15 分钟：clockMin+15，跨天日期+1；时段由 clockMin 推。
+   AI 用 setTime 跳大段时 clockMin 已被拨过去，这里只接着往后走，不冲突。 */
 aiEnsureClock();
-if(AIS.time&&AIS.time!==prevTime){
-AIS.timeSlot=AIS.time;
+if(typeof AIS.clockMin!=='number'||isNaN(AIS.clockMin))AIS.clockMin=AI_SLOT_CANON[AIS.timeSlot]||480;
+var oldSlot=AIS.timeSlot;
+var filterWasSynced=(AIS.time===oldSlot); /* 滤镜之前跟着时钟走，时段变了才同步滤镜；AI 用 setWeather 特意换的滤镜时段别盖回去 */
+AIS.clockMin+=15;
+if(AIS.clockMin>=1440){
+AIS.clockMin-=1440;
+var p=String(AIS.gameDate).split('-'),dt=new Date(+p[0],+p[1]-1,+p[2]);
+dt.setDate(dt.getDate()+1);
+AIS.gameDate=dt.getFullYear()+'-'+(dt.getMonth()+1<10?'0':'')+(dt.getMonth()+1)+'-'+(dt.getDate()<10?'0':'')+dt.getDate();
 }
-AIS.time=AIS.timeSlot; /* 老字段跟着走：滤镜和剧情记录的“时间”都按这个 */
+var ns=aiSlotFromMin(AIS.clockMin);
+AIS.timeSlot=ns;
+if(ns!==oldSlot&&filterWasSynced){
+AIS.time=ns;
+var B=aiBridge();
+if(B.setWeather)B.setWeather(AIS.weather||'clear',ns);
+}
 aiSyncDateHud();
 }
 /* ---- 打字机（复刻剧本模式的手感）----
@@ -832,54 +868,127 @@ d.onclick=function(e){e.stopPropagation();aiShowCG(c.url,c.moment||'')};
 g.appendChild(d);
 });
 }
+/* ---- 更新公告 ----
+   数据在 js/data/announcements.js 的 AI_ANNOUNCEMENTS 里，每条 {id, title, date, items:[{img, caption}]}；
+   img 放在 assets/announce/ 里，caption 是图下面配的一句话。想发公告时往数组里加一条就行，不用改代码。
+   现在数组是空的，面板只显示“暂无公告”，等用户后期让推公告时再填内容。 */
+function aiRenderAnnounce(){
+var list=aiEl('aiAnnounceList');if(!list)return;
+var anns=(typeof AI_ANNOUNCEMENTS!=='undefined')?AI_ANNOUNCEMENTS:[];
+list.innerHTML='';
+if(!anns.length){list.innerHTML='<p class="hint">暂无公告。</p>';return}
+anns.forEach(function(a){
+var sec=document.createElement('div');sec.className='ann-item';
+var h=document.createElement('h3');h.textContent=a.title||'更新公告';
+if(a.date){var sm=document.createElement('small');sm.textContent='　'+a.date;h.appendChild(sm)}
+sec.appendChild(h);
+var figs=document.createElement('div');figs.className='ann-figs';
+(a.items||[]).forEach(function(it){
+var fig=document.createElement('figure');fig.className='ann-fig';
+var im=document.createElement('img');im.loading='lazy';im.alt=it.caption||a.title||'';im.src=it.img||'';
+fig.appendChild(im);
+if(it.caption){var cap=document.createElement('figcaption');cap.textContent=it.caption;fig.appendChild(cap)}
+figs.appendChild(fig);
+});
+sec.appendChild(figs);
+list.appendChild(sec);
+});
+}
+function aiAnnounceOpen(){
+aiRenderAnnounce();
+var B=aiBridge();
+if(B.openScr)B.openScr('aiAnnounce');else{var p=aiEl('aiAnnounce');if(p)p.classList.add('on')}
+}
 /* ---- 立绘鉴赏 ----
+   按角色分组：同一个角色的两个性别是同一角色的子页面（原版/性转版切换），不再是两个独立分组；
+   上面可以按势力筛选（全部/高二(4)班/高二(2)班/教师/戏剧社/超自然现象研究会/篮球队/学生会）。
    分组从 AI_SPRITES 的实际文件列表现场生成，不手写数量：
-   常一江分原版与性转版（spr_cyjb_* / spr_cyjg_*），主角分男版与女版（spr_player_cas_* / spr_playerx_cas_*，开局自选性别，不是性转），十一位同学各分原版与性转版
-   （spr_<id>_* / spr_<id>x_*），常爷爷一组。
+   常一江分原版与性转版（spr_cyjb_* / spr_cyjg_*），主角分男版与女版（spr_player_cas_* / spr_playerx_cas_*，开局自选性别，不是性转），十三位同学各分原版与性转版
+   （spr_<id>_* / spr_<id>x_*），胡老师、常爷爷、李主任各一组。
    懒加载：一次只把当前分组的缩略图放进 DOM，缩略图再用 loading="lazy"。 */
 var AI_SPR_EXPR_ORDER=['nrm','hap','shy','sur','ann','irr','dis','cry'];
 var AI_SPR_EXPR_NAMES={nrm:'平常',hap:'开心',shy:'害羞',sur:'惊讶',ann:'生气',irr:'烦躁',dis:'嫌弃',cry:'哭'};
 var AI_SPR_OUTFIT_NAMES={sch:'校服',rst:'运动服',cas:'便服',cas2:'便服·黑',jul:'朱丽叶戏服',mad:'男娘装'};
 var AI_SPR_OUTFIT_ORDER=['sch','rst','cas','cas2','jul','mad'];
-function aiSprGroups(){
-var groups=[];
-var push=function(key,prefix,label){
-var files=(AI_SPRITES[key]&&AI_SPRITES[key].files||[]).filter(function(f){return f.indexOf('spr_'+prefix+'_')===0});
-if(files.length)groups.push({key:key,prefix:prefix,label:label,files:files});
+function aiSprChars(){
+var order=['cyj','player','ljy','yxk','lxt','ctr','zny','zmy','wym','zzy','lsr','tqz','wzw','zab','xjt','hu','gp','dean'];
+var chars=[];
+order.forEach(function(id){
+var nm=(AI_SPRITES[id]&&AI_SPRITES[id].name)||(CHARACTERS[id]?CHARACTERS[id].name:id);
+var fac=(CHARACTERS[id]&&CHARACTERS[id].factions)||[];
+var vers=[];
+var pushVer=function(key,prefix,label,verLabel){
+var files=(AI_SPRITES[id]&&AI_SPRITES[id].files||[]).filter(function(f){return f.indexOf('spr_'+prefix+'_')===0});
+if(files.length)vers.push({key:key,prefix:prefix,label:label,verLabel:verLabel,files:files});
 };
-push('cyj','cyjb','常一江');
-push('cyj','cyjg','常一江（性转）');
-push('player','player','主角（男）');
-push('player','playerx','主角（女）');
-['ljy','yxk','lxt','ctr','zny','zmy','wym','zzy','lsr','tqz','wzw'].forEach(function(id){
-var nm=(AI_SPRITES[id]&&AI_SPRITES[id].name)||id;
-push(id,id,nm);
-push(id,id+'x',nm+'（性转）');
+if(id==='cyj'){pushVer('orig','cyjb','常一江','原版');pushVer('swapped','cyjg','常一江（性转）','性转版')}
+else if(id==='player'){pushVer('orig','player','主角（男）','男版');pushVer('swapped','playerx','主角（女）','女版')}
+else if(id==='hu'||id==='gp'||id==='dean'){pushVer('orig',id,nm,'原版')}
+else{pushVer('orig',id,nm,'原版');pushVer('swapped',id+'x',nm+'（性转）','性转版')}
+if(vers.length)chars.push({id:id,name:nm,factions:fac,versions:vers});
 });
-['hu','gp','dean'].forEach(function(id){push(id,id,(AI_SPRITES[id]&&AI_SPRITES[id].name)||id)});
-return groups;
+return chars;
 }
 function aiSprParse(f){var p=f.split('_');return {prefix:p[1],outfit:p[2],expr:p[3]}}
-var aiSprTab=0, aiSprCur=null; /* 当前分组下标；当前大图 {group,outfit,expr,files} */
+var aiSprTab=0, aiSprCur=null; /* aiSprTab 是旧的分组下标，已不用，保留别删；当前大图 {group,outfit,expr,files} */
+var aiSprFaction='全部', aiSprChar=0, aiSprVer=0; /* 当前势力筛选；当前角色下标；当前版本下标（原版/性转版） */
+function aiSprFilteredChars(){
+var all=aiSprChars();
+if(aiSprFaction==='全部')return all;
+return all.filter(function(c){return (c.factions||[]).indexOf(aiSprFaction)>=0});
+}
 function aiSprRender(){
-var tabs=aiEl('aiSprTabs'), list=aiEl('aiSprList'), view=aiEl('aiSprView');
+var tabs=aiEl('aiSprTabs'), list=aiEl('aiSprList'), view=aiEl('aiSprView'), facs=aiEl('aiSprFactions'), vers=aiEl('aiSprVers');
 if(!tabs||!list)return;
 if(view)view.style.display='none';
 if(list)list.style.display='';
-var groups=aiSprGroups();
-if(aiSprTab>=groups.length)aiSprTab=0;
-tabs.innerHTML='';
-groups.forEach(function(g,i){
+/* 势力筛选：全部 + AI_FACTIONS */
+if(facs){
+facs.innerHTML='';
+var allF=['全部'].concat((typeof AI_FACTIONS!=='undefined')?AI_FACTIONS:[]);
+allF.forEach(function(f){
 var b=document.createElement('button');
-b.textContent=g.label+' ';
-var s=document.createElement('small');s.textContent=g.files.length+' 张';b.appendChild(s);
-if(i===aiSprTab)b.classList.add('on');
-b.onclick=function(e){e.stopPropagation();aiSprTab=i;aiSprRender()};
+b.textContent=f;
+if(f===aiSprFaction)b.classList.add('on');
+b.onclick=function(e){e.stopPropagation();aiSprFaction=f;aiSprChar=0;aiSprVer=0;aiSprRender()};
+facs.appendChild(b);
+});
+}
+var chars=aiSprFilteredChars();
+if(aiSprChar>=chars.length)aiSprChar=0;
+if(!chars.length){
+tabs.innerHTML='';if(vers)vers.innerHTML='';
+list.innerHTML='<p class="hint">这个势力下还没有角色。</p>';return;
+}
+var ch=chars[aiSprChar];
+if(aiSprVer>=ch.versions.length)aiSprVer=0;
+var ver=ch.versions[aiSprVer];
+/* 角色页签：一个角色一个页签，数字是两版加起来的张数 */
+tabs.innerHTML='';
+chars.forEach(function(c,i){
+var b=document.createElement('button');
+b.textContent=c.name+' ';
+var s=document.createElement('small');s.textContent=c.versions.reduce(function(n,v){return n+v.files.length},0)+' 张';b.appendChild(s);
+if(i===aiSprChar)b.classList.add('on');
+b.onclick=function(e){e.stopPropagation();aiSprChar=i;aiSprVer=0;aiSprRender()};
 tabs.appendChild(b);
 });
-var g=groups[aiSprTab];
+/* 两性子页面：同一角色的原版/性转版（只有一个版本时不显示） */
+if(vers){
+vers.innerHTML='';
+if(ch.versions.length>1){
+ch.versions.forEach(function(v,i){
+var b=document.createElement('button');
+b.textContent=v.verLabel+' ';
+var s=document.createElement('small');s.textContent=v.files.length+' 张';b.appendChild(s);
+if(i===aiSprVer)b.classList.add('on');
+b.onclick=function(e){e.stopPropagation();aiSprVer=i;aiSprRender()};
+vers.appendChild(b);
+});
+}
+}
+var g=ver; /* 大图沿用旧的 group 结构：{label, files}，aiSprOpenView/aiSprShowExpr 不用改 */
 list.innerHTML='';
-if(!g){list.innerHTML='<p class="hint">还没有立绘。</p>';return}
 /* 按服装分组，服装按固定顺序排，表情按 nrm/hap/shy/sur/ann/irr/dis/cry 排 */
 var byOutfit={};
 g.files.forEach(function(f){var p=aiSprParse(f);(byOutfit[p.outfit]=byOutfit[p.outfit]||{})[p.expr]=f});
@@ -1558,7 +1667,7 @@ Object.keys(aff).forEach(function(id){if(id==='cyj')return;seen[id]=1;B.setAffOt
 aiAffSyncedIds.forEach(function(id){if(!seen[id])B.setAffOther(id,0)});
 aiAffSyncedIds=Object.keys(seen);
 /* 好感上限也同步给引擎（setAff/setAffOther 按各人上限截断；好感页按各人上限画条） */
-if(B.setAffCap){['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy','wym','lsr','tqz','wzw'].forEach(function(id){B.setAffCap(id,aiAffCap(id))})}
+if(B.setAffCap){['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy','wym','lsr','tqz','wzw','zab'].forEach(function(id){B.setAffCap(id,aiAffCap(id))})}
 }
 function aiApplyStateToEngine(){
 var B=aiBridge();
@@ -1796,6 +1905,12 @@ function aiPotion(){
 if(!aiPotionAllowed()){aiToast('选选项的时候才能用药水',1);return}
 var now=Date.now();if(now<aiPotionCd)return;aiPotionCd=now+1500;
 var B=aiBridge();if(!B.swapGender){aiToast('当前版本不支持变身',1);return}
+/* 角色锁：常一江消失了变不了；锁了性转版的变不成女生；锁了原版的变不回男生 */
+if(window.XYL_AI_MODE&&AIS){
+if(typeof aiIsGone==='function'&&aiIsGone(AIS,'cyj')){aiToast('常一江本局已被锁定消失',1);return}
+var _toGirl=(AIS.sex!=='g');
+if(typeof aiLockBlocksSwap==='function'&&aiLockBlocksSwap(AIS,'cyj',_toGirl)){aiToast(_toGirl?'常一江已锁性转版，不可变性':'常一江已锁原版，不可变回',1);return}
+}
 var sex=B.swapGender();
 if(B.fx)B.fx('flash');if(B.sfx)B.sfx('magic');
 var isGirl=sex==='g';
@@ -1841,13 +1956,19 @@ list.innerHTML='';
 var rows=[{id:'player',name:'主角',sub:'你'},{id:'cyj',name:'常一江',sub:'同桌'}];
 (AI_SWAPPABLE||[]).forEach(function(id){if(id==='cyj'||id==='player')return;rows.push({id:id,name:CHARACTERS[id]?CHARACTERS[id].name:id,sub:CHARACTERS[id]?CHARACTERS[id].role:''})});
 rows.forEach(function(rw){
+/* 角色锁：两版都锁（消失）的角色不显示；只锁了一版的显示但点不了 */
+if(typeof aiIsGone==='function'&&aiIsGone(AIS,rw.id))return;
+var _lk=(typeof aiLockOf==='function')?aiLockOf(AIS,rw.id):{pre:false,post:false};
 var cur=(typeof AI_ENGINE!=='undefined'&&AI_ENGINE.genderNow)?AI_ENGINE.genderNow(AIS,rw.id):'男';
 var orig=rw.id==='cyj'?'男':(rw.id==='player'?((AIS.pg==='f')?'女':'男'):((CHARACTERS[rw.id]&&CHARACTERS[rw.id].gender)||'男'));
 var cnt=((AIS.genderLog||[]).filter(function(g){return g.id===rw.id})).length;
 var b=document.createElement('button');b.className='rwi';
 var t=document.createElement('b');t.textContent=rw.name+(rw.sub?'（'+rw.sub+'）':'');
 var s=document.createElement('span');s.textContent='现在：'+cur+'　本来：'+orig+(cnt?'　已变性 '+cnt+' 次':'');
-var m=document.createElement('em');m.textContent=cur===orig?('点一下变成'+(orig==='女'?'男':'女')):('点一下变回'+orig);
+var m=document.createElement('em');
+if(_lk.pre&&!_lk.post){m.textContent='已锁原版：开局即性转，不可变回';b.disabled=true}
+else if(_lk.post&&!_lk.pre){m.textContent='已锁性转版：不可变性';b.disabled=true}
+else m.textContent=cur===orig?('点一下变成'+(orig==='女'?'男':'女')):('点一下变回'+orig);
 b.appendChild(t);b.appendChild(s);b.appendChild(m);
 b.onclick=function(e){e.stopPropagation();if(rw.id==='cyj')aiPotion();else aiPotionSwap(rw.id)};
 list.appendChild(b);
@@ -1868,6 +1989,9 @@ if(!AIS||!window.XYL_AI_MODE)return;
 if((AI_SWAPPABLE||[]).indexOf(id)<0)return;
 var B=aiBridge(), V=B.getV?B.getV():null;
 var curSw=!!(AIS.swp&&AIS.swp[id]), toSw=!curSw;
+/* 角色锁：消失的变不了；锁了性转版的变不成性转版；锁了原版的变不回原版（道具药水也走这里，一起拦） */
+if(typeof aiIsGone==='function'&&aiIsGone(AIS,id)){aiToast('这个角色本局已被锁定消失',1);return}
+if(typeof aiLockBlocksSwap==='function'&&aiLockBlocksSwap(AIS,id,toSw)){aiToast(toSw?'这个角色已锁性转版，不可变性':'这个角色已锁原版，不可变回',1);return}
 var orig=id==='player'?((AIS.pg==='f')?'女':'男'):((CHARACTERS[id]&&CHARACTERS[id].gender)||'男');
 /* 主角的 swp.player=true 就是女版（开局选女时建档就是 true），不是“和本来性别相反”；
    所以 toSw=true→女、false→男，不能拿 orig 翻。其他角色沿用老算法。 */
@@ -1910,10 +2034,84 @@ aiSyncPotionBtn(); /* m13：进 AI 模式，同步一次药水按钮 */
 aiShowSetup();
 if(aiOpenMode==='ai')aiRefreshOpening(); /* AI 模式进设置面板就现编一个全新开局（失败/没 Key 时兜底固定开局）；自己写/固定模式不编 */
 }
+/* ---- 角色锁：开局前在开局面板里锁角色，分原版/性转版 ----
+   aiCharLocks：{id:{pre,post}}，pre=锁原版（开局即性转、不可变回），post=锁性转版（不可变性），两版都锁=本局不存在。
+   存在 localStorage（xyl_ai_charlocks）里，换设备/清数据就没了；开局时 aiStartFromOpening 把它抄进 AIS.charLock 再应用。
+   可锁的是 AI_SWAPPABLE 的 15 位；主角两版不能都锁（主角消失了游戏没法玩），点第二版时弹提示不应用。 */
+var AI_CHARLOCK_KEY='xyl_ai_charlocks';
+var aiCharLocks={};
+var aiLockCollapsed=true; /* 角色锁默认收起，点开才展开，别平铺占地方 */
+try{var _cl=JSON.parse(localStorage.getItem(AI_CHARLOCK_KEY)||'{}');if(_cl&&typeof _cl==='object')aiCharLocks=_cl}catch(e){aiCharLocks={}}
+function aiCharLockSave(){try{localStorage.setItem(AI_CHARLOCK_KEY,JSON.stringify(aiCharLocks))}catch(e){}}
+function aiLockState(id){var l=aiCharLocks[id];return {pre:!!(l&&l.pre),post:!!(l&&l.post)}}
+function aiGoneCharIds(){
+var out=[];
+Object.keys(aiCharLocks).forEach(function(id){var l=aiCharLocks[id];if(l&&l.pre&&l.post&&id!=='player')out.push(id)});
+return out;
+}
+function aiGoneCharIdsState(st){
+if(!st||!st.charLock)return [];
+return Object.keys(st.charLock).filter(function(id){return id!=='player'&&st.charLock[id]&&st.charLock[id].pre&&st.charLock[id].post});
+}
+function aiLockEffectText(id){
+var l=aiLockState(id);
+if(l.pre&&l.post)return '本局不出场';
+if(l.pre)return '开局即性转，不可变回';
+if(l.post)return '不可变性';
+return '正常';
+}
+function aiRenderCharLocks(){
+var box=aiEl('aiCharLocks');if(!box)return;
+/* 伸缩：默认收起，点“🔒 角色锁”展开；收起时只显示已锁人数，不占地方 */
+var body=aiEl('aiLockBody');if(body)body.style.display=aiLockCollapsed?'none':'';
+var cnt=Object.keys(aiCharLocks).filter(function(id){var l=aiCharLocks[id];return l&&(l.pre||l.post)}).length;
+var cc=aiEl('aiLockCount');if(cc)cc.textContent=cnt?('（已锁 '+cnt+' 人）'):'';
+var tg=aiEl('aiLockToggle');if(tg)tg.classList.toggle('on',!aiLockCollapsed);
+box.innerHTML='';
+var ids=(typeof AI_SWAPPABLE!=='undefined')?AI_SWAPPABLE.slice():[];
+ids.forEach(function(id){
+var nm=id==='player'?'主角（你）':(CHARACTERS[id]?CHARACTERS[id].name:id);
+var orig=id==='player'?((AIS&&AIS.pg==='f')?'女':'男'):(id==='cyj'?'男':((CHARACTERS[id]&&CHARACTERS[id].gender)||'男'));
+var swName=orig==='女'?'男':'女';
+var l=aiLockState(id);
+var row=document.createElement('div');row.className='ai-lock-row';
+var t=document.createElement('b');t.textContent=nm;row.appendChild(t);
+[['pre','锁原版'],['post','锁性转版']].forEach(function(p){
+var k=p[0],label=p[1];
+var b=document.createElement('button');b.className='dbtn'+(l[k]?' on':'');b.textContent=label;
+b.title=k==='pre'?('锁住'+orig+'版：开局就是'+swName+'版，不可变回'):('锁住'+swName+'版：不可变性，一直'+orig+'版');
+b.onclick=function(e){
+e.stopPropagation();
+var cur=aiLockState(id);
+if(!cur[k]&&id==='player'&&((k==='pre'&&cur.post)||(k==='post'&&cur.pre))){aiToast('主角两版不能都锁',1);return}
+var nl={pre:cur.pre,post:cur.post};nl[k]=!nl[k];
+if(!nl.pre&&!nl.post)delete aiCharLocks[id];else aiCharLocks[id]=nl;
+aiCharLockSave();aiRenderCharLocks();aiSyncCustomCharsWithLocks();
+};
+row.appendChild(b);
+});
+var eff=document.createElement('span');eff.className='ai-lock-eff';eff.textContent=aiLockEffectText(id);row.appendChild(eff);
+box.appendChild(row);
+});
+}
+/* 自定义开局的在场角色：锁了两版（消失）的角色不能选，勾上的去掉、灰掉 */
+function aiSyncCustomCharsWithLocks(){
+var box=aiEl('aiCustomChars');if(!box)return;
+var gone=aiGoneCharIds();
+box.querySelectorAll('input[type=checkbox]').forEach(function(c){
+var g=gone.indexOf(c.value)>=0;
+c.disabled=g;
+if(g)c.checked=false;
+});
+aiCustomFormRead();
+}
 function aiShowSetup(){
 var saved=aiLoad();
 aiEl('aiContinue').style.display=saved?'':'none';
 aiEl('aiSetup').classList.add('on');
+var lt=aiEl('aiLockToggle');
+if(lt)lt.onclick=function(e){e.stopPropagation();aiLockCollapsed=!aiLockCollapsed;aiRenderCharLocks()};
+aiRenderCharLocks(); /* 开局面板里的角色锁按上次的设置亮出来（默认收起） */
 aiSetOpenMode(aiOpenMode); /* 按当前开局方式渲染面板：AI 现编 / 自己写 / 固定开局 */
 }
 function aiShowOpening(o,note){
@@ -1936,6 +2134,7 @@ var sel=aiEl('aiCustomPlace');
 if(sel&&(typeof AI_BG!=='undefined')){AI_BG.forEach(function(b){var o=document.createElement('option');o.value=b.n;o.textContent=b.n+'（'+String(b.d||'').slice(0,14)+'）';sel.appendChild(o)})}
 var box=aiEl('aiCustomChars');
 if(box&&(typeof CHARACTERS!=='undefined')){Object.keys(CHARACTERS).forEach(function(id){if(id==='player')return;var lb=document.createElement('label');var cb=document.createElement('input');cb.type='checkbox';cb.value=id;lb.appendChild(cb);lb.appendChild(document.createTextNode(CHARACTERS[id].name));box.appendChild(lb)})}
+aiSyncCustomCharsWithLocks(); /* 锁了两版（消失）的角色不能选进自定义开局 */
 if(sel)sel.addEventListener('change',function(){aiCustomDraft.place=sel.value});
 if(box)box.addEventListener('change',function(){aiCustomFormRead()});
 var tx=aiEl('aiCustomText');
@@ -1975,7 +2174,7 @@ function aiGenOpening(){
 if(!aiCfgHasText())return Promise.resolve({opening:aiPickOpening(),ai:false,reason:'noKey'});
 var gen=++aiOpeningGen,cfg;
 try{cfg=aiCfgGet('text')}catch(e){return Promise.resolve({opening:aiPickOpening(),ai:false,reason:'cfg'})}
-var msgs=AI_ENGINE.buildOpeningMessages();
+var msgs=AI_ENGINE.buildOpeningMessages(aiGoneCharIds()); /* 角色锁：消失的角色开局里绝不能出现 */
 function once(raw){
 if(gen!==aiOpeningGen)throw new Error('__stale__');
 var p=AI_ENGINE.parseOpening(raw);
@@ -2045,6 +2244,29 @@ if(AIS&&AIS.history&&AIS.history.length)return; /* 已开局的局，游戏界�
 if(AIS&&AIS.openingObj){aiShowSetup();return} /* 还没开局：回开局面板再点开始 */
 aiToTitle();
 }
+/* 开局时应用角色锁：把开局面板里设的 aiCharLocks 抄进 AIS.charLock；
+   pre 锁（锁原版）的角色开局即性转（swp/sex 置成性转态，桥接的 V 一起同步，立绘直接就是性转版）；
+   消失的角色从开局在场角色里去掉。o 是本次开局对象（可能还没写进 AIS.openingObj）。 */
+function aiApplyCharLocks(o){
+if(!AIS)return;
+AIS.charLock={};
+Object.keys(aiCharLocks).forEach(function(id){
+var l=aiCharLocks[id];if(!l||(!l.pre&&!l.post))return;
+AIS.charLock[id]={pre:!!l.pre,post:!!l.post};
+});
+var B=aiBridge(), V=B.getV?B.getV():null;
+Object.keys(AIS.charLock).forEach(function(id){
+var l=AIS.charLock[id];
+if(l.pre&&!l.post){
+if(id==='cyj'){AIS.sex='g';if(V)V.sex='g'}
+else if(id==='player'){var _sw=(AIS.pg!=='f');AIS.swp=AIS.swp||{};AIS.swp.player=_sw;if(V){V.swp=V.swp||{};V.swp.player=_sw}}
+else{AIS.swp=AIS.swp||{};AIS.swp[id]=true;if(V){V.swp=V.swp||{};V.swp[id]=true}}
+}
+});
+var gone=aiGoneCharIdsState(AIS);
+if(gone.length&&o&&o.chars)o.chars=o.chars.filter(function(id){return gone.indexOf(id)<0});
+if(gone.length&&AIS.openingObj&&AIS.openingObj.chars&&AIS.openingObj!==o)AIS.openingObj.chars=AIS.openingObj.chars.filter(function(id){return gone.indexOf(id)<0});
+}
 function aiStartFromOpening(){
 if(aiOpenMode==='custom'){
 aiCustomFormRead();
@@ -2057,11 +2279,14 @@ aiShowOpening(r.opening);
    填完关设置回来还能再点开始。aiDoTurn 里也有一道同样的校验，别动。 */
 if(!aiCfgHasText()){aiToast('先在设置 › AI 设置里填文字 API 的 Key / Base / 模型',1);aiOpenSettingsAI();return}
 var o=AIS.openingObj||aiPickOpening();
+aiApplyCharLocks(o); /* 角色锁：抄进 AIS.charLock，pre 锁的开局即性转，消失的从在场角色里去掉 */
+if(!o.chars||!o.chars.length){o=aiPickOpening();aiApplyCharLocks(o)} /* 锁完在场角色空了（全被锁没了），重抽一个固定开局 */
 AIS.opening=o.id;
 AIS.openingText=aiOpeningText(o); /* m19：重抽/换开局后开局文本也要同步，不然上下文里的【开局】还是旧的 */
 AIS.seed=o.id+'-'+Date.now();
 AIS.bg='07_school_gate_sakura';
 aiEl('aiSetup').classList.remove('on');
+aiSyncDateHud(); /* 开局了：日期 HUD 亮出来（aiBegin 里调的时候 XYL_AI_MODE 还没置 true，HUD 是藏着的） */
 var B=aiBridge();
 if(B.setBg)B.setBg(o.place&&AI_BG_NAMES.indexOf(o.place)>=0?o.place:'07_school_gate_sakura');
 if(B.setWeather)B.setWeather('clear','noon'); /* 按开局正式开局：上一局的天气粒子/滤镜清掉，从晴朗·正午开始 */
@@ -2078,7 +2303,7 @@ var s=aiLoad();if(!s){aiToast('没有找到 AI 存档',1);return}
 var _ttl=aiEl('title');if(_ttl)_ttl.classList.remove('on');
 ['aiSetup','setup'].forEach(function(id){var _e=aiEl(id);if(_e)_e.classList.remove('on')});
 AIS=s;AIS.busy=false; /* 存档里可能还记着 busy=true（存档时回合还没收尾），续档先清掉 */
-aiEnsureClock();aiSyncDateHud(); /* 续档时钟按存档里的日期时段亮出来 */
+aiEnsureClock(); /* 续档时钟按存档里的日期时段亮出来（aiSyncDateHud 要等 XYL_AI_MODE 置 true 后再调，不然 HUD 是藏着的） */
 /* 旧存档的 events 可能是空的（变性事件只记在剧情记录里）：从本局剧情记录里
    把事件重建出来，AI 下一回合照样能看到，别丢了变性那条。 */
 if((!AIS.events||!AIS.events.length)&&typeof aiPlotGet==='function'){
@@ -2091,6 +2316,7 @@ while(AIS.events.length>20)AIS.events.shift();
 aiPlotEnsureStory(); /* 续档：如果记录不属于这局，旧记录归档到「上一局」 */
 aiSnapTake(); /* 续档也留一个快照，读档后能往回退 */
 window.XYL_AI_MODE=true;
+aiSyncDateHud(); /* 续档日期 HUD 亮出来 */
 aiWireMenu(); /* 续档也把正常菜单接成 AI 版 */
 var B=aiBridge();
 var _cySlot2=(typeof aiSlotOf==='function'?aiSlotOf(AIS,'cyj'):null);
@@ -2416,6 +2642,8 @@ var bag=aiEl('bAiGal');
 if(bag)bag.onclick=function(e){e.stopPropagation();aiRenderGal();var B2=aiBridge();if(B2.openScr)B2.openScr('aiGal');else{var p2=aiEl('aiGal');if(p2)p2.classList.add('on')}};
 var bsg=aiEl('bSprGal');
 if(bsg)bsg.onclick=function(e){e.stopPropagation();aiSprOpen()};
+var ban=aiEl('bAnnounce');
+if(ban)ban.onclick=function(e){e.stopPropagation();aiAnnounceOpen()};
 var pf=aiEl('aiPlotFilter');
 if(pf)pf.addEventListener('input',function(){aiPlotRender()});
 var psc=aiEl('aiPlotScope');
@@ -2462,7 +2690,7 @@ var AI_DEV_POS=[['left','左边'],['right','右边']];
 var AI_DEV_STAGE=[['同学','同学'],['朋友','朋友'],['暧昧','暧昧'],['恋人','恋人']];
 var AI_DEV_ENDING=[['ai_good','真爱'],['ai_friend','友情'],['ai_distant','疏远'],['ai_funny','搞笑'],['ai_bitter','苦涩'],['ai_open','开放']];
 function aiDevCharOpts(){
-var order=['cyj','player','ljy','yxk','lxt','ctr','zny','zmy','wym','zzy','lsr','tqz','wzw','gp','hu','dean'];
+var order=['cyj','player','ljy','yxk','lxt','ctr','zny','zmy','wym','zzy','lsr','tqz','wzw','zab','xjt','gp','hu','dean'];
 var out=[];
 for(var i=0;i<order.length;i++){
 var id=order[i];
