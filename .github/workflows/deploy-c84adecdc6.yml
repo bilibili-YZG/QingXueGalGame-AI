@@ -1,0 +1,26 @@
+name: deploy-c84adecdc6
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download deploy-c84adecdc6 --pattern '*.zip' --dir /tmp/pkg
+      - name: Unzip and verify
+        run: |
+          unzip -q /tmp/pkg/*.zip -d /tmp/site
+          grep -o '"version":"c84adecdc6"' /tmp/site/QingXueGalGame/precache.json
+      - name: Sync to repo root
+        run: |
+          rsync -a --delete --exclude='.git' /tmp/site/QingXueGalGame/ ./
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit -m "Deploy site update c84adecdc6" || echo "no changes"
+          git push
