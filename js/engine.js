@@ -220,6 +220,7 @@ function badSlot(side,f){
 }
 function showSlot(side){
   var slot=cur.slots[side], el=$(SLOT_EL[side]);
+  el.classList.toggle('spr-ghost',!!(slot&&slot.g)); /* 虚影槽位：半透明去色（单人效果，和整场黑白 fxbw 分开） */
   if(slot&&slot.id==='player'&&V&&V.villain){slotTok[side]++;el.classList.remove('on');return} /* 反派线：主角立绘绝不出现（槽位里有 player 也藏起来） */
   if(!slot||onCg()){slotTok[side]++;el.classList.remove('on');return}
   var f=slotFile(slot);
@@ -245,7 +246,7 @@ function showSlot(side){
   el.classList.add('on');
 }
 function showSlots(){showSlot('l');showSlot('r')}
-function hideSlot(side){slotTok[side]++;var el=$(SLOT_EL[side]);if(el)el.classList.remove('on')}
+function hideSlot(side){slotTok[side]++;var el=$(SLOT_EL[side]);if(el){el.classList.remove('on');el.classList.remove('spr-ghost')}}
 /* ---- 天气 + 时间（AI 模式 setWeather 用）----
    #wx 是粒子层（雨丝/雪花/花瓣，只用 transform 动画，数量封顶），#wt 是时间滤镜层
    （颜色盖在背景与立绘上，不换背景图本身）。当前天气时间记在 cur 上，存档/回溯由 ai-ui.js 管；
@@ -346,7 +347,7 @@ window.XYL_AI={
   setCloseUp:function(side){stage.classList.remove('closeup','closeup-l','closeup-r');if(side==='l')stage.classList.add('closeup-l');else if(side==='r')stage.classList.add('closeup-r')}, /* closeUp：特写指定角色的脸部，其他人隐藏；side 是 'l'/'r'，null 关掉 */
   getAff:function(id){return id==='cyj'?(V.aff||0):(AIAFF[id]||0)},
   initV:function(o){V=Object.assign({},o);updHud()},
-  setSprite:function(id,e,side,outfit){if(id==='player'&&V&&V.villain)return; /* 反派线：主角立绘绝不出现（无论主角立绘开关开没开） */side=(side==='r')?'r':'l';var s={id:id,e:e||'nrm'};if((id==='cyj'||id==='player')&&outfit)s.o=outfit;var _o=side==='r'?'l':'r';if(cur.slots[_o]&&slotBase(cur.slots[_o].id)===slotBase(id)){cur.slots[_o]=null;hideSlot(_o)} /* 同一个人不能同时占两边：写新边前先清掉另一边的同一个人（换边/性转代号时旧边会残留，两边同时显示同一张立绘），按基础代号比 */cur.slots[side]=s;showSlot(side)},
+  setSprite:function(id,e,side,outfit,ghost){if(id==='player'&&V&&V.villain)return; /* 反派线：主角立绘绝不出现（无论主角立绘开关开没开） */side=(side==='r')?'r':'l';var s={id:id,e:e||'nrm'};if((id==='cyj'||id==='player')&&outfit)s.o=outfit;if(ghost)s.g=1; /* 虚影：被提到的人露脸用，半透明去色，一眼看出不在场 */var _o=side==='r'?'l':'r';if(cur.slots[_o]&&slotBase(cur.slots[_o].id)===slotBase(id)){cur.slots[_o]=null;hideSlot(_o)} /* 同一个人不能同时占两边：写新边前先清掉另一边的同一个人（换边/性转代号时旧边会残留，两边同时显示同一张立绘），按基础代号比 */cur.slots[side]=s;showSlot(side)},
   hideSprite:function(a){if(a==='l'||a==='r'){cur.slots[a]=null;hideSlot(a);return}['l','r'].forEach(function(side){if(cur.slots[side]&&cur.slots[side].id===a){cur.slots[side]=null;hideSlot(side)}})},
   dimSpeaker:function(w){slotDim(w)},
   setWeather:setWeather, /* 天气粒子 + 时间滤镜（AI 模式 setWeather 工具） */

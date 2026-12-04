@@ -81,8 +81,8 @@
   <div class="scr" id="aiSetup"><div class="panel"><button class="mb x" data-close="aiSetup">关闭 ✕</button><h2>AI 模式 · 选择开局</h2>
     <div class="hint">AI 会现编一个全新的随机故事（不走原剧本）。三种开局方式：AI 现编、自己写、固定开局随机抽；也可以继续上次没讲完的 AI 故事。</div>
     <div class="row ai-mode-row"><button class="btn ai-mode on" id="aiModeAI" style="width:170px">🤖 AI 现编</button><button class="btn ai-mode" id="aiModeCustom" style="width:170px">✍️ 自己写开局</button><button class="btn ai-mode" id="aiModeFixed" style="width:170px">🎲 固定开局</button></div>
-    <div class="ai-lock-sec"><button class="btn ai-lock-toggle" id="aiLockToggle">🔒 角色锁 <span id="aiLockCount"></span></button>
-    <div id="aiLockBody" style="display:none"><div class="hint">开局前锁角色：锁原版 = 开局就是性转版、不可变回；锁性转版 = 不可变性；两版都锁 = 本局不出场。主角两版不能都锁。</div><div id="aiCharLocks" class="ai-locks"></div></div></div>
+    <div class="ai-lock-sec" id="aiLockSec"><button class="btn ai-lock-toggle" id="aiLockToggle">🔒 角色锁 <span id="aiLockCount"></span></button>
+    <div id="aiLockBody" style="display:none"><div class="hint">开局前锁角色：锁原版 = 开局就是性转版、不可变回；锁性转版 = 不可变性；两版都锁 = 本局不出场。老师没有性转版，只能整位锁（锁了本局不出场）。主角两版不能都锁；除主角外至少要留一位角色。</div><div id="aiCharLocks" class="ai-locks"></div></div></div>
     <div id="aiCustomBox" style="display:none">
       <div class="row"><label for="aiCustomPlace">场景</label><select id="aiCustomPlace" style="flex:1"></select></div>
       <div class="row" style="align-items:flex-start"><label>在场角色</label><div id="aiCustomChars" class="ai-chars"></div></div>

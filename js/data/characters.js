@@ -139,6 +139,27 @@ var CHARACTERS={
     refuse:'站住。换名字，立刻。',
     look:'戴眼镜，深色头发盘成低发髻，米色西装配白高领，挂工作牌，别党徽。',
     rel:{},
+    sprite:{type:'npc',expr:['nrm','hap','shy','sur','ann','irr','dis','cry']}},
+  zyj:{id:'zyj',name:'郑艳军',short:'郑老师',role:'物理老师',gender:'男',factions:['教师'],
+    persona:'物理老师，脾气急、说话直；爱用居高临下的心理说教口吻，动不动就给学生上心理课。',
+    speech:'爱用居高临下的心理说教口吻，口头禅是“你怎么还带着情绪呢？”“你怎么活的这么拧巴呢？”',
+    refuse:'你怎么还带着情绪呢？我的名字，换一个。',
+    look:'中年男子、黑色短发发顶略稀、圆脸淡胡茬、黑框眼镜、眼神凶眉头常皱、蓝色细条纹衬衫袖口卷到小臂、身材壮实站姿挺直（看着像体育老师、实际物理老师）。',
+    rel:{},
+    sprite:{type:'npc',expr:['nrm','hap','shy','sur','ann','irr','dis','cry']}},
+  lg:{id:'lg',name:'刘刚',short:'刘老师',role:'教师',gender:'男',factions:['教师'],
+    persona:'普通老师，但平时就爱讲些玄学的东西（算命、风水、星象那套），神神叨叨。',
+    speech:'爱讲玄学的东西，神神叨叨；手里常捏一串木珠子。',
+    refuse:'呵呵，这名字借不得，星象不对，换一个吧。',
+    look:'老年男子、白发短发发顶稀疏、脸瘦眼窝深、皱纹明显；眼神阴沉，爱眯着眼打量人；穿深灰色长袖 Polo 衫，领口扣子扣到顶；身形干瘦，背微驼，手里常捏一串木珠子。',
+    rel:{},
+    sprite:{type:'npc',expr:['nrm','hap','shy','sur','ann','irr','dis','cry']}},
+  msh:{id:'msh',name:'🐴',short:'🐴',role:'英语教师',gender:'女',factions:['教师'],
+    persona:'英语教师。平时温和耐心、从不发火；背地里控制欲极强、记仇，擅长挑拨离间，让别人替她动手，自己永远站在“受害者”那一边。和🗡️是恋人（师生恋），被学生会检举后把关系藏了起来，但没有分手；她对🗡️是恋人的亲近、占有欲和护着，跟对郑老师、刘老师那种上级口吻完全不同。',
+    speech:'平时温和耐心，口头禅是“老师都是为你好。”“这事可别往外说。”',
+    refuse:'老师都是为你好，这名字啊，还是换一个吧。',
+    look:'棕色齐耳短发、左侧一撮碎发遮住半边眉毛、细长眼睛笑起来眯成缝、浅灰色连帽外套+白色高领衫、左手无名指银戒指（转戒指是动心思的习惯动作）。',
+    rel:{},
     sprite:{type:'npc',expr:['nrm','hap','shy','sur','ann','irr','dis','cry']}}
 };
 /* ---- 势力（社团 / 班级 / 教师，可重叠）---- */
@@ -146,7 +167,7 @@ var AI_FACTIONS=['高二(4)班','高二(2)班','教师','戏剧社','超自然�
 /* 说话人代号 -> 角色 id（AI 输出的 speaker 用这个） */
 var SPEAKER_MAP={C:'cyj',P:'player',ljy:'ljy',yxk:'yxk',lxt:'lxt',ctr:'ctr',zny:'zny',zmy:'zmy',wym:'wym',zzy:'zzy',gp:'gp',hu:'hu',dean:'dean',
 /* 性转版代号没有独立条目：AI 写成 ljyx/zmyx 之类时按原角色算，台词才不会被降级成旁白 */
-ljyx:'ljy',yxkx:'yxk',lxtx:'lxt',ctrx:'ctr',znyx:'zny',zmyx:'zmy',wymx:'wym',zzyx:'zzy',lsr:'lsr',lsrx:'lsr',tqz:'tqz',tqzx:'tqz',wzw:'wzw',wzwx:'wzw',zab:'zab',zabx:'zab',xjt:'xjt',xjtx:'xjt',playerx:'player'};
+ljyx:'ljy',yxkx:'yxk',lxtx:'lxt',ctrx:'ctr',znyx:'zny',zmyx:'zmy',wymx:'wym',zzyx:'zzy',lsr:'lsr',lsrx:'lsr',tqz:'tqz',tqzx:'tqz',wzw:'wzw',wzwx:'wzw',zab:'zab',zabx:'zab',xjt:'xjt',xjtx:'xjt',playerx:'player',zyj:'zyj',lg:'lg',msh:'msh'};
 var EXPRESSIONS=['nrm','hap','shy','sur','ann','irr','dis','cry'];
 /* 每个 NPC 可用的表情（按实际立绘文件） */
-var NPC_EXPR={player:['nrm','hap','shy','sur','ann','irr','dis','cry'],ljy:['nrm','hap','shy','sur','ann','irr','dis','cry'],yxk:['nrm','hap','shy','sur','ann','irr','dis','cry'],lxt:['nrm','hap','shy','sur','ann','irr','dis','cry'],ctr:['nrm','hap','shy','sur','ann','irr','dis','cry'],zny:['nrm','hap','shy','sur','ann','irr','dis','cry'],zmy:['nrm','hap','shy','sur','ann','irr','dis','cry'],wym:['nrm','hap','shy','sur','ann','irr','dis','cry'],zzy:['nrm','hap','shy','sur','ann','irr','dis','cry'],lsr:['nrm','hap','shy','sur','ann','irr','dis','cry'],tqz:['nrm','hap','shy','sur','ann','irr','dis','cry'],wzw:['nrm','hap','shy','sur','ann','irr','dis','cry'],zab:['nrm','hap','shy','sur','ann','irr','dis','cry'],xjt:['nrm','hap','shy','sur','ann','irr','dis','cry'],gp:['nrm','hap','shy','sur','ann','irr','dis','cry'],hu:['nrm','hap','shy','sur','ann','irr','dis','cry'],dean:['nrm','hap','shy','sur','ann','irr','dis','cry']};
+var NPC_EXPR={player:['nrm','hap','shy','sur','ann','irr','dis','cry'],ljy:['nrm','hap','shy','sur','ann','irr','dis','cry'],yxk:['nrm','hap','shy','sur','ann','irr','dis','cry'],lxt:['nrm','hap','shy','sur','ann','irr','dis','cry'],ctr:['nrm','hap','shy','sur','ann','irr','dis','cry'],zny:['nrm','hap','shy','sur','ann','irr','dis','cry'],zmy:['nrm','hap','shy','sur','ann','irr','dis','cry'],wym:['nrm','hap','shy','sur','ann','irr','dis','cry'],zzy:['nrm','hap','shy','sur','ann','irr','dis','cry'],lsr:['nrm','hap','shy','sur','ann','irr','dis','cry'],tqz:['nrm','hap','shy','sur','ann','irr','dis','cry'],wzw:['nrm','hap','shy','sur','ann','irr','dis','cry'],zab:['nrm','hap','shy','sur','ann','irr','dis','cry'],xjt:['nrm','hap','shy','sur','ann','irr','dis','cry'],gp:['nrm','hap','shy','sur','ann','irr','dis','cry'],hu:['nrm','hap','shy','sur','ann','irr','dis','cry'],dean:['nrm','hap','shy','sur','ann','irr','dis','cry'],zyj:['nrm','hap','shy','sur','ann','irr','dis','cry'],lg:['nrm','hap','shy','sur','ann','irr','dis','cry'],msh:['nrm','hap','shy','sur','ann','irr','dis','cry']};

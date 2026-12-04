@@ -671,7 +671,7 @@ _swSet[base]=1;
 });
 /* 开局回合：AI 一个 switchSprite 都没调、台上又没人 → 把【开局】里的在场角色请上台（最多两位，一左一右） */
 if((AIS.turn||0)===0&&!Object.keys(_swSet).length&&AIS.openingObj&&Array.isArray(AIS.openingObj.chars)){
-AIS.openingObj.chars.filter(function(c){return (CHARACTERS[c]&&CHARACTERS[c].sprite||((c==='zyj'||c==='lg')&&AIS&&AIS.villain))&&c!=='player'}).slice(0,2).forEach(function(c,k){ /* 反派线开局：郑老师、刘老师也能自动上台（🐴从不亲自出面，不在开局在场里） */
+AIS.openingObj.chars.filter(function(c){return c!=='msh'&&CHARACTERS[c]&&CHARACTERS[c].sprite&&c!=='player'}).slice(0,2).forEach(function(c,k){ /* 反派线开局：郑老师、刘老师也能自动上台（🐴不在开局在场里，AI 后面回合再让她出场） */
 turn.actions.push({name:'switchSprite',args:{id:c,expression:'nrm',position:k===0?'left':'right'}})})}
 }
 return AI_ENGINE.runActions(turn,ctx).then(function(results){
@@ -942,7 +942,8 @@ var AI_SPR_EXPR_NAMES={nrm:'平常',hap:'开心',shy:'害羞',sur:'惊讶',ann:'
 var AI_SPR_OUTFIT_NAMES={sch:'校服',rst:'运动服',cas:'便服',cas2:'便服·黑',jul:'朱丽叶戏服',mad:'男娘装'};
 var AI_SPR_OUTFIT_ORDER=['sch','rst','cas','cas2','jul','mad'];
 function aiSprChars(){
-var order=['cyj','player','ljy','yxk','lxt','ctr','zny','zmy','wym','zzy','lsr','tqz','wzw','zab','xjt','hu','gp','dean'];
+var order=['cyj','player','ljy','yxk','lxt','ctr','zny','zmy','wym','zzy','lsr','tqz','wzw','zab','xjt','hu','gp','dean','zyj','lg'];
+if(typeof AIS!=='undefined'&&AIS&&AIS.villain&&window.XYL_AI_MODE)order.push('msh'); /* 🐴只在反派线局内进图鉴，普通线和标题界面绝不出现（回标题后 AIS 残留，靠 XYL_AI_MODE 挡） */
 var chars=[];
 order.forEach(function(id){
 var nm=(AI_SPRITES[id]&&AI_SPRITES[id].name)||(CHARACTERS[id]?CHARACTERS[id].name:id);
@@ -954,7 +955,7 @@ if(files.length)vers.push({key:key,prefix:prefix,label:label,verLabel:verLabel,f
 };
 if(id==='cyj'){pushVer('orig','cyjb','常一江','原版');pushVer('swapped','cyjg','常一江（性转）','性转版')}
 else if(id==='player'){pushVer('orig','player','主角（男）','男版');pushVer('swapped','playerx','主角（女）','女版')}
-else if(id==='hu'||id==='gp'||id==='dean'){pushVer('orig',id,nm,'原版')}
+else if(id==='hu'||id==='gp'||id==='dean'||id==='zyj'||id==='lg'||id==='msh'){pushVer('orig',id,nm,'原版')}
 else{pushVer('orig',id,nm,'原版');pushVer('swapped',id+'x',nm+'（性转）','性转版')}
 if(vers.length)chars.push({id:id,name:nm,factions:fac,versions:vers});
 });
@@ -1710,7 +1711,7 @@ if(B.setInGame)B.setInGame(true);
 if(B.setBg)B.setBg(AIS.bg||'07_school_gate_sakura');
 if(B.setWeather)B.setWeather(AIS.weather||'clear',AIS.time||'noon');
 if(!(typeof aiPlayerSprOn==='function'&&aiPlayerSprOn()))aiPlayerSprHide(); /* 开关关着时读档/回溯恢复也不让主角上台 */
-if(B.setSprite)(typeof aiSlots==='function'?aiSlots(AIS):(AIS.slots||[])).forEach(function(s){B.setSprite(s.id,s.e||'nrm',s.side,s.o)});
+if(B.setSprite)(typeof aiSlots==='function'?aiSlots(AIS):(AIS.slots||[])).forEach(function(s){B.setSprite(s.id,s.e||'nrm',s.side,s.o,s.g)});
 if(B.playBgm&&AIS.bgm)B.playBgm(AIS.bgm);
 if(B.setCloseUp){var _cuSide=null;if(typeof AIS.closeUp==='string'&&AIS.closeUp){(typeof aiSlots==='function'?aiSlots(AIS):(AIS.slots||[])).forEach(function(s){if(s&&s.id===AIS.closeUp)_cuSide=s.side})}B.setCloseUp(_cuSide)} /* 特写状态跟着存档/快照走（回溯/读档恢复）：角色代号换算成左/右槽位，不在场就关掉 */
 if(B.fx){if(AIS.fxbw)B.fx('bw');else B.fx('bwoff');if(AIS.fxbars)B.fx('bars');else B.fx('barsoff');if(AIS.fxblood)B.fx('blood');else B.fx('bloodoff');if(AIS.fxflicker)B.fx('flicker');else B.fx('flickeroff');if(AIS.fxglitch)B.fx('glitch');else B.fx('glitchoff')} /* 黑白/黑边/血红/闪烁/故障状态跟着存档/快照走（回溯/读档恢复） */
@@ -2036,7 +2037,7 @@ aiRecordGender(id,toGender,'药水'); /* 先记（读的是改之前的 AIS.swp�
 if(V){V.swp=V.swp||{};V.swp[id]=toSw}
 AIS.swp=AIS.swp||{};AIS.swp[id]=toSw;
 var _slot=(typeof aiSlotOf==='function'?aiSlotOf(AIS,id):null);
-if(_slot&&B.setSprite)B.setSprite(id,_slot.e||'nrm',_slot.side,(_slot.o||undefined));
+if(_slot&&B.setSprite)B.setSprite(id,_slot.e||'nrm',_slot.side,(_slot.o||undefined),_slot.g);
 if(B.fx)B.fx('flash');if(B.sfx)B.sfx('magic');
 aiToast('🧪 '+nm+'喝下药水，变成了'+toGender+'。',1);
 var _pc2=((AIS.genderLog||[]).filter(function(g){return g.id===id})).length; /* 这是第几次变（刚记完这条） */
@@ -2048,7 +2049,7 @@ aiPlotRecord({turn:aiGenderTurnNo(),time:Date.now(),playerAction:'',scene:AIS.sc
 aiSave();aiRenderPotion();
 }
 /* ---- 反派线固定开局：不随机抽、不 AI 现编、不让玩家自写 ----
-   夜晚校园，郑老师和刘老师在场（🐴从不亲自出面）；开局就是 🗡️ 加入反派小组。 */
+   夜晚校园，郑老师和刘老师在场（🐴不在开局在场里，AI 后面回合再让她出场）；开局就是 🗡️ 加入反派小组。 */
 function aiVillainOpening(){
 return {id:'villain-'+Date.now().toString(36),
 place:'10_school_night',
@@ -2085,13 +2086,27 @@ if(aiOpenMode==='ai')aiRefreshOpening(); /* AI 模式进设置面板就现编一
 /* ---- 角色锁：开局前在开局面板里锁角色，分原版/性转版 ----
    aiCharLocks：{id:{pre,post}}，pre=锁原版（开局即性转、不可变回），post=锁性转版（不可变性），两版都锁=本局不存在。
    存在 localStorage（xyl_ai_charlocks）里，换设备/清数据就没了；开局时 aiStartFromOpening 把它抄进 AIS.charLock 再应用。
-   可锁的是 AI_SWAPPABLE 的 15 位；主角两版不能都锁（主角消失了游戏没法玩），点第二版时弹提示不应用。 */
+   可锁名单共 20 位：AI_SWAPPABLE 的 15 位 + 5 位老师（见 aiLockableIds）。老师没有性转版，只有一档：
+   锁了=本局不存在，内部仍用 {pre:true,post:true} 两版同置走 aiIsGone，绝不能出现只锁一版的中间状态。
+   主角两版不能都锁（主角消失了游戏没法玩），点第二版时弹提示不应用；
+   除主角外 19 位不能全锁没：锁最后一位时拦下，至少留一位角色。 */
 var AI_CHARLOCK_KEY='xyl_ai_charlocks';
 var aiCharLocks={};
 var aiLockCollapsed=true; /* 角色锁默认收起，点开才展开，别平铺占地方 */
 try{var _cl=JSON.parse(localStorage.getItem(AI_CHARLOCK_KEY)||'{}');if(_cl&&typeof _cl==='object')aiCharLocks=_cl}catch(e){aiCharLocks={}}
 function aiCharLockSave(){try{localStorage.setItem(AI_CHARLOCK_KEY,JSON.stringify(aiCharLocks))}catch(e){}}
 function aiLockState(id){var l=aiCharLocks[id];return {pre:!!(l&&l.pre),post:!!(l&&l.post)}}
+/* 老师名单（锁专用）：这五位没有性转版，绝不能加进 AI_SWAPPABLE 本身——药水名单、可性转数字（15）、
+   提示词口径都靠 AI_SWAPPABLE，加了全乱。🐴（msh）绝不能进锁名单：普通线不能泄露她，反派线锁已全封禁。 */
+var AI_LOCK_TEACHERS=['gp','hu','dean','zyj','lg'];
+function aiLockableIds(){var ids=(typeof AI_SWAPPABLE!=='undefined')?AI_SWAPPABLE.slice():[];AI_LOCK_TEACHERS.forEach(function(id){if(ids.indexOf(id)<0)ids.push(id)});return ids}
+function aiIsLockTeacher(id){return AI_LOCK_TEACHERS.indexOf(id)>=0}
+/* 除主角外、除 exceptId 外，已被锁没（两版都锁）的人数——给“至少留一位”的下限判断用 */
+function aiLockGoneCount(exceptId){
+var n=0;
+aiLockableIds().forEach(function(id){if(id==='player'||id===exceptId)return;var l=aiLockState(id);if(l.pre&&l.post)n++});
+return n;
+}
 function aiGoneCharIds(){
 var out=[];
 Object.keys(aiCharLocks).forEach(function(id){var l=aiCharLocks[id];if(l&&l.pre&&l.post&&id!=='player')out.push(id)});
@@ -2110,20 +2125,47 @@ return '正常';
 }
 function aiRenderCharLocks(){
 var box=aiEl('aiCharLocks');if(!box)return;
+var tg=aiEl('aiLockToggle');
+var sealed=!!(typeof AIS!=='undefined'&&AIS&&AIS.villain); /* 反派线：角色锁全封禁 */
+var sec=aiEl('aiLockSec');if(sec)sec.classList.toggle('sealed',sealed);
+if(sealed){
+if(tg){tg.classList.remove('on');tg.classList.add('sealed');tg.innerHTML='🚫 角色锁（反派线已封禁）<span id="aiLockCount"></span>';}
+var body=aiEl('aiLockBody');if(body)body.style.display='none';
+box.innerHTML='';
+aiLockCollapsed=true;
+return;
+}
+if(tg){tg.classList.remove('sealed');tg.innerHTML='🔒 角色锁 <span id="aiLockCount"></span>';}
 /* 伸缩：默认收起，点“🔒 角色锁”展开；收起时只显示已锁人数，不占地方 */
 var body=aiEl('aiLockBody');if(body)body.style.display=aiLockCollapsed?'none':'';
 var cnt=Object.keys(aiCharLocks).filter(function(id){var l=aiCharLocks[id];return l&&(l.pre||l.post)}).length;
 var cc=aiEl('aiLockCount');if(cc)cc.textContent=cnt?('（已锁 '+cnt+' 人）'):'';
 var tg=aiEl('aiLockToggle');if(tg)tg.classList.toggle('on',!aiLockCollapsed);
 box.innerHTML='';
-var ids=(typeof AI_SWAPPABLE!=='undefined')?AI_SWAPPABLE.slice():[];
+var ids=aiLockableIds();
 ids.forEach(function(id){
 var nm=id==='player'?'主角（你）':(CHARACTERS[id]?CHARACTERS[id].name:id);
-var orig=id==='player'?((AIS&&AIS.pg==='f')?'女':'男'):(id==='cyj'?'男':((CHARACTERS[id]&&CHARACTERS[id].gender)||'男'));
-var swName=orig==='女'?'男':'女';
 var l=aiLockState(id);
 var row=document.createElement('div');row.className='ai-lock-row';
 var t=document.createElement('b');t.textContent=nm;row.appendChild(t);
+if(aiIsLockTeacher(id)){
+/* 老师没有性转版：只有一个开关，锁了=本局不出场；内部两版同置/同清，不出现只锁一版的中间状态 */
+var tb=document.createElement('button');tb.className='dbtn'+((l.pre&&l.post)?' on':'');tb.textContent=(l.pre&&l.post)?'已锁（本局不出场）':'锁（本局不出场）';
+tb.title='老师没有性转版，只有一档：锁定后本局不会出现，再点一次取消';
+tb.onclick=function(e){
+e.stopPropagation();
+var cur=aiLockState(id);
+if(!(cur.pre&&cur.post)&&aiLockGoneCount(id)>=18){aiToast('至少要留一位角色',1);return} /* 除主角外其余 18 位都锁没了，这位是最后一位 */
+if(cur.pre&&cur.post)delete aiCharLocks[id];else aiCharLocks[id]={pre:true,post:true};
+aiCharLockSave();aiRenderCharLocks();aiSyncCustomCharsWithLocks();
+};
+row.appendChild(tb);
+var teff=document.createElement('span');teff.className='ai-lock-eff';teff.textContent=(l.pre&&l.post)?'本局不出场':'正常';row.appendChild(teff);
+box.appendChild(row);
+return;
+}
+var orig=id==='player'?((AIS&&AIS.pg==='f')?'女':'男'):(id==='cyj'?'男':((CHARACTERS[id]&&CHARACTERS[id].gender)||'男'));
+var swName=orig==='女'?'男':'女';
 [['pre','锁原版'],['post','锁性转版']].forEach(function(p){
 var k=p[0],label=p[1];
 var b=document.createElement('button');b.className='dbtn'+(l[k]?' on':'');b.textContent=label;
@@ -2133,6 +2175,7 @@ e.stopPropagation();
 var cur=aiLockState(id);
 if(!cur[k]&&id==='player'&&((k==='pre'&&cur.post)||(k==='post'&&cur.pre))){aiToast('主角两版不能都锁',1);return}
 var nl={pre:cur.pre,post:cur.post};nl[k]=!nl[k];
+if(nl.pre&&nl.post&&id!=='player'&&aiLockGoneCount(id)>=18){aiToast('至少要留一位角色',1);return} /* 锁没最后一位：除主角外其余 18 位都已锁没 */
 if(!nl.pre&&!nl.post)delete aiCharLocks[id];else aiCharLocks[id]=nl;
 aiCharLockSave();aiRenderCharLocks();aiSyncCustomCharsWithLocks();
 };
@@ -2142,14 +2185,18 @@ var eff=document.createElement('span');eff.className='ai-lock-eff';eff.textConte
 box.appendChild(row);
 });
 }
-/* 自定义开局的在场角色：锁了两版（消失）的角色不能选，勾上的去掉、灰掉 */
+/* 自定义开局的在场角色跟角色锁联动：锁了哪版灰哪版——锁原版（pre）→原版项灰、性转版能勾；
+   锁性转版（post）→性转版项灰、原版能勾；两版都锁（老师被锁也是两版同置）→两项都灰；灰掉的勾选自动取消 */
 function aiSyncCustomCharsWithLocks(){
 var box=aiEl('aiCustomChars');if(!box)return;
-var gone=aiGoneCharIds();
 box.querySelectorAll('input[type=checkbox]').forEach(function(c){
-var g=gone.indexOf(c.value)>=0;
-c.disabled=g;
-if(g)c.checked=false;
+var p=aiCustomCharOf(c.value), l=aiLockState(p.id), dis;
+if(l.pre&&l.post)dis=true;
+else if(p.swapped)dis=!!l.post;
+else dis=!!l.pre;
+c.disabled=dis;
+if(dis)c.checked=false;
+var lb=c.parentNode;if(lb&&lb.classList)lb.classList.toggle('off',dis);
 });
 aiCustomFormRead();
 }
@@ -2158,7 +2205,7 @@ var saved=aiLoad();
 aiEl('aiContinue').style.display=saved?'':'none';
 aiEl('aiSetup').classList.add('on');
 var lt=aiEl('aiLockToggle');
-if(lt)lt.onclick=function(e){e.stopPropagation();aiLockCollapsed=!aiLockCollapsed;aiRenderCharLocks()};
+if(lt)lt.onclick=function(e){e.stopPropagation();if(AIS&&AIS.villain){aiToast('反派线里角色锁封禁了',1);return}aiLockCollapsed=!aiLockCollapsed;aiRenderCharLocks()};
 aiRenderCharLocks(); /* 开局面板里的角色锁按上次的设置亮出来（默认收起） */
 aiSetOpenMode(aiOpenMode); /* 按当前开局方式渲染面板：AI 现编 / 自己写 / 固定开局 */
 }
@@ -2176,15 +2223,33 @@ var aiOpeningGen=0, aiOpeningBusy=false;
 var aiOpenMode='ai';
 var aiCustomDraft={place:'07_school_gate_sakura',chars:['cyj'],text:''};
 var aiCustomFormBuilt=false;
+/* 自定义开局勾选值 → {id:原版代号, swapped:是否性转版}：性转版的值是原版代号+'x'（和图鉴、立绘文件的代号规则一致） */
+function aiCustomCharOf(v){
+if(typeof AI_SWAPPABLE!=='undefined'&&v&&v.length>1&&v.charAt(v.length-1)==='x'){var b=v.slice(0,-1);if(AI_SWAPPABLE.indexOf(b)>=0&&(typeof CHARACTERS==='undefined'||CHARACTERS[b]))return {id:b,swapped:true}}
+return {id:v,swapped:false};
+}
 function aiCustomFormBuild(){
 if(aiCustomFormBuilt)return;aiCustomFormBuilt=true;
 var sel=aiEl('aiCustomPlace');
 if(sel&&(typeof AI_BG!=='undefined')){AI_BG.forEach(function(b){var o=document.createElement('option');o.value=b.n;o.textContent=b.n+'（'+String(b.d||'').slice(0,14)+'）';sel.appendChild(o)})}
 var box=aiEl('aiCustomChars');
-if(box&&(typeof CHARACTERS!=='undefined')){Object.keys(CHARACTERS).forEach(function(id){if(id==='player')return;var lb=document.createElement('label');var cb=document.createElement('input');cb.type='checkbox';cb.value=id;lb.appendChild(cb);lb.appendChild(document.createTextNode(CHARACTERS[id].name));box.appendChild(lb)})}
-aiSyncCustomCharsWithLocks(); /* 锁了两版（消失）的角色不能选进自定义开局 */
+if(box&&(typeof CHARACTERS!=='undefined')){Object.keys(CHARACTERS).forEach(function(id){
+if(id==='player')return;if(id==='msh')return; /* 🐴只在反派线出现，自定义开局（正常线）里不列；主角也不列 */
+var mk=function(val,label){var lb=document.createElement('label');var cb=document.createElement('input');cb.type='checkbox';cb.value=val;lb.appendChild(cb);lb.appendChild(document.createTextNode(label));box.appendChild(lb)};
+mk(id,CHARACTERS[id].name);
+if((typeof AI_SWAPPABLE!=='undefined')&&AI_SWAPPABLE.indexOf(id)>=0)mk(id+'x',CHARACTERS[id].name+'（性转）'); /* 可性转的角色多列一项性转版，显示名跟图鉴一致：名字+（性转）；老师等不可性转的只列原版一项 */
+})}
+aiSyncCustomCharsWithLocks(); /* 按角色锁灰掉不能勾的版本 */
 if(sel)sel.addEventListener('change',function(){aiCustomDraft.place=sel.value});
-if(box)box.addEventListener('change',function(){aiCustomFormRead()});
+if(box)box.addEventListener('change',function(e){
+/* 同一角色的原版和性转版是同一个人，不能同时在场：勾上一个自动取消另一个 */
+var t=e&&e.target;
+if(t&&t.type==='checkbox'&&t.checked){
+var mine=aiCustomCharOf(t.value);
+box.querySelectorAll('input[type=checkbox]').forEach(function(c){if(c!==t&&c.checked&&aiCustomCharOf(c.value).id===mine.id)c.checked=false});
+}
+aiCustomFormRead();
+});
 var tx=aiEl('aiCustomText');
 if(tx)tx.addEventListener('input',function(){aiCustomDraft.text=tx.value});
 }
@@ -2301,8 +2366,12 @@ aiToTitle();
 function aiApplyCharLocks(o){
 if(!AIS)return;
 AIS.charLock={};
+if(AIS.villain)return; /* 反派线：角色锁全封禁，localStorage 里上局正常线的锁绝不带进来 */
+var _lockable=aiLockableIds();
 Object.keys(aiCharLocks).forEach(function(id){
 var l=aiCharLocks[id];if(!l||(!l.pre&&!l.post))return;
+if(_lockable.indexOf(id)<0)return; /* 名单外的 id 不应用（手改 localStorage 也塞不进来，🐴 永远进不了锁） */
+if(aiIsLockTeacher(id)){AIS.charLock[id]={pre:true,post:true};return} /* 老师没有性转版：强制两版同置=本局不存在，绝不能落到下面“pre 锁开局即性转”的路径上 */
 AIS.charLock[id]={pre:!!l.pre,post:!!l.post};
 });
 var B=aiBridge(), V=B.getV?B.getV():null;
@@ -2314,6 +2383,16 @@ else if(id==='player'){var _sw=(AIS.pg!=='f');AIS.swp=AIS.swp||{};AIS.swp.player
 else{AIS.swp=AIS.swp||{};AIS.swp[id]=true;if(V){V.swp=V.swp||{};V.swp[id]=true}}
 }
 });
+/* 自定义开局勾了性转版的角色：开局即性转，和锁原版走同一套置位（AIS.swp/sex + 桥接 V 同步），不另起一套。
+   锁了性转版（post）的人不能性转开局（表单里已灰掉，这里再兜一层）；两版都锁的人下面会从在场里滤掉。 */
+if(o&&Array.isArray(o.swpChars)){
+o.swpChars.forEach(function(id){
+var lk=AIS.charLock[id];
+if(lk&&lk.post&&!lk.pre)return;
+if(id==='cyj'){AIS.sex='g';if(V)V.sex='g'}
+else if(id!=='player'){AIS.swp=AIS.swp||{};AIS.swp[id]=true;if(V){V.swp=V.swp||{};V.swp[id]=true}}
+});
+}
 var gone=aiGoneCharIdsState(AIS);
 if(gone.length&&o&&o.chars)o.chars=o.chars.filter(function(id){return gone.indexOf(id)<0});
 if(gone.length&&AIS.openingObj&&AIS.openingObj.chars&&AIS.openingObj!==o)AIS.openingObj.chars=AIS.openingObj.chars.filter(function(id){return gone.indexOf(id)<0});
@@ -2379,7 +2458,7 @@ if(B.setInGame)B.setInGame(true);
 if(B.setBg)B.setBg(AIS.bg||'07_school_gate_sakura');
 if(B.setWeather)B.setWeather(AIS.weather||'clear',AIS.time||'noon');
 if(!(typeof aiPlayerSprOn==='function'&&aiPlayerSprOn()))aiPlayerSprHide(); /* 开关关着时续档也不让主角上台 */
-if(B.setSprite)(typeof aiSlots==='function'?aiSlots(AIS):(AIS.slots||[])).forEach(function(s){B.setSprite(s.id,s.e||'nrm',s.side,s.o)});
+if(B.setSprite)(typeof aiSlots==='function'?aiSlots(AIS):(AIS.slots||[])).forEach(function(s){B.setSprite(s.id,s.e||'nrm',s.side,s.o,s.g)});
 if(B.playBgm&&AIS.bgm)B.playBgm(AIS.bgm);
 if(B.refreshHud)B.refreshHud();
 aiEl('aiSetup').classList.remove('on');
