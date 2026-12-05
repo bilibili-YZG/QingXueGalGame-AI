@@ -16,6 +16,32 @@ var m=String(e&&e.message||e||'');
 if(/ISO-8859-1|headers/i.test(m))return new Error('API Key 里有中文或不可见字符，浏览器发不出请求：请删掉 Key 重新粘贴，只留 sk- 开头的英文、数字和 - _');
 return e instanceof Error?e:new Error(m);
 }
+/* ---- 截断 JSON 抢救：推理模型把 max_tokens 全花在思考上时，正文会被从中间切断
+   （finish_reason=length），JSON.parse 报 “Expected ',' or ']' after array element”
+   或 “Unexpected end of JSON input”。这里从前往后扫一遍，记住每个“完整元素结束”
+   的位置和当时的括号栈；解析失败时从最后一个完整位置截断、把没闭合的括号补齐再试。
+   抢救不出完整对象就返回 null，交给上层修复重试。 ---- */
+function aiSalvageJson(txt){
+var s=String(txt||'');
+var stack=[],cands=[],inStr=false,esc=false;
+for(var i=0;i<s.length;i++){
+var ch=s[i];
+if(inStr){if(esc)esc=false;else if(ch==='\\')esc=true;else if(ch==='"')inStr=false;continue}
+if(ch==='"'){inStr=true;continue}
+if(ch==='{'||ch==='['){stack.push(ch);continue}
+if(ch==='}'||ch===']'){stack.pop();cands.push({pos:i+1,stack:stack.slice()});continue}
+if(ch===',')cands.push({pos:i,stack:stack.slice()});
+}
+var tried=0;
+for(var k=cands.length-1;k>=0&&tried<60;k--){
+var cd=cands[k];if(cd.pos<2)continue;
+var out=s.slice(0,cd.pos);
+for(var j=cd.stack.length-1;j>=0;j--)out+=(cd.stack[j]==='{'?'}':']');
+tried++;
+try{var o=JSON.parse(out);if(o&&typeof o==='object')return o}catch(e){}
+}
+return null;
+}
 function aiEngineFetch(fetchImpl,url,init){
 try{
 var r=fetchImpl(url,init);
@@ -677,14 +703,31 @@ if(!fetchImpl)return Promise.reject(new Error('当前环境不支持 fetch'));
 var key=aiEngineKey(cfg);
 if(!key)return Promise.reject(new Error('先填 API Key'));
 var url=(cfg.base||'').replace(/\/$/,'')+'/chat/completions';
-return aiEngineFetch(fetchImpl,url,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({model:cfg.model,messages:messages,temperature:cfg.temperature===undefined?0.9:cfg.temperature,max_tokens:cfg.maxTokens||1200})}).then(function(r){
-if(!r.ok)return r.text().then(function(t){throw new Error('文字 API 返回 '+r.status+'：'+String(t||'').slice(0,200))});
+var temp=cfg.temperature===undefined?0.9:cfg.temperature;
+function attempt(n){
+return aiEngineFetch(fetchImpl,url,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({model:cfg.model,messages:messages,temperature:temp,max_tokens:cfg.maxTokens||4000})}).then(function(r){
+if(!r.ok)return r.text().then(function(t){
+/* 个别模型（如 Kimi K3 系列）只接受 temperature=1，报 400 时自动改成 1 重发 */
+if(r.status===400&&temp!==1&&/temperature/i.test(String(t||''))){temp=1;return {__tempRetry:true}}
+throw new Error('文字 API 返回 '+r.status+'：'+String(t||'').slice(0,200))});
 return r.json();
 }).then(function(j){
+if(j&&j.__tempRetry)return attempt(n);
 var c=j&&j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;
 if(!c)throw new Error('文字 API 没有返回内容');
 return c;
+}).catch(function(e){
+/* 瞬时故障自动重试（共 3 次，间隔递增）：网络断开（Failed to fetch）、API 没返回内容
+   （推理模型把额度全花在思考上、正文没来得及输出时常见，重发一次往往就好）、5xx / 429。
+   参数类错误（4xx）不重试，把原文报给玩家。 */
+var msg=String(e&&e.message||e);
+if(n<2&&/Failed to fetch|NetworkError|没有返回内容|返回 5\d\d|返回 429/i.test(msg)){
+return new Promise(function(res){setTimeout(res,1200*(n+1))}).then(function(){return attempt(n+1)});
+}
+throw e;
 });
+}
+return attempt(0);
 },
 /* ---- 图片生成 API（OpenAI 兼容 /v1/images/generations）----
    size：第 4 个参数，CG 这一路传 16:9 的尺寸；不传时按 cfg.size（用户在设置里自改的尺寸不动），
@@ -739,15 +782,17 @@ return r.json();
 parseTurn:function(raw){
 var txt=String(raw||'').trim();
 txt=txt.replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,'').trim();
-var obj;
+var obj,salvaged=false;
 try{obj=JSON.parse(txt)}catch(e){
 var m=txt.match(/\{[\s\S]*\}/);
-if(!m)return {error:'AI 返回的不是合法 JSON：'+String(e.message||e)};
-try{obj=JSON.parse(m[0])}catch(e2){return {error:'AI 返回的不是合法 JSON：'+String(e2.message||e2)}}
+if(m){try{obj=JSON.parse(m[0])}catch(e2){obj=null}}
+if(!obj){obj=aiSalvageJson(txt);if(obj)salvaged=true}
+if(!obj)return {error:'AI 返回的不是合法 JSON：'+String(e.message||e)};
 }
 if(!obj||typeof obj!=='object')return {error:'AI 返回的不是对象'};
 var norm=aiNormalizeLines(obj);
 var warns=norm.warns.slice();
+if(salvaged)warns.push('AI 输出被截断，已抢救完整的台词');
 if(!norm.lines.length)return {error:'AI 没有返回台词（lines 为空）'};
 obj.lines=norm.lines;
 var firstSpeak=null;norm.lines.forEach(function(l){if(!firstSpeak&&l.kind==='speak')firstSpeak=l});
@@ -792,8 +837,9 @@ txt=txt.replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,'').trim();
 var obj;
 try{obj=JSON.parse(txt)}catch(e){
 var m=txt.match(/\{[\s\S]*\}/);
-if(!m)return {opening:null,warns:['AI 开局返回的不是合法 JSON']};
-try{obj=JSON.parse(m[0])}catch(e2){return {opening:null,warns:['AI 开局返回的不是合法 JSON']}}
+if(m){try{obj=JSON.parse(m[0])}catch(e2){obj=null}}
+if(!obj)obj=aiSalvageJson(txt);
+if(!obj)return {opening:null,warns:['AI 开局返回的不是合法 JSON']};
 }
 if(!obj||typeof obj!=='object')return {opening:null,warns:['AI 开局返回的不是对象']};
 if(typeof obj.place!=='string'||AI_BG_NAMES.indexOf(obj.place)<0){warns.push('开局背景不合法：'+String(obj.place||''));return {opening:null,warns:warns}}

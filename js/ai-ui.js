@@ -576,7 +576,7 @@ try{var _dv=JSON.parse(localStorage.getItem('xyl_ai_dev')||'{}');if(_dv.forceCG)
 AI_ENGINE.callText(msgs,cfg).then(function(raw){
 if(gen!==aiTurnGen)throw new Error('__stale__'); /* M1：迟到的旧响应，到这里就作废，别再修复重试 */
 var parsed=AI_ENGINE.parseTurn(raw);
-if(parsed.error&&!retry){
+if(parsed.error){
 /* 修复重试一次：告诉 AI 上次输出的毛病，只重出 JSON */
 var fix=[{role:'system',content:sys},{role:'user',content:'你上一条输出解析失败：'+parsed.error+'。请只输出一个严格 JSON 对象，不要加任何其他文字、不要用 markdown 代码块。'+AI_ENGINE.buildAiContext(AIS,playerAction)}];
 return AI_ENGINE.callText(fix,cfg).then(function(raw2){

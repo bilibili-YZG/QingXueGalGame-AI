@@ -7,7 +7,7 @@
    文字用当前生效的文字模型，图片用当前生效的图片模型；
    旧的单配置键 xyl_ai_cfg / xyl_ai_imgcfg 只作迁移来源和回退。 */
 var AI_CFG_KEY='xyl_ai_cfg', AI_IMG_KEY='xyl_ai_imgcfg', AI_MODELS_KEY='xyl_ai_models';
-var AI_TEXT_DEFAULTS={base:'https://apihub.agnes-ai.com/v1',model:'agnes-3.0-flash',temperature:0.9,maxTokens:1200};
+var AI_TEXT_DEFAULTS={base:'https://apihub.agnes-ai.com/v1',model:'agnes-3.0-flash',temperature:0.9,maxTokens:4000};
 var AI_IMG_DEFAULTS={base:'https://apihub.agnes-ai.com/v1',model:'agnes-image-2.5-flash',size:'1024x1024'};
 var AI_PRESETS={
  agnes:{label:'Agnes（默认）',textBase:'https://apihub.agnes-ai.com/v1',textModel:'agnes-3.0-flash',imgBase:'https://apihub.agnes-ai.com/v1',imgModel:'agnes-image-2.5-flash'},
@@ -67,6 +67,9 @@ if(nm!==md.model||ni!==md.imageModel){md.model=nm;md.imageModel=ni;changed=true}
    在这里自动洗掉——用户下次打开游戏就不用重新粘贴 Key，拉取模型也不再报 ISO-8859-1 错误 */
 var nk=aiCleanApiKey(md.apiKey);
 if(nk!==md.apiKey){md.apiKey=nk;changed=true}
+/* 推理模型会先花大量 token 在隐藏思考上，1200 的旧上限经常把正文 JSON 从中间切断
+   （游戏里报“AI 返回的不是合法 JSON”）：还停留在旧上限的条目自动抬到 4000 */
+if(!md.maxTokens||md.maxTokens<=1200){md.maxTokens=4000;changed=true}
 });
 if(changed)aiModelsSave(lib);
 return lib;
@@ -75,9 +78,9 @@ return lib;
 function aiModelDefaults(){
 var now=Date.now();
 return [
-{id:'m-agnes',name:'Agnes 默认',type:'both',base:'https://apihub.agnes-ai.com/v1',apiKey:'',model:'agnes-3.0-flash',imageModel:'agnes-image-2.5-flash',temperature:0.9,maxTokens:1200,size:'1024x1024',createdAt:now},
-{id:'m-openai',name:'OpenAI',type:'both',base:'https://api.openai.com/v1',apiKey:'',model:'gpt-4o-mini',imageModel:'dall-e-3',temperature:0.9,maxTokens:1200,size:'1024x1024',createdAt:now+1},
-{id:'m-deepseek',name:'DeepSeek',type:'text',base:'https://api.deepseek.com/v1',apiKey:'',model:'deepseek-chat',imageModel:'',temperature:0.9,maxTokens:1200,size:'1024x1024',createdAt:now+2}
+{id:'m-agnes',name:'Agnes 默认',type:'both',base:'https://apihub.agnes-ai.com/v1',apiKey:'',model:'agnes-3.0-flash',imageModel:'agnes-image-2.5-flash',temperature:0.9,maxTokens:4000,size:'1024x1024',createdAt:now},
+{id:'m-openai',name:'OpenAI',type:'both',base:'https://api.openai.com/v1',apiKey:'',model:'gpt-4o-mini',imageModel:'dall-e-3',temperature:0.9,maxTokens:4000,size:'1024x1024',createdAt:now+1},
+{id:'m-deepseek',name:'DeepSeek',type:'text',base:'https://api.deepseek.com/v1',apiKey:'',model:'deepseek-chat',imageModel:'',temperature:0.9,maxTokens:4000,size:'1024x1024',createdAt:now+2}
 ];
 }
 function aiModelsRaw(){
@@ -107,7 +110,7 @@ if(kind==='text'){if(saved.model)hit.model=aiFixModelForBase(base,saved.model,'t
 else{if(saved.model)hit.imageModel=aiFixModelForBase(base,saved.model,'img');lib.activeImageId=hit.id}
 }else{
 var id='m-mig-'+kind+'-'+Date.now();
-lib.models.push({id:id,name:kind==='text'?'已保存的文字 API':'已保存的图片 API',type:kind==='text'?'text':'image',base:base,apiKey:aiCleanApiKey(saved.apiKey),model:kind==='text'?aiFixModelForBase(base,model,'text'):(aiBaseFamily(base)==='agnes'?AI_AGNES_TEXT:(aiBaseFamily(base)==='deepseek'?'deepseek-chat':'gpt-4o-mini')),imageModel:kind==='img'?aiFixModelForBase(base,model,'img'):'',temperature:0.9,maxTokens:1200,size:'1024x1024',createdAt:Date.now()});
+lib.models.push({id:id,name:kind==='text'?'已保存的文字 API':'已保存的图片 API',type:kind==='text'?'text':'image',base:base,apiKey:aiCleanApiKey(saved.apiKey),model:kind==='text'?aiFixModelForBase(base,model,'text'):(aiBaseFamily(base)==='agnes'?AI_AGNES_TEXT:(aiBaseFamily(base)==='deepseek'?'deepseek-chat':'gpt-4o-mini')),imageModel:kind==='img'?aiFixModelForBase(base,model,'img'):'',temperature:0.9,maxTokens:4000,size:'1024x1024',createdAt:Date.now()});
 if(kind==='text')lib.activeTextId=id;else lib.activeImageId=id;
 }
 }
@@ -162,8 +165,8 @@ o.model=aiFixModelForBase(o.base,String(e.model||'').trim(),'text')||(aiBaseFami
 o.imageModel=String(e.imageModel||'').trim()?aiFixModelForBase(o.base,String(e.imageModel||'').trim(),'img'):'';
 o.temperature=(e.temperature===undefined||e.temperature===null||e.temperature==='')?0.9:Number(e.temperature);
 if(!(o.temperature>=0&&o.temperature<=2))o.temperature=0.9;
-o.maxTokens=(e.maxTokens===undefined||e.maxTokens===null||e.maxTokens==='')?1200:parseInt(e.maxTokens,10);
-if(!(o.maxTokens>0))o.maxTokens=1200;
+o.maxTokens=(e.maxTokens===undefined||e.maxTokens===null||e.maxTokens==='')?4000:parseInt(e.maxTokens,10);
+if(!(o.maxTokens>0))o.maxTokens=4000;
 o.size=/^\d+x\d+$/.test(String(e.size||'').trim())?String(e.size).trim():'1024x1024'; /* m10：图片尺寸必须像 1024x1024，非法回退 */
 o.createdAt=e.createdAt||Date.now();
 return o;
