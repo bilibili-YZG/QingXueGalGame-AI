@@ -82,7 +82,6 @@ body{background:#0c0a1a;color:var(--paper);font-family:var(--f-ui);overflow:hidd
 #nm.none{display:none}
 #tx{font-size:var(--fs);line-height:1.62;letter-spacing:.04em;height:calc(var(--fs)*1.62*3);overflow:hidden;text-shadow:0 1px 3px rgba(0,0,0,calc(.9 - .6*var(--boxa)))}
 #tx.nar{color:#ece8ff}
-#tx .act,.ai-plot-turn .act{color:#98a2b8}
 #tx.rd{color:#cfc6f5}
 #nx{position:absolute;right:34px;bottom:10px;font-size:20px;color:var(--sakura);animation:bob 1s infinite}
 @keyframes bob{50%{transform:translateY(5px)}}
@@ -565,6 +564,12 @@ body{background:#0c0a1a;color:var(--paper);font-family:var(--f-ui);overflow:hidd
 #aiFree input{flex:1;min-width:0;padding:10px 14px;border-radius:999px;border:1.5px solid rgba(185,169,255,.7);background:rgba(28,22,56,.85);color:#fff;font:16px var(--f-ui)}
 #aiFree input::placeholder{color:rgba(233,227,255,.55)}
 #stage #aiFree input.cmd-on{color:#4ade80} /* // 管理员命令（开发者开关开着时）：输入变绿字 */
+/* 玩家输入高亮层：输入框本体文字透明（光标照常），由这层把同样的话画出来——括号（）里是动作，画成灰色；
+// 命令变绿时这层关掉、本体绿字直接显示。位置/字体由 aiInputHlSync 跟输入框对齐 */
+#aiInputHl{position:absolute;display:none;align-items:center;pointer-events:none;overflow:hidden;color:#fff;z-index:5}
+#aiInputHlIn{white-space:pre}
+#aiInputHl .act{color:#98a2b8}
+#stage #aiFree input.hl-on{color:transparent;caret-color:#fff}
 #aiFree .mb{flex:none}
 #stage.mob #aiFree{left:20px;right:20px;flex-wrap:wrap}
 #stage.mob #aiFree input{flex-basis:100%}
