@@ -2622,14 +2622,15 @@ var m=id?aiModelGet(id):null;
 var set=function(i,v){var e=aiEl(i);if(e)e.value=v===undefined||v===null?'':v};
 set('aiLibName',m?m.name:'');set('aiLibType',m?m.type:'both');set('aiLibBase',m?m.base:'https://apihub.agnes-ai.com/v1');
 set('aiLibKey',m?m.apiKey:'');set('aiLibModel',m?m.model:'agnes-3.0-flash');set('aiLibImageModel',m?m.imageModel:'agnes-image-2.5-flash');
-set('aiLibTemp',m?m.temperature:0.9);set('aiLibMaxTokens',m?m.maxTokens:1200);set('aiLibSize',m?m.size:'1024x1024');
+set('aiLibTemp',m?m.temperature:0.9);set('aiLibMaxTokens',m?m.maxTokens:4000);set('aiLibSize',m?m.size:'1024x1024');
+var ntEl=aiEl('aiLibNoThink');if(ntEl)ntEl.checked=m?m.noThink!==false:true; /* 关闭深度思考：老条目没存过就默认开 */
 var f=aiEl('aiLibForm');if(f)f.style.display='flex';
 if(f)f.scrollIntoView({block:'nearest'});
 }
 function aiLibSaveForm(){
 var get=function(i){var e=aiEl(i);return e?e.value.trim():''};
 var rawKey=get('aiLibKey');
-var entry={name:get('aiLibName')||'未命名模型',type:get('aiLibType')||'both',base:get('aiLibBase'),apiKey:aiCleanApiKey(rawKey),model:get('aiLibModel')||'agnes-3.0-flash',imageModel:get('aiLibImageModel'),temperature:(function(){var v=parseFloat(get('aiLibTemp'));return isNaN(v)?0.9:v})(),maxTokens:(function(){var v=parseInt(get('aiLibMaxTokens'),10);return (isNaN(v)||v<=0)?1200:v})(),size:get('aiLibSize')||'1024x1024'}; /* m6：Temperature 填 0 是合法值，不能被 || 吞成 0.9 */
+var entry={name:get('aiLibName')||'未命名模型',type:get('aiLibType')||'both',base:get('aiLibBase'),apiKey:aiCleanApiKey(rawKey),model:get('aiLibModel')||'agnes-3.0-flash',imageModel:get('aiLibImageModel'),temperature:(function(){var v=parseFloat(get('aiLibTemp'));return isNaN(v)?0.9:v})(),maxTokens:(function(){var v=parseInt(get('aiLibMaxTokens'),10);return (isNaN(v)||v<=0)?4000:v})(),noThink:(function(){var e=aiEl('aiLibNoThink');return e?!!e.checked:true})(),size:get('aiLibSize')||'1024x1024'}; /* m6：Temperature 填 0 是合法值，不能被 || 吞成 0.9 */
 if(!entry.base){aiToast('请先填 API Base',1);return}
 if(aiLibEditingId){aiModelUpdate(aiLibEditingId,entry);aiToast('已保存'+entry.name)}
 else{var m=aiModelAdd(entry);aiToast('已新增模型'+m.name)}

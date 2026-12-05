@@ -236,7 +236,8 @@
           <div class="opt"><label for="aiLibModel">文字模型</label><div class="aifield"><input type="text" id="aiLibModel" autocomplete="off" placeholder="agnes-3.0-flash"></div></div>
           <div class="opt"><label for="aiLibImageModel">图片模型</label><div class="aifield"><input type="text" id="aiLibImageModel" autocomplete="off" placeholder="agnes-image-2.5-flash"></div></div>
           <div class="opt"><label for="aiLibTemp">Temperature</label><div class="aifield"><input type="number" id="aiLibTemp" step="0.1" min="0" max="2" placeholder="0.9"></div></div>
-          <div class="opt"><label for="aiLibMaxTokens">Max Tokens</label><div class="aifield"><input type="number" id="aiLibMaxTokens" step="100" min="100" placeholder="1200"></div></div>
+          <div class="opt"><label for="aiLibMaxTokens">Max Tokens</label><div class="aifield"><input type="number" id="aiLibMaxTokens" step="100" min="100" placeholder="4000"></div></div>
+          <div class="opt"><label for="aiLibNoThink">关闭深度思考</label><div class="aifield"><input type="checkbox" id="aiLibNoThink" style="flex:none;width:22px;height:22px;padding:0;accent-color:#8f7bff"><span style="align-self:center;font-size:13px;color:rgba(233,227,255,.75)">推理模型防卡死（DeepSeek、Kimi 等建议开着）</span></div></div>
           <div class="opt"><label for="aiLibSize">图片尺寸</label><div class="aifield"><input type="text" id="aiLibSize" autocomplete="off" placeholder="1024x1024"></div></div>
           <div class="opt"><span>拉取模型列表</span><div><button class="dbtn" id="aiLibFetch" type="button">从 API 拉取</button><select id="aiLibModelPick" style="display:none;padding:8px 12px;border-radius:10px;border:1.5px solid rgba(185,169,255,.7);background:rgba(28,22,56,.72);color:#fff;font:15px var(--f-ui)"></select><span id="aiLibFetchStat" class="ai-stat"></span></div></div>
           <div class="opt"><span></span><div><button class="dbtn" id="aiLibSave">保存</button> <button class="dbtn" id="aiLibCancel">取消</button></div></div>

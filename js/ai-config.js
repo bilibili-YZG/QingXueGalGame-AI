@@ -70,6 +70,9 @@ if(nk!==md.apiKey){md.apiKey=nk;changed=true}
 /* 推理模型会先花大量 token 在隐藏思考上，1200 的旧上限经常把正文 JSON 从中间切断
    （游戏里报“AI 返回的不是合法 JSON”）：还停留在旧上限的条目自动抬到 4000 */
 if(!md.maxTokens||md.maxTokens<=1200){md.maxTokens=4000;changed=true}
+/* 关闭深度思考开关：老条目没有这个字段时默认开——推理模型的隐藏思考会吃光额度、
+   正文生成不出来（用户实测 DeepSeek V4 中招），默认关掉思考更稳 */
+if(md.noThink===undefined){md.noThink=true;changed=true}
 });
 if(changed)aiModelsSave(lib);
 return lib;
@@ -78,9 +81,9 @@ return lib;
 function aiModelDefaults(){
 var now=Date.now();
 return [
-{id:'m-agnes',name:'Agnes 默认',type:'both',base:'https://apihub.agnes-ai.com/v1',apiKey:'',model:'agnes-3.0-flash',imageModel:'agnes-image-2.5-flash',temperature:0.9,maxTokens:4000,size:'1024x1024',createdAt:now},
-{id:'m-openai',name:'OpenAI',type:'both',base:'https://api.openai.com/v1',apiKey:'',model:'gpt-4o-mini',imageModel:'dall-e-3',temperature:0.9,maxTokens:4000,size:'1024x1024',createdAt:now+1},
-{id:'m-deepseek',name:'DeepSeek',type:'text',base:'https://api.deepseek.com/v1',apiKey:'',model:'deepseek-chat',imageModel:'',temperature:0.9,maxTokens:4000,size:'1024x1024',createdAt:now+2}
+{id:'m-agnes',name:'Agnes 默认',type:'both',base:'https://apihub.agnes-ai.com/v1',apiKey:'',model:'agnes-3.0-flash',imageModel:'agnes-image-2.5-flash',temperature:0.9,maxTokens:4000,noThink:true,size:'1024x1024',createdAt:now},
+{id:'m-openai',name:'OpenAI',type:'both',base:'https://api.openai.com/v1',apiKey:'',model:'gpt-4o-mini',imageModel:'dall-e-3',temperature:0.9,maxTokens:4000,noThink:true,size:'1024x1024',createdAt:now+1},
+{id:'m-deepseek',name:'DeepSeek',type:'text',base:'https://api.deepseek.com/v1',apiKey:'',model:'deepseek-chat',imageModel:'',temperature:0.9,maxTokens:4000,noThink:true,size:'1024x1024',createdAt:now+2}
 ];
 }
 function aiModelsRaw(){
@@ -110,7 +113,7 @@ if(kind==='text'){if(saved.model)hit.model=aiFixModelForBase(base,saved.model,'t
 else{if(saved.model)hit.imageModel=aiFixModelForBase(base,saved.model,'img');lib.activeImageId=hit.id}
 }else{
 var id='m-mig-'+kind+'-'+Date.now();
-lib.models.push({id:id,name:kind==='text'?'已保存的文字 API':'已保存的图片 API',type:kind==='text'?'text':'image',base:base,apiKey:aiCleanApiKey(saved.apiKey),model:kind==='text'?aiFixModelForBase(base,model,'text'):(aiBaseFamily(base)==='agnes'?AI_AGNES_TEXT:(aiBaseFamily(base)==='deepseek'?'deepseek-chat':'gpt-4o-mini')),imageModel:kind==='img'?aiFixModelForBase(base,model,'img'):'',temperature:0.9,maxTokens:4000,size:'1024x1024',createdAt:Date.now()});
+lib.models.push({id:id,name:kind==='text'?'已保存的文字 API':'已保存的图片 API',type:kind==='text'?'text':'image',base:base,apiKey:aiCleanApiKey(saved.apiKey),model:kind==='text'?aiFixModelForBase(base,model,'text'):(aiBaseFamily(base)==='agnes'?AI_AGNES_TEXT:(aiBaseFamily(base)==='deepseek'?'deepseek-chat':'gpt-4o-mini')),imageModel:kind==='img'?aiFixModelForBase(base,model,'img'):'',temperature:0.9,maxTokens:4000,noThink:true,size:'1024x1024',createdAt:Date.now()});
 if(kind==='text')lib.activeTextId=id;else lib.activeImageId=id;
 }
 }
@@ -167,6 +170,7 @@ o.temperature=(e.temperature===undefined||e.temperature===null||e.temperature===
 if(!(o.temperature>=0&&o.temperature<=2))o.temperature=0.9;
 o.maxTokens=(e.maxTokens===undefined||e.maxTokens===null||e.maxTokens==='')?4000:parseInt(e.maxTokens,10);
 if(!(o.maxTokens>0))o.maxTokens=4000;
+o.noThink=e.noThink===undefined?true:!!e.noThink; /* 关闭深度思考：没存过就默认开 */
 o.size=/^\d+x\d+$/.test(String(e.size||'').trim())?String(e.size).trim():'1024x1024'; /* m10：图片尺寸必须像 1024x1024，非法回退 */
 o.createdAt=e.createdAt||Date.now();
 return o;
@@ -223,7 +227,7 @@ if(kind==='img'){
    OpenAI 给 dall-e-3，自定义 Base 留空并提示（不能默认 Agnes 的模型，否则必 404） */
 var fam=aiBaseFamily(m.base);
 out.base=m.base;out.model=m.imageModel?aiFixModelForBase(m.base,m.imageModel,'img'):(fam==='agnes'?AI_AGNES_IMG:(fam==='openai'?'dall-e-3':''));out.size=m.size;out.temperature=m.temperature;out.maxTokens=m.maxTokens}
-else{out.base=m.base;out.model=aiFixModelForBase(m.base,m.model,'text');out.temperature=m.temperature;out.maxTokens=m.maxTokens;out.size=m.size}
+else{out.base=m.base;out.model=aiFixModelForBase(m.base,m.model,'text');out.temperature=m.temperature;out.maxTokens=m.maxTokens;out.noThink=m.noThink;out.size=m.size}
 out.apiKey=m.apiKey||'';
 out._modelId=m.id;out._modelName=m.name;
 return out;
@@ -243,7 +247,7 @@ var p={};
 if(patch.base!==undefined)p.base=patch.base;
 if(patch.apiKey!==undefined)p.apiKey=patch.apiKey;
 if(kind==='img'){if(patch.model!==undefined)p.imageModel=patch.model;if(patch.size!==undefined)p.size=patch.size}
-else{if(patch.model!==undefined)p.model=patch.model;if(patch.temperature!==undefined)p.temperature=patch.temperature;if(patch.maxTokens!==undefined)p.maxTokens=patch.maxTokens}
+else{if(patch.model!==undefined)p.model=patch.model;if(patch.temperature!==undefined)p.temperature=patch.temperature;if(patch.maxTokens!==undefined)p.maxTokens=patch.maxTokens;if(patch.noThink!==undefined)p.noThink=patch.noThink}
 aiModelUpdate(m.id,p);
 return aiCfgGet(kind);
 }

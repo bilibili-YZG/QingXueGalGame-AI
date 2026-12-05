@@ -42,6 +42,15 @@ try{var o=JSON.parse(out);if(o&&typeof o==='object')return o}catch(e){}
 }
 return null;
 }
+/* ---- 接收端过滤：有些中转/模型会把思考过程直接混进正文字段（<think>…</think>），
+   解析 JSON 前先剥掉。思考段没闭合（输出被截断在思考里、正文根本没出来）时整段作废，
+   返回空串让上层走报错/修复重试，别拿半截思考去硬解析。 ---- */
+function aiStripThink(txt){
+var s=String(txt||'').trim();
+s=s.replace(/<think>[\s\S]*?<\/think>/gi,'').trim();
+if(/^<think>/i.test(s))return '';
+return s;
+}
 function aiEngineFetch(fetchImpl,url,init){
 try{
 var r=fetchImpl(url,init);
@@ -704,12 +713,18 @@ var key=aiEngineKey(cfg);
 if(!key)return Promise.reject(new Error('先填 API Key'));
 var url=(cfg.base||'').replace(/\/$/,'')+'/chat/completions';
 var temp=cfg.temperature===undefined?0.9:cfg.temperature;
+var noThink=!!cfg.noThink, thinkDropped=false;
 function attempt(n){
-return aiEngineFetch(fetchImpl,url,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({model:cfg.model,messages:messages,temperature:temp,max_tokens:cfg.maxTokens||4000})}).then(function(r){
+var body={model:cfg.model,messages:messages,temperature:temp,max_tokens:cfg.maxTokens||4000};
+if(noThink)body.thinking={type:'disabled'}; /* 关闭深度思考：别让隐藏思考吃光额度、正文出不来 */
+return aiEngineFetch(fetchImpl,url,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify(body)}).then(function(r){
 if(!r.ok)return r.text().then(function(t){
+var ts=String(t||'');
 /* 个别模型（如 Kimi K3 系列）只接受 temperature=1，报 400 时自动改成 1 重发 */
-if(r.status===400&&temp!==1&&/temperature/i.test(String(t||''))){temp=1;return {__tempRetry:true}}
-throw new Error('文字 API 返回 '+r.status+'：'+String(t||'').slice(0,200))});
+if(r.status===400&&temp!==1&&/temperature/i.test(ts)){temp=1;return {__tempRetry:true}}
+/* 服务器不认识 thinking 参数（400 里说 unsupported / unknown / thinking）时，去掉它重发一次 */
+if(r.status===400&&noThink&&!thinkDropped&&/thinking|unsupported|unknown/i.test(ts)){noThink=false;thinkDropped=true;return {__tempRetry:true}}
+throw new Error('文字 API 返回 '+r.status+'：'+ts.slice(0,200))});
 return r.json();
 }).then(function(j){
 if(j&&j.__tempRetry)return attempt(n);
@@ -782,6 +797,7 @@ return r.json();
 parseTurn:function(raw){
 var txt=String(raw||'').trim();
 txt=txt.replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,'').trim();
+txt=aiStripThink(txt);
 var obj,salvaged=false;
 try{obj=JSON.parse(txt)}catch(e){
 var m=txt.match(/\{[\s\S]*\}/);
@@ -834,6 +850,7 @@ parseOpening:function(raw){
 var warns=[];
 var txt=String(raw||'').trim();
 txt=txt.replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,'').trim();
+txt=aiStripThink(txt);
 var obj;
 try{obj=JSON.parse(txt)}catch(e){
 var m=txt.match(/\{[\s\S]*\}/);
