@@ -52,7 +52,7 @@ var CHARACTERS={
     persona:'学校里公认的编程高手，写代码、做小程序、搭学校系统都找他，同学们有软件问题第一个想到的就是他。平时话不多，冷静直接，爱讲技术梗；还懂一点 AI，会调模型、写提示词、拿 AI 工具折腾点小玩意。硬件一窍不通，电脑坏了别找他。',
     speech:'说话简短直接，爱用技术梗；聊起代码和 AI 滔滔不绝，别的就“嗯”“哦”。',
     refuse:'报错了。名字冲突，换一个。',
-    look:'黑发微乱，刘海遮半边眉毛，眼神有点困又很专注。不戴眼镜，平时也不拿手机。穿校服，脖子上挂着耳机，背个装笔记本的单肩包。站姿有点驼背，低头看屏幕那种，笑起来很淡，不笑的时候像在想代码。性转版是紫色长发双马尾（深色缎带扎起），发丝微乱，紫色眼睛，脖子上照样挂着黑色耳机。',
+    look:'黑发微乱，刘海遮半边眉毛，眼神有点困又很专注。不戴眼镜，平时也不拿手机。穿校服，脖子上挂着耳机，背个装笔记本的单肩包。男版便服是白色与藏青拼色连帽卫衣，照样背着单肩包。站姿有点驼背，低头看屏幕那种，笑起来很淡，不笑的时候像在想代码。性转版是紫色长发双马尾（深色缎带扎起），发丝微乱，紫色眼睛，脖子上照样挂着黑色耳机。性转版校服是紫白条纹运动外套，便服是大型花朵蕾丝发饰配紫白荷叶边洛丽塔风私服。',
     rel:{},
     sprite:{type:'npc',expr:['nrm','hap','shy','sur','ann','irr','dis','cry'],swap:true}},
   zmy:{id:'zmy',name:'赵鸣远',short:'鸣远',role:'语文课代表',gender:'男',factions:['高二(4)班'],
@@ -131,17 +131,25 @@ var CHARACTERS={
     persona:'高二(3)班卫生委员。过敏体质（花粉、粉尘都敏感），一年大半时间戴口罩——口罩对她是刚需，不是装神秘。安静、观察力极强，班里谁跟谁闹别扭、谁偷偷哭过全知道，人称“三班情报站”；问就说，不问绝不主动爆料。平时戴白色圆点小熊口罩；熟了、在室内或剧情需要时才摘口罩。',
     speech:'说话慢、声音轻，开口前爱先“嗯——”。口头禅：“我都看见啦。”“口罩戴好，听话。”',
     refuse:'嗯——口罩戴好，听话。我的名字，换一个吧。',
-    look:'黑色长发扎成低双马尾，扎在耳朵下方，发尾垂到胸前，系浅米色发圈，左侧刘海边别一枚棕色小熊发夹；齐刘海，两侧各留一缕垂到下巴的鬓角碎发；戴大框圆形眼镜，深色镜框；圆脸，皮肤白皙，眼睛圆润；神情安静温和，抿嘴浅笑；穿白色短袖校服 T 恤，左胸有圆形校徽，肩上背亮黄色双肩包，书包带上挂一个棕色小熊玩偶挂件。',
-    rel:{gmx:'同班同学，都是高二(3)班。',wmh:'同班同学，都是高二(3)班。'},
-    states:'性转后是男生：黑色短发，碎发齐刘海，两侧鬓角收短；戴大框圆形眼镜，深色镜框；圆脸，皮肤白皙；神情安静温和；不戴口罩时穿白色 polo 衫（藏青滚边），戴口罩时穿圆领白 T 恤；左胸圆形校徽；亮黄色双肩包，书包带上挂棕色小熊玩偶挂件；性格语气和女版一样安静，话不多。',
+    look:'黑色长发扎成低双马尾，扎在耳朵下方，发尾垂到胸前，系浅米色发圈，左侧刘海边别一枚棕色小熊发夹；齐刘海，两侧各留一缕垂到下巴的鬓角碎发；戴大框圆形眼镜，深色镜框；圆脸，皮肤白皙，眼睛圆润；神情安静温和，抿嘴浅笑；穿白色短袖校服 T 恤，左胸有圆形校徽，右肩斜挎一个深色小包。',
+    rel:{gmx:'同班同学，都是高二(3)班。',wmh:'同班同学，都是高二(3)班。',lyh:'同班同学，都是高二(3)班。'},
+    states:'性转后是男生：黑色短发，碎发齐刘海，两侧鬓角收短，左侧刘海边别一枚棕色小熊发夹；戴大框圆形眼镜，深色镜框；圆脸，皮肤白皙；神情安静温和；穿白色 polo 衫（藏青滚边），戴口罩和摘口罩都是这一件；左胸圆形校徽；性格语气和女版一样安静，话不多。',
     sprite:{type:'npc',outfits:['sch','opn'],expr:['nrm','hap','shy','sur','ann','irr','dis','cry'],swap:true}},
   wmh:{id:'wmh',name:'吴墨菡',short:'墨菡',role:'高二(3)班学生·心理委员',gender:'女',factions:['高二(3)班'],
     persona:'高二(3)班心理委员。慢热，刚认识时比较拘谨；熟悉之后会变得活泼；有时敏感，有时迟钝；偶尔嘴硬，不太愿意承认自己的情绪；对熟悉的人比较放松。班里谁有心事都爱找她说，她自己的事反而嘴硬憋着。主题台词：“我还是我啊，只不过看起来有一点不一样了。”',
     speech:'慢热拘谨，熟了活泼；偶尔嘴硬，不擅长坦率表达情绪。',
     refuse:'我还是我啊……不对，我的名字，换一个吧。',
     look:'黑色齐肩短发（bob 头），碎刘海，两侧鬓角收短；戴细金属框圆形眼镜（银色框）；紫色瞳孔；眼睛清澈，眼神安静温和；五官清秀，气质自然朴素；穿白紫拼接外套 + 黑色连帽卫衣，肩上背紫色双肩包。',
-    rel:{gmx:'同班同学，都是高二(3)班。',wyx:'同班同学，都是高二(3)班。'},
+    rel:{gmx:'同班同学，都是高二(3)班。',wyx:'同班同学，都是高二(3)班。',lyh:'同班同学，都是高二(3)班。'},
     states:'性转后是男生：黑色短发，碎发齐刘海，两侧鬓角收短；戴细金属框圆形眼镜（黑色框）；紫色瞳孔；眼神安静温和；面部轮廓略显清秀，保留原版辨识度；穿白紫 T 恤（紫领口、紫袖条）；紫色双肩包；不加多余装饰；性格语气和女版完全一致。',
+    sprite:{type:'npc',outfits:['sch'],expr:['nrm','hap','shy','sur','ann','irr','dis','cry'],swap:true}},
+  lyh:{id:'lyh',name:'鲁雨航',short:'雨航',role:'高二(3)班学生',gender:'女',factions:['高二(3)班'],
+    persona:'高二(3)班学生。清新、温柔、安静，偶尔害羞；看起来很文静，熟悉之后会露出一点俏皮和小孩子气。整体是清新校园系、温柔少女感，带一点安静的故事感。代表色：雾紫、月白、深蓝。',
+    speech:'声音轻、语速偏慢，话不多，句子短，开口前常先轻轻“嗯——”想一下；对不熟的人客气安静；害羞时声音更小，话说一半会咽回去（“没、没什么……”）；熟了会小声吐槽、一本正经地开小玩笑。口头禅：“慢慢来嘛。”',
+    refuse:'嗯——慢慢来嘛。我的名字，还是换一个吧。',
+    look:'黑色长发扎成低马尾，额前有自然碎刘海；深棕色眼睛，眼神安静温和；侧边戴白色小花发饰和淡紫蝴蝶结（淡紫丝带）；穿白紫色运动外套，内搭简洁白色上衣，下身深蓝色百褶裙，白色运动鞋；背深蓝色书包，包上挂白兔挂件。',
+    rel:{gmx:'同班同学，都是高二(3)班。',wyx:'同班同学，都是高二(3)班。',wmh:'同班同学，都是高二(3)班。'},
+    states:'性转后是男生：黑色中短发，发尾留一点狼尾感，额前自然碎刘海不变；深棕色眼睛，眼神安静温和；脸型清秀，少年感，轮廓柔和；侧边别白色小花发夹；穿白紫色运动外套 + 白色内搭 + 深蓝色长裤 + 白色运动鞋；淡紫色蝴蝶结系在书包带上，背深蓝色书包，包上挂白兔挂件（画面里能看见）；性格语气和女版一样。',
     sprite:{type:'npc',outfits:['sch'],expr:['nrm','hap','shy','sur','ann','irr','dis','cry'],swap:true}},
   gp:{id:'gp',name:'常爷爷',short:'爷爷',role:'常家豆浆铺掌柜',gender:'男',factions:[],
     persona:'常家豆浆铺的爷爷，凌晨四点就开灶磨豆浆。和蔼、爱留老照片（比如“一江五岁踩板凳磨豆浆那张”），爱给客人加蛋、加豆浆。铺子是家里的根。',
@@ -191,7 +199,7 @@ var AI_FACTIONS=['高二(4)班','高二(2)班','高二(3)班','教师','戏剧�
 /* 说话人代号 -> 角色 id（AI 输出的 speaker 用这个） */
 var SPEAKER_MAP={C:'cyj',P:'player',ljy:'ljy',yxk:'yxk',lxt:'lxt',ctr:'ctr',zny:'zny',zmy:'zmy',wym:'wym',zzy:'zzy',gp:'gp',hu:'hu',dean:'dean',
 /* 性转版代号没有独立条目：AI 写成 ljyx/zmyx 之类时按原角色算，台词才不会被降级成旁白 */
-ljyx:'ljy',yxkx:'yxk',lxtx:'lxt',ctrx:'ctr',znyx:'zny',zmyx:'zmy',wymx:'wym',zzyx:'zzy',lsr:'lsr',lsrx:'lsr',tqz:'tqz',tqzx:'tqz',wzw:'wzw',wzwx:'wzw',zab:'zab',zabx:'zab',xjt:'xjt',xjtx:'xjt',gmx:'gmx',gmxx:'gmx',wyx:'wyx',wyxx:'wyx',wmh:'wmh',wmhx:'wmh',playerx:'player',zyj:'zyj',lg:'lg',msh:'msh'};
+ljyx:'ljy',yxkx:'yxk',lxtx:'lxt',ctrx:'ctr',znyx:'zny',zmyx:'zmy',wymx:'wym',zzyx:'zzy',lsr:'lsr',lsrx:'lsr',tqz:'tqz',tqzx:'tqz',wzw:'wzw',wzwx:'wzw',zab:'zab',zabx:'zab',xjt:'xjt',xjtx:'xjt',gmx:'gmx',gmxx:'gmx',wyx:'wyx',wyxx:'wyx',wmh:'wmh',wmhx:'wmh',lyh:'lyh',lyhx:'lyh',playerx:'player',zyj:'zyj',lg:'lg',msh:'msh'};
 var EXPRESSIONS=['nrm','hap','shy','sur','ann','irr','dis','cry'];
 /* 每个 NPC 可用的表情（按实际立绘文件） */
-var NPC_EXPR={player:['nrm','hap','shy','sur','ann','irr','dis','cry'],ljy:['nrm','hap','shy','sur','ann','irr','dis','cry'],yxk:['nrm','hap','shy','sur','ann','irr','dis','cry'],lxt:['nrm','hap','shy','sur','ann','irr','dis','cry'],ctr:['nrm','hap','shy','sur','ann','irr','dis','cry'],zny:['nrm','hap','shy','sur','ann','irr','dis','cry'],zmy:['nrm','hap','shy','sur','ann','irr','dis','cry'],wym:['nrm','hap','shy','sur','ann','irr','dis','cry'],zzy:['nrm','hap','shy','sur','ann','irr','dis','cry'],lsr:['nrm','hap','shy','sur','ann','irr','dis','cry'],tqz:['nrm','hap','shy','sur','ann','irr','dis','cry'],wzw:['nrm','hap','shy','sur','ann','irr','dis','cry'],zab:['nrm','hap','shy','sur','ann','irr','dis','cry'],xjt:['nrm','hap','shy','sur','ann','irr','dis','cry'],gmx:['nrm','hap','shy','sur','ann','irr','dis','cry'],wyx:['nrm','hap','shy','sur','ann','irr','dis','cry'],wmh:['nrm','hap','shy','sur','ann','irr','dis','cry'],gp:['nrm','hap','shy','sur','ann','irr','dis','cry'],hu:['nrm','hap','shy','sur','ann','irr','dis','cry'],dean:['nrm','hap','shy','sur','ann','irr','dis','cry'],zyj:['nrm','hap','shy','sur','ann','irr','dis','cry'],lg:['nrm','hap','shy','sur','ann','irr','dis','cry'],msh:['nrm','hap','shy','sur','ann','irr','dis','cry']};
+var NPC_EXPR={player:['nrm','hap','shy','sur','ann','irr','dis','cry'],ljy:['nrm','hap','shy','sur','ann','irr','dis','cry'],yxk:['nrm','hap','shy','sur','ann','irr','dis','cry'],lxt:['nrm','hap','shy','sur','ann','irr','dis','cry'],ctr:['nrm','hap','shy','sur','ann','irr','dis','cry'],zny:['nrm','hap','shy','sur','ann','irr','dis','cry'],zmy:['nrm','hap','shy','sur','ann','irr','dis','cry'],wym:['nrm','hap','shy','sur','ann','irr','dis','cry'],zzy:['nrm','hap','shy','sur','ann','irr','dis','cry'],lsr:['nrm','hap','shy','sur','ann','irr','dis','cry'],tqz:['nrm','hap','shy','sur','ann','irr','dis','cry'],wzw:['nrm','hap','shy','sur','ann','irr','dis','cry'],zab:['nrm','hap','shy','sur','ann','irr','dis','cry'],xjt:['nrm','hap','shy','sur','ann','irr','dis','cry'],gmx:['nrm','hap','shy','sur','ann','irr','dis','cry'],wyx:['nrm','hap','shy','sur','ann','irr','dis','cry'],wmh:['nrm','hap','shy','sur','ann','irr','dis','cry'],lyh:['nrm','hap','shy','sur','ann','irr','dis','cry'],gp:['nrm','hap','shy','sur','ann','irr','dis','cry'],hu:['nrm','hap','shy','sur','ann','irr','dis','cry'],dean:['nrm','hap','shy','sur','ann','irr','dis','cry'],zyj:['nrm','hap','shy','sur','ann','irr','dis','cry'],lg:['nrm','hap','shy','sur','ann','irr','dis','cry'],msh:['nrm','hap','shy','sur','ann','irr','dis','cry']};
