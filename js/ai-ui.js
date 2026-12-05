@@ -282,20 +282,21 @@ var b=aiEl('mSkip');if(b)b.classList.toggle('act',!!(aiFFOn||aiSkipTurn||aiFFTim
 function aiSetSkip(on){
 if(on){
 if(aiFFOn||aiSkipTurn||aiFFTimer){aiSyncSkipBtn();return} /* 已经在快进了，别重复触发 */
-aiSkipTurn=true;if(aiTyping)aiDoneTyping();else if(aiWaiting)aiAdvance();
+aiSkipTurn=true;aiFFOn=true; /* 立刻进入快进态：正在打的这句打完就自动往下走，别等下一句的 aiType 来接管（旧写法 aiFFOn 要等下一句才置位，按快进的当句会被晾在等点击） */
+if(aiTyping)aiDoneTyping();else if(aiWaiting)aiAdvance();
 }else{
 aiFFOn=false;aiSkipTurn=false;aiFastLine=false;
 if(aiFFTimer){clearTimeout(aiFFTimer);aiFFTimer=null}
 var cb=aiFFCb;aiFFCb=null;
-if(cb)cb(); /* 句间 250ms 定时器里挂着“播下一句”：取消快进也不卡住，正常速度接着播 */
+if(cb){aiWaitCb=cb;aiWaiting=true;aiEl('nx').style.visibility='visible';if(aiAuto)aiWaitTmr=setTimeout(aiAdvance,aiAutoDelay(aiFull.length))} /* 句间定时器里挂着“播下一句”：取消快进就把它改回正常等待，停在当前句等玩家点（旧写法是立刻把下一句播了，关了还像在快进） */
 else if(aiTyping)aiDoneTyping();
 }
 aiSyncSkipBtn();
 }
 function aiType(text,name,done,fast){
 var B=aiBridge(), st=B.getSettings?B.getSettings():{};
-if(aiSkipTurn){fast=true;aiFFOn=true;aiSkipTurn=false} /* 中途按了快进：立刻接管本回合，顺便清掉触发器，免得漏到下一回合 */
-fast=fast||aiFFOn;aiFastLine=!!fast; /* 快进只管本回合 */
+if(aiSkipTurn){aiFFOn=true;aiSkipTurn=false} /* 中途按了快进：立刻接管本回合，顺便清掉触发器，免得漏到下一回合 */
+fast=!!aiFFOn;aiFastLine=!!fast; /* 快进以实时状态为准：中途取消快进，后面的句子立刻恢复正常速度（别用进回合时冻住的旧标记） */
 var sp=fast?6:((st.spd>=100||aiAuto)?0:Math.max(8,70-(st.spd||60)*.62)); /* 快进：每字 6ms，比正常约 33ms 快得多，但字是逐个打出来的，不是瞬间整句 */
 aiEl('nm').textContent=name||'';aiEl('nm').className=name?'':'none';
 aiEl('tx').className=name?'':'nar';aiEl('tx').textContent='';aiEl('tx').scrollTop=0;
@@ -315,7 +316,7 @@ aiTyping=false;aiEl('tx').textContent=aiFull;aiEl('tx').scrollTop=aiEl('tx').scr
 aiFlushCGQueue(); /* 当前句播完了：打字中途到的 CG 现在再淡入展示 */
 var cb=aiDoneCb;aiDoneCb=null;
 if(!cb)return;
-if(aiFFOn||aiFastLine){aiFastLine=false;aiFFCb=cb;aiFFTimer=setTimeout(function(){aiFFTimer=null;aiFFCb=null;cb()},250);return} /* 快进：不等点，停 250ms 就自动播下一句（逐句出现，不是跳过） */
+if(aiFFOn){aiFastLine=false;aiFFCb=cb;aiFFTimer=setTimeout(function(){aiFFTimer=null;aiFFCb=null;cb()},250);return} /* 快进：不等点，停 250ms 就自动播下一句（逐句出现，不是跳过）；只认实时 aiFFOn，取消快进后这句就停住等点 */
 aiWaitCb=cb;aiWaiting=true;
 if(aiAuto)aiWaitTmr=setTimeout(aiAdvance,aiAutoDelay(aiFull.length)); /* 自动播放：按句长停一会儿再自己往下播 */
 }
