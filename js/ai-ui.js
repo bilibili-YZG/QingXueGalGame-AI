@@ -2550,9 +2550,9 @@ aiDoTurn('开局：'+o.event+' '+o.hook,false);
 }
 /* ---- 存档位面板：保存模式点槽存入（占用的槽连点两次确认覆盖），读取模式点槽读档；
    每槽带导出（下载 JSON）/导入（选 JSON 文件写回这个槽，导入即覆盖）。 ---- */
-var aiSlotMode='load', aiSlotArm=0, aiSlotArmNew=0, aiSlotGo=null;
+var aiSlotMode='load', aiSlotArm=0, aiSlotArmNew=0, aiSlotArmDel=0, aiSlotGo=null;
 function aiOpenSlots(mode,go){
-aiSlotMode=(mode==='save'||mode==='start')?mode:'load';aiSlotArm=0;aiSlotArmNew=0;
+aiSlotMode=(mode==='save'||mode==='start')?mode:'load';aiSlotArm=0;aiSlotArmNew=0;aiSlotArmDel=0;
 if(mode==='start')aiSlotGo=(typeof go==='function')?go:null;
 aiRenderSlots();
 var p=aiEl('aiSlots');if(p)p.classList.add('on');
@@ -2605,6 +2605,7 @@ acts.appendChild(nw);
 var ex2=document.createElement('button');ex2.className='btn ai-slot-sub';ex2.textContent='导出';
 ex2.onclick=function(e){e.stopPropagation();aiSlotExport(n)};
 acts.appendChild(ex2);
+acts.appendChild(aiSlotDelBtn(n));
 }
 }else if(aiSlotMode==='save'){
 main.textContent=inf?((aiSlotArm===n)?'再点一次确认覆盖':'存入（覆盖）'):'存入';
@@ -2620,10 +2621,24 @@ ex.onclick=function(e){e.stopPropagation();aiSlotExport(n)};
 var im=document.createElement('button');im.className='btn ai-slot-sub';im.textContent='导入';
 im.onclick=function(e){e.stopPropagation();aiSlotImport(n)};
 acts.appendChild(ex);acts.appendChild(im);
+if(inf)acts.appendChild(aiSlotDelBtn(n));
 }
 row.appendChild(head);row.appendChild(body);row.appendChild(acts);
 box.appendChild(row);
 })(n)}
+}
+function aiSlotDelete(n){
+if(aiSlotArmDel!==n){aiSlotArmDel=n;aiRenderSlots();aiToast('会删掉存档位 '+n+' 的存档，再点一次确认删除',1);return}
+aiSlotArmDel=0;
+try{localStorage.removeItem(aiSlotKey(n))}catch(e){}
+aiRenderSlots();
+aiToast('存档位 '+n+' 的存档已删除');
+}
+function aiSlotDelBtn(n){
+var del=document.createElement('button');del.className='btn ai-slot-sub';
+del.textContent=(aiSlotArmDel===n)?'再点一次确认删除':'删除';
+del.onclick=function(e){e.stopPropagation();aiSlotDelete(n)};
+return del;
 }
 function aiSlotDoSave(n){
 var inf=aiSlotInfo(n);
