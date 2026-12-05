@@ -7,17 +7,17 @@
    文字用当前生效的文字模型，图片用当前生效的图片模型；
    旧的单配置键 xyl_ai_cfg / xyl_ai_imgcfg 只作迁移来源和回退。 */
 var AI_CFG_KEY='xyl_ai_cfg', AI_IMG_KEY='xyl_ai_imgcfg', AI_MODELS_KEY='xyl_ai_models';
-var AI_TEXT_DEFAULTS={base:'https://apihub.agnes-ai.com/v1',model:'agnes-3.0-flash',temperature:0.9,maxTokens:4000};
-var AI_IMG_DEFAULTS={base:'https://apihub.agnes-ai.com/v1',model:'agnes-image-2.5-flash',size:'1024x1024'};
+var AI_TEXT_DEFAULTS={base:'https://api.agnes-ai.cn/v1',model:'agnes-3.0-flash',temperature:0.9,maxTokens:4000};
+var AI_IMG_DEFAULTS={base:'https://api.agnes-ai.cn/v1',model:'agnes-image-2.5-flash',size:'1024x1024'};
 var AI_PRESETS={
- agnes:{label:'Agnes（默认）',textBase:'https://apihub.agnes-ai.com/v1',textModel:'agnes-3.0-flash',imgBase:'https://apihub.agnes-ai.com/v1',imgModel:'agnes-image-2.5-flash'},
+ agnes:{label:'Agnes（默认）',textBase:'https://api.agnes-ai.cn/v1',textModel:'agnes-3.0-flash',imgBase:'https://api.agnes-ai.cn/v1',imgModel:'agnes-image-2.5-flash'},
  openai:{label:'OpenAI',textBase:'https://api.openai.com/v1',textModel:'gpt-4o-mini',imgBase:'https://api.openai.com/v1',imgModel:'dall-e-3'},
  deepseek:{label:'DeepSeek（文字）',textBase:'https://api.deepseek.com/v1',textModel:'deepseek-chat',imgBase:'',imgModel:''},
  custom:{label:'自定义 / 其他兼容服务',textBase:'',textModel:'',imgBase:'',imgModel:''}
 };
 /* ---- 模型名 × 服务商校验：防止“旧模型 + 新 Base”导致 404 model_not_found ----
    每个模型名前缀属于某个服务商（agnes- / gpt- / dall-e- / deepseek- 开头），
-   Base 属于某个服务商（apihub.agnes-ai.com / api.openai.com / api.deepseek.com）。
+   Base 属于某个服务商（api.agnes-ai.cn / api.openai.com / api.deepseek.com）。
    两边对不上（例如 Agnes 的 Base 配 gpt-4o-mini）就换成该 Base 的默认模型。
    用户浏览器里还存着旧配置时，这一步会在迁移/读取时自动纠正，不用用户手动清缓存。 */
 var AI_AGNES_TEXT='agnes-3.0-flash', AI_AGNES_IMG='agnes-image-2.5-flash';
@@ -41,7 +41,7 @@ out+=String.fromCharCode(c);
 return out;
 }
 function aiApiKeyHasJunk(k){return String(k||'')!==aiCleanApiKey(k)}
-function aiBaseFamily(base){var b=String(base||'');if(/agnes-ai\.com|apihub/i.test(b))return 'agnes';if(/api\.openai\.com/i.test(b))return 'openai';if(/api\.deepseek\.com/i.test(b))return 'deepseek';return ''}
+function aiBaseFamily(base){var b=String(base||'');if(/agnes-ai\.(com|cn)|apihub/i.test(b))return 'agnes';if(/api\.openai\.com/i.test(b))return 'openai';if(/api\.deepseek\.com/i.test(b))return 'deepseek';return ''}
 function aiModelFamily(m){var s=String(m||'');if(/^agnes-/i.test(s))return 'agnes';if(/^gpt-|^dall-e|^o1-|^o3-/i.test(s))return 'openai';if(/^deepseek/i.test(s))return 'deepseek';return ''}
 function aiFixModelForBase(base,model,kind){
 var m=String(model||'').trim();if(!m)return m;
@@ -81,7 +81,7 @@ return lib;
 function aiModelDefaults(){
 var now=Date.now();
 return [
-{id:'m-agnes',name:'Agnes 默认',type:'both',base:'https://apihub.agnes-ai.com/v1',apiKey:'',model:'agnes-3.0-flash',imageModel:'agnes-image-2.5-flash',temperature:0.9,maxTokens:4000,noThink:true,size:'1024x1024',createdAt:now},
+{id:'m-agnes',name:'Agnes 默认',type:'both',base:'https://api.agnes-ai.cn/v1',apiKey:'',model:'agnes-3.0-flash',imageModel:'agnes-image-2.5-flash',temperature:0.9,maxTokens:4000,noThink:true,size:'1024x1024',createdAt:now},
 {id:'m-openai',name:'OpenAI',type:'both',base:'https://api.openai.com/v1',apiKey:'',model:'gpt-4o-mini',imageModel:'dall-e-3',temperature:0.9,maxTokens:4000,noThink:true,size:'1024x1024',createdAt:now+1},
 {id:'m-deepseek',name:'DeepSeek',type:'text',base:'https://api.deepseek.com/v1',apiKey:'',model:'deepseek-chat',imageModel:'',temperature:0.9,maxTokens:4000,noThink:true,size:'1024x1024',createdAt:now+2}
 ];

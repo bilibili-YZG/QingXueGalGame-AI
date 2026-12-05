@@ -298,20 +298,20 @@ if(aiSkipTurn){fast=true;aiFFOn=true;aiSkipTurn=false} /* 中途按了快进：�
 fast=fast||aiFFOn;aiFastLine=!!fast; /* 快进只管本回合 */
 var sp=fast?6:((st.spd>=100||aiAuto)?0:Math.max(8,70-(st.spd||60)*.62)); /* 快进：每字 6ms，比正常约 33ms 快得多，但字是逐个打出来的，不是瞬间整句 */
 aiEl('nm').textContent=name||'';aiEl('nm').className=name?'':'none';
-aiEl('tx').className=name?'':'nar';aiEl('tx').textContent='';
+aiEl('tx').className=name?'':'nar';aiEl('tx').textContent='';aiEl('tx').scrollTop=0;
 aiEl('box').classList.add('on');aiShowMenu(); /* 底栏常驻：打字时菜单栏也留着，不再收起来 */
 aiFull=text||'';aiCi=0;aiTyping=true;aiWaiting=false;if(aiWaitTmr){clearTimeout(aiWaitTmr);aiWaitTmr=null}aiDoneCb=(typeof done==='function')?done:null;aiEl('nx').style.visibility='hidden';
 clearInterval(aiTmr);
 if(sp===0){aiDoneTyping();return}
 aiTmr=setInterval(function(){
-aiCi++;aiEl('tx').textContent=aiFull.slice(0,aiCi);
+aiCi++;var _tx=aiEl('tx');_tx.textContent=aiFull.slice(0,aiCi);_tx.scrollTop=_tx.scrollHeight; /* 框内自动滚动：对话框最多三行，打到哪滚到哪，正在打的字始终可见，长句不吃字 */
 if(aiCi>=aiFull.length)aiDoneTyping();
 },sp);
 }
 function aiDoneTyping(){
 clearInterval(aiTmr);
 if(!aiTyping&&!aiDoneCb)return;
-aiTyping=false;aiEl('tx').textContent=aiFull;aiEl('nx').style.visibility='visible';
+aiTyping=false;aiEl('tx').textContent=aiFull;aiEl('tx').scrollTop=aiEl('tx').scrollHeight;aiEl('nx').style.visibility='visible';
 aiFlushCGQueue(); /* 当前句播完了：打字中途到的 CG 现在再淡入展示 */
 var cb=aiDoneCb;aiDoneCb=null;
 if(!cb)return;
@@ -323,7 +323,7 @@ if(aiAuto)aiWaitTmr=setTimeout(aiAdvance,aiAutoDelay(aiFull.length)); /* 自动�
    每句打完字先停住（nx ▼ 亮着），等玩家点一下舞台/按空格回车才播下一句；
    自动播放开着时按句长自己往下播；快进时本回合加速播放（打字变快、句间停 250ms 自动进下一句），
    播完本回合快进自动关掉，下一回合恢复等点击。
-   done=false 的下一条是同一个人接着说（一条长话被拆成两条）；
+   done=false 的下一条是同一个人接着说（一句话被分成两条连着写）；一条台词再长也整条打完（对话框三行封顶，框内换行 + 自动滚动），不再按字数分页；
    只有最后一条 done=true 时整回合才算讲完（解析器已保证），点完它才出选项。 */
 function aiLineName(sp){
 if(!sp)return '';
@@ -370,11 +370,11 @@ var ln=lines[i++];
 function playLine(){
 var _B=aiBridge(); /* 说话那边的立绘亮着、另一边压暗；旁白时两边都亮回来 */
 if(_B&&_B.dimSpeaker)_B.dimSpeaker(ln.kind==='speak'?ln.speaker:'');
-var pages=(typeof aiSplitLineText==='function'&&ln.text.length>50)?aiSplitLineText(ln.text,50):[ln.text];
+var pages=[ln.text]; /* 整条一页打完：一条就是一条、不按字数分页；单条太长时靠框内换行 + 打字自动滚动显示完（旧存档的长句也一样整条显示） */
 var pi=0;
 (function nextPage(){
 if(pi>=pages.length){next();return}
-/* CG 排队：长句拆成多片/多页时，前面几片播完别弹 CG，等整句播完
+/* CG 排队：整句没播完（或这句还没说完、done=false）别弹 CG，等整句播完
    （最后一页 + ln.done）再淡入，不然图会在句子中途跳出来打断阅读。 */
 aiCGHold=!(ln.done&&pi>=pages.length-1);
 aiType(pages[pi++],aiLineName(ln.speaker),nextPage,fast);
@@ -1553,7 +1553,7 @@ var aff=[];for(var k in (AIS.aff||{}))aff.push(aiLineName(k)+':'+AIS.aff[k]);L.p
 var swp=[];for(var k in (AIS.swp||{}))if(AIS.swp[k])swp.push(aiLineName(k));L.push('性转中：'+(swp.join('、')||'无'));
 L.push('道具：'+((AIS.items||[]).length)+' 件 · 约定：'+((AIS.promises||[]).length)+' 条 · 成就：'+((AIS.ach||[]).length)+' 个 · 中途选择：'+((AIS.midChoices||[]).length)+' 条');
 L.push('上回合操作：'+((AIS.lastToolCalls||[]).join('、')||'无'));
-var fl=aiDevFlags();L.push('开发者开关：工具失败弹提示 '+(fl.showToolErr?'开':'关')+' · 强制生成 CG '+(fl.forceCG?'已设置（下一回合）':'未设置'));
+var fl=aiDevFlags();L.push('开发者开关：工具失败弹提示 '+(fl.showToolErr?'开':'关')+' · 强制生成 CG '+(fl.forceCG?'已设置（下一回合）':'未设置')+' · // 管理员命令 '+(fl.adminCmd?'开':'关'));
 try{L.push('系统提示词长度：'+AI_ENGINE.buildSystemPrompt().length+' 字')}catch(e){}
 return L.join('\n');
 }
@@ -1603,6 +1603,8 @@ var seg=aiEl('aiDevErrSeg');
 if(seg){var on=aiDevFlag('showToolErr');seg.querySelectorAll('button').forEach(function(b){var v=b.dataset.v==='1';b.classList.toggle('on',v===on);b.setAttribute('aria-pressed',v===on?'true':'false')})}
 var fb=aiEl('aiDevForceCGBtn');
 if(fb)fb.textContent=aiDevFlag('forceCG')?'已设置：下一回合强制生成 CG（点一下取消）':'下一回合强制生成 CG';
+var aseg=aiEl('aiDevAdminSeg');
+if(aseg){var aon=aiDevFlag('adminCmd');aseg.querySelectorAll('button').forEach(function(b){var v=b.dataset.v==='1';b.classList.toggle('on',v===aon);b.setAttribute('aria-pressed',v===aon?'true':'false')})}
 }
 /* ---- 结局 ---- */
 function aiEndGame(eid,epilogue){
@@ -2611,7 +2613,7 @@ function aiLibOpenForm(id){
 aiLibEditingId=id||null;
 var m=id?aiModelGet(id):null;
 var set=function(i,v){var e=aiEl(i);if(e)e.value=v===undefined||v===null?'':v};
-set('aiLibName',m?m.name:'');set('aiLibType',m?m.type:'both');set('aiLibBase',m?m.base:'https://apihub.agnes-ai.com/v1');
+set('aiLibName',m?m.name:'');set('aiLibType',m?m.type:'both');set('aiLibBase',m?m.base:'https://api.agnes-ai.cn/v1');
 set('aiLibKey',m?m.apiKey:'');set('aiLibModel',m?m.model:'agnes-3.0-flash');set('aiLibImageModel',m?m.imageModel:'agnes-image-2.5-flash');
 set('aiLibTemp',m?m.temperature:0.9);set('aiLibMaxTokens',m?m.maxTokens:4000);set('aiLibSize',m?m.size:'1024x1024');
 var ntEl=aiEl('aiLibNoThink');if(ntEl)ntEl.checked=m?m.noThink!==false:true; /* 关闭深度思考：老条目没存过就默认开 */
@@ -2735,11 +2737,19 @@ if(cgR)cgR.onclick=function(e){e.stopPropagation();aiCGRetry()};
 var cgH=aiEl('cgGenHide');
 if(cgH)cgH.onclick=function(e){e.stopPropagation();aiCGHide()}; /* 生成失败时点「继续看剧情」：提示收掉，回合照常继续 */
 var send=aiEl('aiSend'), inp=aiEl('aiInput');
+/* // 管理员命令变绿：开关（设置 › 开发者，xyl_ai_dev.adminCmd）开着、且输入（去前导空格后）以 // 或 ／／ 开头时，输入框加 cmd-on 变绿字，表示这条会按管理员命令执行；开关关着或不是 // 开头就不变色 */
+function aiInputCmdSync(){
+if(!inp)return;
+var v=String(inp.value||'').replace(/^\s+/,'');
+var isCmd=v.indexOf('//')===0||v.indexOf('／／')===0;
+inp.classList.toggle('cmd-on',!!(isCmd&&aiDevFlag('adminCmd')));
+}
+if(inp)inp.addEventListener('input',aiInputCmdSync);
 function sendFree(){
 if(!AIS||AIS.busy||!inp)return;
 var _c=aiEl('chs');if(!_c||!_c.classList.contains('on'))return; /* 自由输入只在出选项的时候能发 */
 var t=inp.value.trim();if(!t)return;
-inp.value='';
+inp.value='';aiInputCmdSync(); /* 发送后清空输入：cmd-on 绿字也要复位 */
 /* 中途选项时打自由输入：当作这次中途选择（继续播本回合剩下的台词），不进下一回合、不记 lastAction */
 if(aiMidChoiceCb){var _cb=aiMidChoiceCb;aiMidChoiceCb=null;var _c2=aiEl('chs');if(_c2)_c2.classList.remove('on');_cb('（自由输入）'+t);return}
 AIS.lastAction='（自由输入）'+t;
@@ -2798,6 +2808,8 @@ var dseg=aiEl('aiDevErrSeg');
 if(dseg)dseg.querySelectorAll('button').forEach(function(b){b.onclick=function(e){e.stopPropagation();var f=aiDevFlags();f.showToolErr=b.dataset.v==='1';aiDevSetFlags(f);aiDevSyncSwitches()}});
 var dfb=aiEl('aiDevForceCGBtn');
 if(dfb)dfb.onclick=function(e){e.stopPropagation();var f=aiDevFlags();f.forceCG=!f.forceCG;aiDevSetFlags(f);aiDevSyncSwitches();aiToast(f.forceCG?'已设置：下一回合 AI 必须生成一张 CG（只一次）':'已取消强制生成 CG')};
+var asg=aiEl('aiDevAdminSeg');
+if(asg)asg.querySelectorAll('button').forEach(function(b){b.onclick=function(e){e.stopPropagation();var f=aiDevFlags();f.adminCmd=b.dataset.v==='1';aiDevSetFlags(f);aiDevSyncSwitches();if(typeof aiInputCmdSync==='function')aiInputCmdSync();aiToast(f.adminCmd?'// 管理员命令已打开：输入 // 开头会变绿、按命令执行（所有模式可用）':'// 管理员命令已关闭：// 只当普通输入')}});
 var deb=aiEl('aiDevExportBtn');
 if(deb)deb.onclick=function(e){e.stopPropagation();aiDevExportData()};
 var dcb=aiEl('aiDevClearBtn');
@@ -3156,6 +3168,16 @@ var type=(aiEl('aiLibType')||{}).value||'both';
 if(type==='image'){var im=aiEl('aiLibImageModel');if(im)im.value=libPick.value}
 else{var tm=aiEl('aiLibModel');if(tm)tm.value=libPick.value}
 };
+/* 教程里的可复制值（API Base、模型名）：点一下复制到剪贴板 */
+document.addEventListener('click',function(e){
+var t=e.target&&e.target.closest?e.target.closest('.copyable'):null;
+if(!t)return;
+var v=t.getAttribute('data-copy')||t.textContent.trim();
+function done(){t.classList.add('copied');setTimeout(function(){t.classList.remove('copied')},1200);if(typeof toast==='function')toast('已复制：'+v)}
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(v).then(done,function(){aiCopyFallback(v);done()})}
+else{aiCopyFallback(v);done()}
+});
+function aiCopyFallback(v){var ta=document.createElement('textarea');ta.value=v;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(_){}document.body.removeChild(ta)}
 /* 预设：不再直接改 Base/模型，而是切换到模型库里对应的条目
    （Agnes → m-agnes，OpenAI → m-openai，DeepSeek → m-deepseek）；
    自定义没有对应条目，提示去模型库新增。 */

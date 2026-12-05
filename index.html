@@ -56,6 +56,7 @@
     <div class="tbg" id="tbg"></div>
     <img class="tsp" id="tsp" alt="">
     <div class="ttl"><small>清华附中学院路学校 · 高二(4)班</small><h1>学院路<br>物语</h1><p>转学生的一年，从这里开始</p></div>
+    <div class="tver">v1.0 正式版</div>
     <div class="tm">
       <button class="btn" id="bNew">开始游戏</button>
       <button class="btn" id="bCont">继续游戏</button>
@@ -225,13 +226,48 @@
       </div>
       <div class="pane" id="pAI">
         <h3 class="ai-sec">AI 模型库</h3>
+        <details class="ai-tutor">
+          <summary>📖 新手教程：怎么获取 API（点开看）</summary>
+          <div class="ai-tutor-body">
+            <p>如果你有别的 API，可以自行接入；如果没有，请跟着以下教程获取<b>免费</b>的 API。（教程里虚线下划线的值，点一下就能复制）</p>
+            <p class="ai-tutor-warn">⚠️ <b>老玩家先看这一条：</b>默认 API 地址已经换了——旧地址 <b>apihub.agnes-ai.com</b> 改成 <b class="copyable" data-copy="https://api.agnes-ai.cn/v1" title="点击复制">https://api.agnes-ai.cn/v1</b>。以前填过 Key 的玩家，先到「设置 → 系统」点一次<b>「清除缓存」</b>，再回来把模型库里那条的 <b>Base 手动改成新地址</b>（Key 不用换）；嫌麻烦也可以「全部清空」后按下面教程重填，但清空会连存档一起清，<b>先导出存档再清</b>。</p>
+            <p>🔗 快捷链接：<a href="https://platform.agnes-ai.cn" target="_blank" rel="noopener">Agnes 平台首页</a> ｜ <a href="https://platform.agnes-ai.cn/login" target="_blank" rel="noopener">登录 / 注册直达</a>（海外玩家把网址里的 .cn 换成 .com，Base 也用对应的 .com 地址）</p>
+            <p class="ai-tutor-step">第一步：打开 Agnes 平台，点右上角「登录」</p>
+            <img src="assets/tutorial/tut-01.jpg" alt="Agnes 平台首页，点右上角登录" loading="lazy">
+            <p>登录后在弹出的菜单里选「API 平台」。</p>
+            <img src="assets/tutorial/tut-02.jpg" alt="选择 API 平台" loading="lazy">
+            <p class="ai-tutor-step">第二步：没有账号先注册</p>
+            <p>在登录页点「还没有账户？注册」。</p>
+            <img src="assets/tutorial/tut-03.jpg" alt="登录页点注册" loading="lazy">
+            <p>填邮箱 → 点发送验证码 → 填收到的验证码 → 设好密码 → 点「继续」。</p>
+            <img src="assets/tutorial/tut-04.jpg" alt="创建账户表单" loading="lazy">
+            <p>按提示完成实名认证：填姓名和身份证号，点「立即认证」。</p>
+            <img src="assets/tutorial/tut-05.jpg" alt="实名认证" loading="lazy">
+            <p class="ai-tutor-step">第三步：创建你的 API 密钥</p>
+            <p>进入平台后，左侧「设置 → API 密钥」，点「创建新的密钥」。</p>
+            <img src="assets/tutorial/tut-06.jpg" alt="API 密钥页，创建新的密钥" loading="lazy">
+            <p>给密钥随便起个名字，点「保存」。</p>
+            <img src="assets/tutorial/tut-07.jpg" alt="给密钥起名并保存" loading="lazy">
+            <p>密钥建好后，点这一行右边的<b>复制按钮</b>，把密钥复制下来收好。</p>
+            <img src="assets/tutorial/tut-08.jpg" alt="复制密钥" loading="lazy">
+            <p class="ai-tutor-step">第四步：填回游戏</p>
+            <p>回到游戏「设置 → AI 设置」，找到「Agnes 默认」，点「编辑」。</p>
+            <img src="assets/tutorial/tut-09.jpg" alt="游戏 AI 设置，点编辑" loading="lazy">
+            <p>① 把刚复制的密钥粘进 <b>API Key</b>；Base 填新地址 <b class="copyable" data-copy="https://api.agnes-ai.cn/v1" title="点击复制">https://api.agnes-ai.cn/v1</b>（图里截的是旧地址，别照抄）；② 点「从 API 拉取」；③④ 在拉到的列表里选模型（文字 <b class="copyable" data-copy="agnes-3.0-flash" title="点击复制">agnes-3.0-flash</b>、图片 <b class="copyable" data-copy="agnes-image-2.5-flash" title="点击复制">agnes-image-2.5-flash</b>）；⑤ 点「保存」。</p>
+            <img src="assets/tutorial/tut-10.jpg" alt="粘贴密钥、拉取模型、保存" loading="lazy">
+            <p class="ai-tutor-warn">⚠️ <b>模型一定要选 Flash 版：</b>文字选 <b class="copyable" data-copy="agnes-3.0-flash" title="点击复制">agnes-3.0-flash</b>、图片选 <b class="copyable" data-copy="agnes-image-2.5-flash" title="点击复制">agnes-image-2.5-flash</b>——免费的只有带 <b>flash</b> 的版本，选成 pro 等其他版本可能用不了。</p>
+            <p>最后在下方「文字生成 API」和「图片生成 API」里都选成「Agnes 默认」，各点一次「测试连接」，显示连接成功就能开始玩了。</p>
+            <img src="assets/tutorial/tut-11.jpg" alt="选择生效模型并测试" loading="lazy">
+            <p>🔒 Key 只保存在这台设备的浏览器里，不会上传；不要把 Key 发给任何人或截图外传，万一泄露就回平台删掉、重新创建一把。</p>
+          </div>
+        </details>
         <div class="hint">一个库里存多个模型：每个条目有名字、类型、Base、Key、模型名。文字用当前生效的文字模型，图片用当前生效的图片模型。点「设为文字 / 设为图片」切换，Key 只存在这台设备的浏览器里。</div>
         <div id="aiLibList"></div>
         <div class="opt"><span>模型库</span><div><button class="dbtn" id="aiLibAdd">＋ 新增模型</button></div></div>
         <div id="aiLibForm" style="display:none;flex-direction:column;gap:10px;border:1.5px solid rgba(185,169,255,.7);border-radius:12px;padding:12px;margin:6px 0">
           <div class="opt"><label for="aiLibName">名字</label><div class="aifield"><input type="text" id="aiLibName" autocomplete="off" placeholder="比如：Agnes 默认"></div></div>
           <div class="opt"><label for="aiLibType">类型</label><div class="aifield"><select id="aiLibType" style="flex:1;padding:9px 12px;border-radius:10px;border:1.5px solid rgba(185,169,255,.7);background:rgba(28,22,56,.72);color:#fff;font:15px var(--f-ui)"><option value="both">文字 + 图片</option><option value="text">只文字</option><option value="image">只图片</option></select></div></div>
-          <div class="opt"><label for="aiLibBase">API Base</label><div class="aifield"><input type="text" id="aiLibBase" autocomplete="off" placeholder="https://apihub.agnes-ai.com/v1"></div></div>
+          <div class="opt"><label for="aiLibBase">API Base</label><div class="aifield"><input type="text" id="aiLibBase" autocomplete="off" placeholder="https://api.agnes-ai.cn/v1"></div></div>
           <div class="opt"><label for="aiLibKey">API Key</label><div class="aifield"><input type="text" id="aiLibKey" autocomplete="off" placeholder="填 Key，不填也能保存，玩的时候再填"></div></div>
           <div class="opt"><label for="aiLibModel">文字模型</label><div class="aifield"><input type="text" id="aiLibModel" autocomplete="off" placeholder="agnes-3.0-flash"></div></div>
           <div class="opt"><label for="aiLibImageModel">图片模型</label><div class="aifield"><input type="text" id="aiLibImageModel" autocomplete="off" placeholder="agnes-image-2.5-flash"></div></div>
@@ -262,6 +298,7 @@
         <div class="opt"><span>工具调用日志</span><div><button class="dbtn" id="aiDevLogBtn">查看日志</button></div></div>
         <div class="opt"><span>工具失败时弹提示</span><div class="seg" id="aiDevErrSeg"><button data-v="0">关</button><button data-v="1">开</button></div></div>
         <div class="opt"><span>下一回合强制生成 CG</span><div><button class="dbtn" id="aiDevForceCGBtn">下一回合强制生成 CG</button></div></div>
+        <div class="opt"><span>// 管理员命令</span><div class="seg" id="aiDevAdminSeg"><button data-v="0">关</button><button data-v="1">开</button></div></div>
         <div class="opt"><span>导出调试数据</span><div class="drow"><span class="dnote">当前状态 + 工具调用日志</span><button class="dbtn" id="aiDevExportBtn">导出 JSON</button></div></div>
         <div class="opt"><span>清空工具日志</span><div><button class="dbtn warn" id="aiDevClearBtn">清空日志</button></div></div>
         <div class="opt"><span>函数调用器</span><div class="drow"><span class="dnote">选一个函数，填参数，运行看结果。只允许白名单函数，不执行任意代码。</span></div></div>
