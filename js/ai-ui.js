@@ -2579,7 +2579,7 @@ models.forEach(function(name){var k=aiModelKindOf(name);if(k==='image')imgs.push
 function fillPick(el,list){if(!el)return;el.innerHTML='';list.forEach(function(name){var op=document.createElement('option');op.value=name;op.textContent=name;el.appendChild(op)})}
 var useText=type!=='image', useImg=type!=='text';
 fillPick(pick,useText?texts:[]);
-if(pick)pick.style.display=(useText&&texts.length)?'':'none';
+var prow=aiEl('aiLibPickRow');if(prow)prow.style.display=(useText&&texts.length)?'':'none';
 var ipick=aiEl('aiLibImagePick'), irow=aiEl('aiLibImagePickRow');
 fillPick(ipick,useImg?imgs:[]);
 if(irow)irow.style.display=(useImg&&imgs.length)?'':'none';
@@ -2639,6 +2639,7 @@ set('aiLibKey',m?m.apiKey:'');set('aiLibModel',m?m.model:'agnes-3.0-flash');set(
 set('aiLibTemp',m?m.temperature:0.9);set('aiLibMaxTokens',m?m.maxTokens:4000);set('aiLibSize',m?m.size:'1024x1024');
 var ntEl=aiEl('aiLibNoThink');if(ntEl)ntEl.checked=m?m.noThink!==false:true; /* 关闭深度思考：老条目没存过就默认开 */
 var ipr=aiEl('aiLibImagePickRow');if(ipr)ipr.style.display='none'; /* 图片模型列表行：拉取后才出现 */
+var tpr=aiEl('aiLibPickRow');if(tpr)tpr.style.display='none'; /* 文字模型列表行：拉取后才出现 */
 var f=aiEl('aiLibForm');if(f)f.style.display='flex';
 if(f)f.scrollIntoView({block:'nearest'});
 }
