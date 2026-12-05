@@ -876,21 +876,21 @@ buildCustomOpening:function(place,chars,text){
 var t=String(text||'').trim();
 if(t.length<5)return {error:'先写一点开局内容再开始（至少写 5 个字）'};
 if(typeof place!=='string'||AI_BG_NAMES.indexOf(place)<0)return {error:'开局场景不在背景目录里'};
-/* 勾选值：原版就是角色代号，性转版是代号+'x'（和图鉴、立绘文件的代号规则一致）。
-   chars 里归一成原版代号；勾了性转版的人另记进 swpChars，开局时由 aiApplyCharLocks 按
-   “锁原版=开局即性转”同一套置位。同一人两版都传进来只认先到的那个。 */
-var cs=[],swpCs=[];
+/* 勾选值就是角色代号（一人一项、不分版本）；以哪个版本在场由角色锁决定
+   （aiApplyCharLocks 里锁原版=开局即性转），这里只归一名单：过滤不存在/主角/🐴、去重。
+   兜底：万一混进带 x 后缀的旧值，只按本人算，不带任何性转含义。 */
+var cs=[];
 (Array.isArray(chars)?chars:[]).forEach(function(c){
-c=String(c);var sw=false;
-if(c.length>1&&c.charAt(c.length-1)==='x'){var b=c.slice(0,-1);if(CHARACTERS[b]&&AI_SWAPPABLE.indexOf(b)>=0){c=b;sw=true}}
+c=String(c);
+if(c.length>1&&c.charAt(c.length-1)==='x'){var b=c.slice(0,-1);if(CHARACTERS[b])c=b}
 if(!CHARACTERS[c]||c==='player'||c==='msh')return; /* 🐴只在反派线，玩家自写开局里也选不了她 */
 if(cs.indexOf(c)>=0)return;
-cs.push(c);if(sw)swpCs.push(c);
+cs.push(c);
 });
 if(!cs.length)return {error:'开局至少要选一位在场角色'};
-if(cs.length>3){cs=cs.slice(0,3);swpCs=swpCs.filter(function(id){return cs.indexOf(id)>=0})}
+if(cs.length>3)cs=cs.slice(0,3);
 return {opening:{id:'custom-'+Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36),
-place:place,event:t.slice(0,120),hook:t.slice(0,80),chars:cs,swpChars:swpCs}};
+place:place,event:t.slice(0,120),hook:t.slice(0,80),chars:cs}};
 },
 /* ---- 执行一回合的 actions（按顺序调 callTool；generateCG 是异步的）---- */
 runActions:function(turn,ctx){

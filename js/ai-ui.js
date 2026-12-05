@@ -2187,15 +2187,13 @@ var eff=document.createElement('span');eff.className='ai-lock-eff';eff.textConte
 box.appendChild(row);
 });
 }
-/* 自定义开局的在场角色跟角色锁联动：锁了哪版灰哪版——锁原版（pre）→原版项灰、性转版能勾；
-   锁性转版（post）→性转版项灰、原版能勾；两版都锁（老师被锁也是两版同置）→两项都灰；灰掉的勾选自动取消 */
+/* 自定义开局的在场角色跟角色锁联动：名单一人一项，勾选=这个人在场，以哪个版本出现由角色锁决定
+   （锁原版→性转版在场、锁性转版→原版在场、都没锁→原版开局，性转靠局内药水）；
+   只有两版都锁（本局不出场，老师被锁也是两版同置）才灰掉不可勾，灰掉时自动取消勾选 */
 function aiSyncCustomCharsWithLocks(){
 var box=aiEl('aiCustomChars');if(!box)return;
 box.querySelectorAll('input[type=checkbox]').forEach(function(c){
-var p=aiCustomCharOf(c.value), l=aiLockState(p.id), dis;
-if(l.pre&&l.post)dis=true;
-else if(p.swapped)dis=!!l.post;
-else dis=!!l.pre;
+var l=aiLockState(c.value), dis=!!(l.pre&&l.post);
 c.disabled=dis;
 if(dis)c.checked=false;
 var lb=c.parentNode;if(lb&&lb.classList)lb.classList.toggle('off',dis);
@@ -2225,17 +2223,11 @@ var aiOpeningGen=0, aiOpeningBusy=false;
 var aiOpenMode='ai';
 var aiCustomDraft={place:'07_school_gate_sakura',chars:['cyj'],text:''};
 var aiCustomFormBuilt=false;
-/* 自定义开局勾选值 → {id:原版代号, swapped:是否性转版}：性转版的值是原版代号+'x'（和图鉴、立绘文件的代号规则一致） */
-function aiCustomCharOf(v){
-if(typeof AI_SWAPPABLE!=='undefined'&&v&&v.length>1&&v.charAt(v.length-1)==='x'){var b=v.slice(0,-1);if(AI_SWAPPABLE.indexOf(b)>=0&&(typeof CHARACTERS==='undefined'||CHARACTERS[b]))return {id:b,swapped:true}}
-return {id:v,swapped:false};
-}
-/* 自定义开局名单的立绘缩略图：从 AI_SPRITES 的文件清单里挑该版本的平常表情图（优先校服 sch、其次便服 cas）。
-   常一江的文件前缀是 cyjb/cyjg（不是 cyj/cyjx），单独换算；王艺潇默认戴口罩版（sch），别挑到摘口罩的 opn。 */
-function aiCustomThumb(val){
-var p=aiCustomCharOf(val);
-var prefix=p.id==='cyj'?(p.swapped?'cyjg':'cyjb'):val;
-var files=(typeof AI_SPRITES!=='undefined'&&AI_SPRITES[p.id]&&AI_SPRITES[p.id].files)||[];
+/* 自定义开局名单的立绘缩略图：从 AI_SPRITES 的文件清单里挑该角色原版的平常表情图（优先校服 sch、其次便服 cas）。
+   常一江的文件前缀是 cyjb（不是 cyj），单独换算；王艺潇默认戴口罩版（sch），别挑到摘口罩的 opn。 */
+function aiCustomThumb(id){
+var prefix=id==='cyj'?'cyjb':id;
+var files=(typeof AI_SPRITES!=='undefined'&&AI_SPRITES[id]&&AI_SPRITES[id].files)||[];
 var pre='spr_'+prefix+'_',pick='';
 ['sch_nrm','cas_nrm'].forEach(function(suf){if(!pick&&files.indexOf(pre+suf)>=0)pick=pre+suf});
 if(!pick)files.forEach(function(f){if(!pick&&f.indexOf(pre)===0&&/_nrm$/.test(f))pick=f});
@@ -2250,20 +2242,11 @@ var box=aiEl('aiCustomChars');
 if(box&&(typeof CHARACTERS!=='undefined')){Object.keys(CHARACTERS).forEach(function(id){
 if(id==='player')return;if(id==='msh')return; /* 🐴只在反派线出现，自定义开局（正常线）里不列；主角也不列 */
 var mk=function(val,label){var lb=document.createElement('label');var cb=document.createElement('input');cb.type='checkbox';cb.value=val;lb.appendChild(cb);var th=aiCustomThumb(val);if(th){var im=document.createElement('img');im.className='ai-char-thumb';im.src=th;im.alt=label;im.loading='lazy';lb.appendChild(im)}lb.appendChild(document.createTextNode(label));box.appendChild(lb)};
-mk(id,CHARACTERS[id].name);
-if((typeof AI_SWAPPABLE!=='undefined')&&AI_SWAPPABLE.indexOf(id)>=0)mk(id+'x',CHARACTERS[id].name); /* 可性转的角色多列一项性转版：名字不写“性转版”字样，靠立绘缩略图区分（用户定）；老师等不可性转的只列原版一项 */
+mk(id,CHARACTERS[id].name); /* 一人一项、不分版本（用户定）：勾选=这个人在场，以哪个版本出现由角色锁决定 */
 })}
-aiSyncCustomCharsWithLocks(); /* 按角色锁灰掉不能勾的版本 */
+aiSyncCustomCharsWithLocks(); /* 两版都锁的人（本局不出场）灰掉不可勾 */
 if(sel)sel.addEventListener('change',function(){aiCustomDraft.place=sel.value});
-if(box)box.addEventListener('change',function(e){
-/* 同一角色的原版和性转版是同一个人，不能同时在场：勾上一个自动取消另一个 */
-var t=e&&e.target;
-if(t&&t.type==='checkbox'&&t.checked){
-var mine=aiCustomCharOf(t.value);
-box.querySelectorAll('input[type=checkbox]').forEach(function(c){if(c!==t&&c.checked&&aiCustomCharOf(c.value).id===mine.id)c.checked=false});
-}
-aiCustomFormRead();
-});
+if(box)box.addEventListener('change',function(){aiCustomFormRead()});
 var tx=aiEl('aiCustomText');
 if(tx)tx.addEventListener('input',function(){aiCustomDraft.text=tx.value});
 }
@@ -2397,16 +2380,8 @@ else if(id==='player'){var _sw=(AIS.pg!=='f');AIS.swp=AIS.swp||{};AIS.swp.player
 else{AIS.swp=AIS.swp||{};AIS.swp[id]=true;if(V){V.swp=V.swp||{};V.swp[id]=true}}
 }
 });
-/* 自定义开局勾了性转版的角色：开局即性转，和锁原版走同一套置位（AIS.swp/sex + 桥接 V 同步），不另起一套。
-   锁了性转版（post）的人不能性转开局（表单里已灰掉，这里再兜一层）；两版都锁的人下面会从在场里滤掉。 */
-if(o&&Array.isArray(o.swpChars)){
-o.swpChars.forEach(function(id){
-var lk=AIS.charLock[id];
-if(lk&&lk.post&&!lk.pre)return;
-if(id==='cyj'){AIS.sex='g';if(V)V.sex='g'}
-else if(id!=='player'){AIS.swp=AIS.swp||{};AIS.swp[id]=true;if(V){V.swp=V.swp||{};V.swp[id]=true}}
-});
-}
+/* 在场角色以哪个版本出现只看上面的角色锁（锁原版=性转开局、锁性转版/没锁=原版开局）：
+   自定义开局的名单一人一项、不分版本，没有“勾性转版开局”这回事了，性转靠局内药水。 */
 var gone=aiGoneCharIdsState(AIS);
 if(gone.length&&o&&o.chars)o.chars=o.chars.filter(function(id){return gone.indexOf(id)<0});
 if(gone.length&&AIS.openingObj&&AIS.openingObj.chars&&AIS.openingObj!==o)AIS.openingObj.chars=AIS.openingObj.chars.filter(function(id){return gone.indexOf(id)<0});
