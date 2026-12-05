@@ -2109,7 +2109,9 @@ if(aiOpenMode==='ai')aiRefreshOpening(); /* AI 模式进设置面板就现编一
    可锁名单共 24 位：AI_SWAPPABLE 的 19 位 + 5 位老师（见 aiLockableIds）。老师没有性转版，只有一档：
    锁了=本局不存在，内部仍用 {pre:true,post:true} 两版同置走 aiIsGone，绝不能出现只锁一版的中间状态。
    主角两版不能都锁（主角消失了游戏没法玩），点第二版时弹提示不应用；
-   除主角外 22 位不能全锁没：锁最后一位时拦下，至少留一位角色。 */
+   下限（用户口径）：除主角外，必须至少留下一位角色的任意一个版本（性别）；老师没有版本之分，
+   锁了就是整个人没了，不单独占名额——判断看“版本”不看“人头”：把这次操作假想应用后，
+   若除主角外所有人都两版全锁（整个人没了），就拦下。 */
 var AI_CHARLOCK_KEY='xyl_ai_charlocks';
 var aiCharLocks={};
 var aiLockCollapsed=true; /* 角色锁默认收起，点开才展开，别平铺占地方 */
@@ -2121,11 +2123,16 @@ function aiLockState(id){var l=aiCharLocks[id];return {pre:!!(l&&l.pre),post:!!(
 var AI_LOCK_TEACHERS=['gp','hu','dean','zyj','lg'];
 function aiLockableIds(){var ids=(typeof AI_SWAPPABLE!=='undefined')?AI_SWAPPABLE.slice():[];AI_LOCK_TEACHERS.forEach(function(id){if(ids.indexOf(id)<0)ids.push(id)});return ids}
 function aiIsLockTeacher(id){return AI_LOCK_TEACHERS.indexOf(id)>=0}
-/* 除主角外、除 exceptId 外，已被锁没（两版都锁）的人数——给“至少留一位”的下限判断用 */
-function aiLockGoneCount(exceptId){
-var n=0;
-aiLockableIds().forEach(function(id){if(id==='player'||id===exceptId)return;var l=aiLockState(id);if(l.pre&&l.post)n++});
-return n;
+/* 下限判断：假想把 id 的锁状态改成 nl 后，除主角外是否就一个人都不剩（人人两版全锁）。
+   只要还有任意一位留着任意一个版本（老师留着=没锁），就不算“不剩”。 */
+function aiLockWouldLeaveNone(id,nl){
+var ids=aiLockableIds();
+for(var i=0;i<ids.length;i++){
+var cid=ids[i];if(cid==='player'||cid===id)continue;
+var l=aiLockState(cid);
+if(!(l.pre&&l.post))return false;
+}
+return !!(nl&&nl.pre&&nl.post);
 }
 function aiGoneCharIds(){
 var out=[];
@@ -2175,7 +2182,7 @@ tb.title='老师没有性转版，只有一档：锁定后本局不会出现，�
 tb.onclick=function(e){
 e.stopPropagation();
 var cur=aiLockState(id);
-if(!(cur.pre&&cur.post)&&aiLockGoneCount(id)>=18){aiToast('至少要留一位角色',1);return} /* 除主角外其余 18 位都锁没了，这位是最后一位 */
+if(!(cur.pre&&cur.post)&&aiLockWouldLeaveNone(id,{pre:true,post:true})){aiToast('至少要留一位角色',1);return} /* 锁了这位，除主角外就一个人都不剩了 */
 if(cur.pre&&cur.post)delete aiCharLocks[id];else aiCharLocks[id]={pre:true,post:true};
 aiCharLockSave();aiRenderCharLocks();aiSyncCustomCharsWithLocks();
 };
@@ -2195,7 +2202,7 @@ e.stopPropagation();
 var cur=aiLockState(id);
 if(!cur[k]&&id==='player'&&((k==='pre'&&cur.post)||(k==='post'&&cur.pre))){aiToast('主角两版不能都锁',1);return}
 var nl={pre:cur.pre,post:cur.post};nl[k]=!nl[k];
-if(nl.pre&&nl.post&&id!=='player'&&aiLockGoneCount(id)>=18){aiToast('至少要留一位角色',1);return} /* 锁没最后一位：除主角外其余 18 位都已锁没 */
+if(nl.pre&&nl.post&&id!=='player'&&aiLockWouldLeaveNone(id,nl)){aiToast('至少要留一位角色',1);return} /* 锁没最后一位的最后一个版本 */
 if(!nl.pre&&!nl.post)delete aiCharLocks[id];else aiCharLocks[id]=nl;
 aiCharLockSave();aiRenderCharLocks();aiSyncCustomCharsWithLocks();
 };
