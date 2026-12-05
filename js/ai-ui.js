@@ -2553,20 +2553,20 @@ if(stat)stat.textContent='Key 里有多余字符，已自动清理，正在拉�
 }
 var cached=aiModelCacheGet(cfg.base,cfg.apiKey); /* m5：缓存按 Base+Key 哈希分键 */
 function fill(models){
-if(!pick)return;
-pick.innerHTML='';
-var shown=0;
-models.forEach(function(name){
-var k=aiModelKindOf(name);
-if(type==='text'&&k!=='text')return;
-if(type==='image'&&k!=='image')return;
-var op=document.createElement('option');op.value=name;
-op.textContent=name+(k==='image'?'（图片）':k==='video'?'（视频）':'');
-pick.appendChild(op);shown++;
-});
-if(!shown){var o=document.createElement('option');o.value='';o.textContent='没有找到该类型的模型';pick.appendChild(o)}
-pick.style.display='';
-if(stat)stat.textContent='拉到 '+models.length+' 个模型，选一个填进模型栏';
+var texts=[],imgs=[];
+models.forEach(function(name){var k=aiModelKindOf(name);if(k==='image')imgs.push(name);else if(k==='text')texts.push(name)});
+function fillPick(el,list){if(!el)return;el.innerHTML='';list.forEach(function(name){var op=document.createElement('option');op.value=name;op.textContent=name;el.appendChild(op)})}
+var useText=type!=='image', useImg=type!=='text';
+fillPick(pick,useText?texts:[]);
+if(pick)pick.style.display=(useText&&texts.length)?'':'none';
+var ipick=aiEl('aiLibImagePick'), irow=aiEl('aiLibImagePickRow');
+fillPick(ipick,useImg?imgs:[]);
+if(irow)irow.style.display=(useImg&&imgs.length)?'':'none';
+/* 拉到后自动填充：文字/图片各填列表里的第一个（下拉默认选中项），想换再在下拉里选 */
+var tm=aiEl('aiLibModel'), im=aiEl('aiLibImageModel');
+if(useText&&texts.length){if(tm)tm.value=texts[0];if(pick)pick.value=texts[0]}
+if(useImg&&imgs.length){if(im)im.value=imgs[0];if(ipick)ipick.value=imgs[0]}
+if(stat)stat.textContent=(useText||useImg)&&((useText&&texts.length)||(useImg&&imgs.length))?('拉到 '+models.length+' 个模型（文字 '+texts.length+'、图片 '+imgs.length+'），已自动填入第一个，可在下拉里换'):'拉到了 '+models.length+' 个模型，但没有这个类型能用的';
 }
 if(cached)fill(cached);
 if(stat)stat.textContent=cached?'已用缓存先填好，正在后台刷新…':'拉取中…';
@@ -2617,6 +2617,7 @@ set('aiLibName',m?m.name:'');set('aiLibType',m?m.type:'both');set('aiLibBase',m?
 set('aiLibKey',m?m.apiKey:'');set('aiLibModel',m?m.model:'agnes-3.0-flash');set('aiLibImageModel',m?m.imageModel:'agnes-image-2.5-flash');
 set('aiLibTemp',m?m.temperature:0.9);set('aiLibMaxTokens',m?m.maxTokens:4000);set('aiLibSize',m?m.size:'1024x1024');
 var ntEl=aiEl('aiLibNoThink');if(ntEl)ntEl.checked=m?m.noThink!==false:true; /* 关闭深度思考：老条目没存过就默认开 */
+var ipr=aiEl('aiLibImagePickRow');if(ipr)ipr.style.display='none'; /* 图片模型列表行：拉取后才出现 */
 var f=aiEl('aiLibForm');if(f)f.style.display='flex';
 if(f)f.scrollIntoView({block:'nearest'});
 }
@@ -3164,9 +3165,12 @@ aiFetchModelsForLib();
 var libPick=aiEl('aiLibModelPick');
 if(libPick)libPick.onchange=function(){
 if(!libPick.value)return;
-var type=(aiEl('aiLibType')||{}).value||'both';
-if(type==='image'){var im=aiEl('aiLibImageModel');if(im)im.value=libPick.value}
-else{var tm=aiEl('aiLibModel');if(tm)tm.value=libPick.value}
+var tm=aiEl('aiLibModel');if(tm)tm.value=libPick.value;
+};
+var libImagePick=aiEl('aiLibImagePick');
+if(libImagePick)libImagePick.onchange=function(){
+if(!libImagePick.value)return;
+var im=aiEl('aiLibImageModel');if(im)im.value=libImagePick.value;
 };
 /* 教程里的可复制值（API Base、模型名）：点一下复制到剪贴板 */
 document.addEventListener('click',function(e){

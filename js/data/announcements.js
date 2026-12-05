@@ -3,6 +3,15 @@
    img 放在 assets/announce/ 里；caption 是图下面配的一句话。想发公告时往数组最前面加一条（最新的在最上面）。
    没图的条目只写 caption，不写 img，渲染时会排成文字列表。 */
 var AI_ANNOUNCEMENTS=[
+{id:'a8', title:'v1.0.1 · 修bug修bug', date:'2026-12-05', items:[
+{img:'assets/announce/v101-bugfix.png', caption:'凌晨 3:17，锐意修bug中。（图里这位不负责售后）'},
+{caption:'v1.0.1 是个小补丁：没什么新功能，就是修bug，修bug。'},
+{caption:'· 模型库「从 API 拉取」修好了：拉到模型后会自动填入第一个，不用再手动挑；'},
+{caption:'· 图片模型也有自己的拉取列表了，文字和图片各选各的，不再混；'},
+{caption:'· 还有一些边边角角的小毛病，一并收拾了。'},
+{caption:'祝玩得开心，报错退散。'}
+]}
+,
 {id:'a7', title:'v1.0 正式版 · 樱下启程', date:'2026-12-05', items:[
 {img:'assets/announce/v10-group.png', caption:'樱花树下，全员到齐——《学院路物语》v1.0 正式版，来了。'},
 {caption:'转学来到学院路的第一年。'},
