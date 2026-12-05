@@ -2591,6 +2591,9 @@ if(!inf){
 main.textContent='＋ 新建存档';
 main.onclick=function(e){e.stopPropagation();aiSlotStartNew(n,false)};
 acts.appendChild(main);
+var im2=document.createElement('button');im2.className='btn ai-slot-sub';im2.textContent='导入';
+im2.onclick=function(e){e.stopPropagation();aiSlotImport(n)};
+acts.appendChild(im2);
 }else{
 main.textContent='▶ 继续存档';
 main.onclick=function(e){e.stopPropagation();aiCloseSlots();aiContinueSaved(n)};
@@ -2599,6 +2602,9 @@ var nw=document.createElement('button');nw.className='btn ai-slot-sub';
 nw.textContent=(aiSlotArmNew===n)?'再点一次确认覆盖':'覆盖新建';
 nw.onclick=function(e){e.stopPropagation();if(aiSlotArmNew!==n){aiSlotArmNew=n;aiRenderSlots();aiToast('会把存档位 '+n+' 的旧存档覆盖掉，再点一次确认',1);return}aiSlotArmNew=0;aiSlotStartNew(n,true)};
 acts.appendChild(nw);
+var ex2=document.createElement('button');ex2.className='btn ai-slot-sub';ex2.textContent='导出';
+ex2.onclick=function(e){e.stopPropagation();aiSlotExport(n)};
+acts.appendChild(ex2);
 }
 }else if(aiSlotMode==='save'){
 main.textContent=inf?((aiSlotArm===n)?'再点一次确认覆盖':'存入（覆盖）'):'存入';
