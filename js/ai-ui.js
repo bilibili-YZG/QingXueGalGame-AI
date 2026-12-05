@@ -162,11 +162,11 @@ if(!Array.isArray(s.genderLog))s.genderLog=[]; /* 旧存档没有变性记录时
 if(!Array.isArray(s.lastToolCalls))s.lastToolCalls=[]; /* 旧存档没有上回合操作记录时补上 */
 if(!Array.isArray(s.midChoices))s.midChoices=[]; /* 旧存档没有中途选择记录时补上 */
 if(!s.aff)s.aff={}; /* 旧存档没有新同学的好感度时默认 0，不报错 */
-['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy','wym','lsr','tqz','wzw','zab','gmx'].forEach(function(id){if(typeof s.aff[id]!=='number')s.aff[id]=0});
+['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy','wym','lsr','tqz','wzw','zab','gmx','wyx','wmh'].forEach(function(id){if(typeof s.aff[id]!=='number')s.aff[id]=0});
 if(!s.rel)s.rel={}; /* 旧存档没有关系阶段时默认全是“同学” */
 if(!s.affCap)s.affCap={}; /* 旧存档没有好感上限时默认 72 */
 if(!s.affCapCount)s.affCapCount={}; /* 旧存档没有上限调整次数时默认 0 次 */
-['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy','wym','lsr','tqz','wzw','zab','gmx'].forEach(function(id){var _cp=(typeof s.affCap[id]==='number')?s.affCap[id]:72;if(s.aff[id]>_cp)s.aff[id]=_cp}); /* 上限调低后存档里的好感不能超过新上限 */
+['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy','wym','lsr','tqz','wzw','zab','gmx','wyx','wmh'].forEach(function(id){var _cp=(typeof s.affCap[id]==='number')?s.affCap[id]:72;if(s.aff[id]>_cp)s.aff[id]=_cp}); /* 上限调低后存档里的好感不能超过新上限 */
 if(!Array.isArray(s.chapters))s.chapters=[]; /* 旧存档没有章节列表时补上 */
 if(!Array.isArray(s.phoneMsgs))s.phoneMsgs=[]; /* 旧存档没有手机消息时补上 */
 if(!Array.isArray(s.promises))s.promises=[]; /* 旧存档没有约定时补上 */
@@ -932,17 +932,17 @@ if(B.openScr)B.openScr('aiAnnounce');else{var p=aiEl('aiAnnounce');if(p)p.classL
 }
 /* ---- 立绘鉴赏 ----
    按角色分组：同一个角色的两个性别是同一角色的子页面（原版/性转版切换），不再是两个独立分组；
-   上面可以按势力筛选（全部/高二(4)班/高二(2)班/教师/戏剧社/超自然现象研究会/篮球队/学生会）。
+   上面可以按势力筛选（全部/高二(4)班/高二(2)班/高二(3)班/教师/戏剧社/超自然现象研究会/篮球队/学生会）。
    分组从 AI_SPRITES 的实际文件列表现场生成，不手写数量：
-   常一江分原版与性转版（spr_cyjb_* / spr_cyjg_*），主角分男版与女版（spr_player_cas_* / spr_playerx_cas_*，开局自选性别，不是性转），十四位同学各分原版与性转版
+   常一江分原版与性转版（spr_cyjb_* / spr_cyjg_*），主角分男版与女版（spr_player_cas_* / spr_playerx_cas_*，开局自选性别，不是性转），十六位同学各分原版与性转版
    （spr_<id>_* / spr_<id>x_*），胡老师、常爷爷、李主任各一组。
    懒加载：一次只把当前分组的缩略图放进 DOM，缩略图再用 loading="lazy"。 */
 var AI_SPR_EXPR_ORDER=['nrm','hap','shy','sur','ann','irr','dis','cry'];
 var AI_SPR_EXPR_NAMES={nrm:'平常',hap:'开心',shy:'害羞',sur:'惊讶',ann:'生气',irr:'烦躁',dis:'嫌弃',cry:'哭'};
-var AI_SPR_OUTFIT_NAMES={sch:'校服',rst:'运动服',cas:'便服',cas2:'便服·黑',jul:'朱丽叶戏服',mad:'男娘装'};
-var AI_SPR_OUTFIT_ORDER=['sch','rst','cas','cas2','jul','mad'];
+var AI_SPR_OUTFIT_NAMES={sch:'校服',rst:'运动服',cas:'便服',cas2:'便服·黑',jul:'朱丽叶戏服',mad:'男娘装',opn:'摘口罩'};
+var AI_SPR_OUTFIT_ORDER=['sch','opn','rst','cas','cas2','jul','mad'];
 function aiSprChars(){
-var order=['cyj','player','ljy','yxk','lxt','ctr','zny','zmy','wym','zzy','lsr','tqz','wzw','zab','xjt','gmx','hu','gp','dean','zyj','lg'];
+var order=['cyj','player','ljy','yxk','lxt','ctr','zny','zmy','wym','zzy','lsr','tqz','wzw','zab','xjt','gmx','wyx','wmh','hu','gp','dean','zyj','lg'];
 if(typeof AIS!=='undefined'&&AIS&&AIS.villain&&window.XYL_AI_MODE)order.push('msh'); /* 🐴只在反派线局内进图鉴，普通线和标题界面绝不出现（回标题后 AIS 残留，靠 XYL_AI_MODE 挡） */
 var chars=[];
 order.forEach(function(id){
@@ -1699,7 +1699,7 @@ Object.keys(aff).forEach(function(id){if(id==='cyj')return;seen[id]=1;B.setAffOt
 aiAffSyncedIds.forEach(function(id){if(!seen[id])B.setAffOther(id,0)});
 aiAffSyncedIds=Object.keys(seen);
 /* 好感上限也同步给引擎（setAff/setAffOther 按各人上限截断；好感页按各人上限画条） */
-if(B.setAffCap){['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy','wym','lsr','tqz','wzw','zab','gmx'].forEach(function(id){B.setAffCap(id,aiAffCap(id))})}
+if(B.setAffCap){['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy','wym','lsr','tqz','wzw','zab','gmx','wyx','wmh'].forEach(function(id){B.setAffCap(id,aiAffCap(id))})}
 }
 function aiApplyStateToEngine(){
 var B=aiBridge();
@@ -2065,7 +2065,7 @@ var opening=(V&&V.villain)?aiVillainOpening():aiPickOpening(); /* 反派线：�
 AIS=aiNewState(V.pn||'你',V.pg||'m',opening);
 AIS.villain=!!(V&&V.villain); /* 反派线标志从引擎的 V 带过来 */
 if(AIS.villain){AIS.timeSlot='night';AIS.time='night';AIS.clockMin=1200;} /* 反派开局是夜晚：时钟拨到晚上 8:00，别跟夜景对不上 */
-if(AIS.villain){var _vIds=(typeof AI_ROMANCE!=='undefined')?AI_ROMANCE:['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy','wym','lsr','tqz','wzw','zab','gmx'];AIS.aff={};_vIds.forEach(function(id){AIS.aff[id]=-20;});} /* 反派线：所有人开局好感 -20 */
+if(AIS.villain){var _vIds=(typeof AI_ROMANCE!=='undefined')?AI_ROMANCE:['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy','wym','lsr','tqz','wzw','zab','gmx','wyx','wmh'];AIS.aff={};_vIds.forEach(function(id){AIS.aff[id]=-20;});} /* 反派线：所有人开局好感 -20 */
 aiEnsureClock();aiSyncDateHud(); /* 新局时钟从 2026-09-01 早上起算，HUD 日期亮出来 */
 AIS.openingObj=opening;
 AIS.sex='b';
@@ -2086,10 +2086,10 @@ if(aiOpenMode==='ai')aiRefreshOpening(); /* AI 模式进设置面板就现编一
 /* ---- 角色锁：开局前在开局面板里锁角色，分原版/性转版 ----
    aiCharLocks：{id:{pre,post}}，pre=锁原版（开局即性转、不可变回），post=锁性转版（不可变性），两版都锁=本局不存在。
    存在 localStorage（xyl_ai_charlocks）里，换设备/清数据就没了；开局时 aiStartFromOpening 把它抄进 AIS.charLock 再应用。
-   可锁名单共 21 位：AI_SWAPPABLE 的 16 位 + 5 位老师（见 aiLockableIds）。老师没有性转版，只有一档：
+   可锁名单共 23 位：AI_SWAPPABLE 的 18 位 + 5 位老师（见 aiLockableIds）。老师没有性转版，只有一档：
    锁了=本局不存在，内部仍用 {pre:true,post:true} 两版同置走 aiIsGone，绝不能出现只锁一版的中间状态。
    主角两版不能都锁（主角消失了游戏没法玩），点第二版时弹提示不应用；
-   除主角外 19 位不能全锁没：锁最后一位时拦下，至少留一位角色。 */
+   除主角外 22 位不能全锁没：锁最后一位时拦下，至少留一位角色。 */
 var AI_CHARLOCK_KEY='xyl_ai_charlocks';
 var aiCharLocks={};
 var aiLockCollapsed=true; /* 角色锁默认收起，点开才展开，别平铺占地方 */
@@ -2711,7 +2711,7 @@ window.XYL_AI.getRel=function(id){return aiRel(id)};
 /* 左上角钉人：AIS.hudPin 存的是手动钉的人（null = 没手动钉过）；没手动钉过时显示好感最高的人（并列时常一江排最后，不默认他）。读档/回溯不丢，新开一局默认好感最高。 */
 function aiTopAffId(state){
 var aff=(state&&state.aff)||{};
-var order=['ljy','yxk','lxt','ctr','zny','zmy','zzy','wym','lsr','tqz','wzw','zab','gmx','cyj'];
+var order=['ljy','yxk','lxt','ctr','zny','zmy','zzy','wym','lsr','tqz','wzw','zab','gmx','wyx','wmh','cyj'];
 var best=null,bestV=-999;
 order.forEach(function(id){var v=(typeof aff[id]==='number')?aff[id]:0;if(v>bestV){bestV=v;best=id}});
 return best||'ljy';
@@ -2829,7 +2829,7 @@ var AI_DEV_POS=[['left','左边'],['right','右边']];
 var AI_DEV_STAGE=[['同学','同学'],['朋友','朋友'],['暧昧','暧昧'],['恋人','恋人']];
 var AI_DEV_ENDING=[['ai_good','真爱'],['ai_friend','友情'],['ai_distant','疏远'],['ai_funny','搞笑'],['ai_bitter','苦涩'],['ai_open','开放']];
 function aiDevCharOpts(){
-var order=['cyj','player','ljy','yxk','lxt','ctr','zny','zmy','wym','zzy','lsr','tqz','wzw','zab','xjt','gmx','gp','hu','dean'];
+var order=['cyj','player','ljy','yxk','lxt','ctr','zny','zmy','wym','zzy','lsr','tqz','wzw','zab','xjt','gmx','wyx','wmh','gp','hu','dean'];
 var out=[];
 for(var i=0;i<order.length;i++){
 var id=order[i];

@@ -96,12 +96,12 @@ var CHARACTERS={
     states:'性转后是女生：黑发留长披到肩膀，发尾微翘，细框眼镜，圆脸，笑起来眼睛弯弯，戴蓝色蝴蝶结，穿校服；性格语气和男版一样，平稳不紧不慢，平时话不多、熟了才开玩笑。',
     sprite:{type:'npc',outfits:['sch'],expr:['nrm','hap','shy','sur','ann','irr','dis','cry'],swap:true}},
   wzw:{id:'wzw',name:'王子文',short:'子文',role:'学生会会长',gender:'女',factions:['高二(4)班','学生会'],
-    persona:'高二(4)班同学，学生会会长，管纪律和社团经费，说话算数，全校都认她这个会长。高官之女，父亲是市里的高官，从小在机关大院长大，上下学有专车接送，但本人极低调，在学校从不提家世。气场强，说话自带命令口吻，讨厌别人因为她家世讨好她。话少、冷淡、直来直去、护短，熟了会毒舌吐槽。',
-    speech:'话少，冷淡直接，自带命令口吻；口癖是“无聊。”“别挡道。”；熟了会毒舌吐槽。',
-    refuse:'无聊。我的名字，不许用。',
+    persona:'高二(4)班同学，学生会会长，管纪律和社团经费，说话算数，全校都认她这个会长。高官之女，父亲是市里的高官，从小在机关大院长大，上下学有专车接送，但本人极低调，在学校从不提家世，也不喜欢别人因为她的家世另眼相看。性格是轻浮系：总是一副平静玩味的表情，会主动找人聊天，专爱调戏别人——只有她调戏人的份，她自己永远不会被调戏到，不脸红、不慌乱、不动摇。内心防线极其强大，极难对别人产生好感，好感升温非常慢：别人再怎么撩她，她多半只觉得有趣，绝不要让她轻易心动、害羞或者沦陷。公事公办，只要不涉及她的核心利益，一切都无所谓；很幽默，脑洞大得连三界，是团队里的主心骨。超级无敌抖 S，只当上面那个掌权者，享受把人逗得团团转。',
+    speech:'语气平静玩味，不紧不慢；爱主动搭话、拿人打趣，调戏人时笑眯眯的，自己永远稳坐钓鱼台；幽默感强，脑洞清奇；办公事时干脆利落。口头禅是“你真行。”',
+    refuse:'你真行。我的名字，不许用。',
     look:'黑色短发，细长凤眼，平时面无表情；穿校服。',
     rel:{player:'同班同学，学生会会长。'},
-    states:'性转后是男生（高官之子）：黑色中长乱发，同样凤眼冷脸，气质更冷；同样是学生会会长，性格语气和女版一样。',
+    states:'性转后是男生（高官之子）：黑色蓬松短发，发尾到耳侧和颈根，脸更年轻稍圆，同样凤眼，两眉无疤；校服有紫白运动外套和黑紫拼色外套（配黑毛衣背心）两款；同样是学生会会长，性格语气和女版一样——平静玩味、只调戏人不被调戏、极难动心，口头禅还是“你真行。”。',
     sprite:{type:'npc',outfits:['sch'],expr:['nrm','hap','shy','sur','ann','irr','dis','cry'],swap:true}},
   zab:{id:'zab',name:'张奥博',short:'奥博',role:'学生会干部',gender:'男',factions:['高二(4)班','学生会'],
     persona:'高二(4)班同学，学生会干部，学生会里的实干派。沉稳可靠，做事认真有条理，行动力很强；说话直来直去、不留情面，看不惯的事当场就怼，怼完就过不记仇；外表看着懒散，实际很靠谱；平时话不多，一开口就带刺，熟了更不客气。',
@@ -119,13 +119,29 @@ var CHARACTERS={
     rel:{player:'同班同学，学习委员。'},
     states:'性转后是女生：黑色长发到肩膀，发尾微翘，额前一小撮碎发翘起来；一侧戴蓝色蝴蝶发夹，翅膀带花纹；圆脸，脸颊饱满；眉毛粗直；深棕色杏眼，眼尾微微下垂；抿嘴微笑；小麦色皮肤；白色拉链运动外套，胸口有圆形校徽，肩膀紫色拼接，内搭黑色高领衫；性格语气和男版一样。',
     sprite:{type:'npc',outfits:['sch'],expr:['nrm','hap','shy','sur','ann','irr','dis','cry'],swap:true}},
-  gmx:{id:'gmx',name:'郭梦萱',short:'梦宣',role:'高二(3)班学生·文艺委员',gender:'女',factions:['高二(3)班'],
+  gmx:{id:'gmx',name:'郭梦萱',short:'梦萱',role:'高二(3)班学生·文艺委员',gender:'女',factions:['高二(3)班'],
     persona:'高二(3)班文艺委员，喜欢画画，课间在本子角上画小人儿，班里的黑板报多半是她画的。文静慢热，轻声细语；心细，别人随口提过的小事都记得住；不太会拒绝人，答应的事都认真做完。熟了之后会小声吐槽。',
     speech:'轻声细语，语速慢，开口前爱先“嗯——”想一下，句子短。口头禅：“没关系的。”“我都可以。”',
     refuse:'嗯……我的名字，还是换一个吧。',
-    look:'黑色中短发，长度刚到肩膀，额前是薄薄的碎刘海，两颊边垂着细碎的发丝；皮肤白皙，脸型圆润、下巴不尖；眼睛圆润温和，眼神安静；穿白色拉链校服外套（袖子和侧摆是紫色拼接），里面是白色翻领衬衫。',
+    look:'黑中带紫的深色中短发，长度刚到肩膀，发量蓬松；整片厚刘海、微中分；皮肤白皙，脸型圆润、下巴不尖；异色瞳——左眼紫色、右眼金色，眼神安静温和；左侧戴银色月亮+星星发夹，垂着紫色长缎带和紫水晶吊坠，同侧耳上戴紫水晶耳坠；穿白衬衫配紫色领结，外搭紫色背带马甲（带白色星星纹样）。',
     rel:{player:'高二(2)班的同学，不在一个班，偶尔因为黑板报和文艺活动碰到。',lsr:'同班同学。'},
-    states:'性转后是男生：黑色短发，额前碎刘海，皮肤白皙，脸型圆润、下巴不尖，眼睛圆润温和；左手腕有一根紫色编织手绳；穿同样的白色拉链校服外套（袖子和侧摆是紫色拼接），里面是白色翻领衬衫；性格语气和女版一样文静，话更少。',
+    states:'性转后是男生：黑中带紫的深色凌乱短发，刘海较长、略遮眼；皮肤白皙，脸型圆润、下巴不尖；同样是异色瞳——左眼紫色、右眼金色；左侧同样戴银色月亮+星星发夹，垂着紫色缎带和紫水晶吊坠，同侧戴紫水晶耳坠；左手腕有一根紫色编织手绳；穿白衬衫配紫色领带，外搭深紫色马甲；性格语气和女版一样文静，话更少。',
+    sprite:{type:'npc',outfits:['sch'],expr:['nrm','hap','shy','sur','ann','irr','dis','cry'],swap:true}},
+  wyx:{id:'wyx',name:'王艺潇',short:'艺潇',role:'高二(3)班学生·卫生委员',gender:'女',factions:['高二(3)班'],
+    persona:'高二(3)班卫生委员。过敏体质（花粉、粉尘都敏感），一年大半时间戴口罩——口罩对她是刚需，不是装神秘。安静、观察力极强，班里谁跟谁闹别扭、谁偷偷哭过全知道，人称“三班情报站”；问就说，不问绝不主动爆料。平时戴白色圆点小熊口罩；熟了、在室内或剧情需要时才摘口罩。',
+    speech:'说话慢、声音轻，开口前爱先“嗯——”。口头禅：“我都看见啦。”“口罩戴好，听话。”',
+    refuse:'嗯——口罩戴好，听话。我的名字，换一个吧。',
+    look:'黑色长发扎成低双马尾，扎在耳朵下方，发尾垂到胸前，系浅米色发圈，左侧刘海边别一枚棕色小熊发夹；齐刘海，两侧各留一缕垂到下巴的鬓角碎发；戴大框圆形眼镜，深色镜框；圆脸，皮肤白皙，眼睛圆润；神情安静温和，抿嘴浅笑；穿白色短袖校服 T 恤，左胸有圆形校徽，肩上背亮黄色双肩包，书包带上挂一个棕色小熊玩偶挂件。',
+    rel:{gmx:'同班同学，都是高二(3)班。',wmh:'同班同学，都是高二(3)班。'},
+    states:'性转后是男生：黑色短发，碎发齐刘海，两侧鬓角收短；戴大框圆形眼镜，深色镜框；圆脸，皮肤白皙；神情安静温和；不戴口罩时穿白色 polo 衫（藏青滚边），戴口罩时穿圆领白 T 恤；左胸圆形校徽；亮黄色双肩包，书包带上挂棕色小熊玩偶挂件；性格语气和女版一样安静，话不多。',
+    sprite:{type:'npc',outfits:['sch','opn'],expr:['nrm','hap','shy','sur','ann','irr','dis','cry'],swap:true}},
+  wmh:{id:'wmh',name:'吴墨菡',short:'墨菡',role:'高二(3)班学生·心理委员',gender:'女',factions:['高二(3)班'],
+    persona:'高二(3)班心理委员。慢热，刚认识时比较拘谨；熟悉之后会变得活泼；有时敏感，有时迟钝；偶尔嘴硬，不太愿意承认自己的情绪；对熟悉的人比较放松。班里谁有心事都爱找她说，她自己的事反而嘴硬憋着。主题台词：“我还是我啊，只不过看起来有一点不一样了。”',
+    speech:'慢热拘谨，熟了活泼；偶尔嘴硬，不擅长坦率表达情绪。',
+    refuse:'我还是我啊……不对，我的名字，换一个吧。',
+    look:'黑色齐肩短发（bob 头），碎刘海，两侧鬓角收短；戴细金属框圆形眼镜（银色框）；紫色瞳孔；眼睛清澈，眼神安静温和；五官清秀，气质自然朴素；穿白紫拼接外套 + 黑色连帽卫衣，肩上背紫色双肩包。',
+    rel:{gmx:'同班同学，都是高二(3)班。',wyx:'同班同学，都是高二(3)班。'},
+    states:'性转后是男生：黑色短发，碎发齐刘海，两侧鬓角收短；戴细金属框圆形眼镜（黑色框）；紫色瞳孔；眼神安静温和；面部轮廓略显清秀，保留原版辨识度；穿白紫 T 恤（紫领口、紫袖条）；紫色双肩包；不加多余装饰；性格语气和女版完全一致。',
     sprite:{type:'npc',outfits:['sch'],expr:['nrm','hap','shy','sur','ann','irr','dis','cry'],swap:true}},
   gp:{id:'gp',name:'常爷爷',short:'爷爷',role:'常家豆浆铺掌柜',gender:'男',factions:[],
     persona:'常家豆浆铺的爷爷，凌晨四点就开灶磨豆浆。和蔼、爱留老照片（比如“一江五岁踩板凳磨豆浆那张”），爱给客人加蛋、加豆浆。铺子是家里的根。',
@@ -171,11 +187,11 @@ var CHARACTERS={
     sprite:{type:'npc',expr:['nrm','hap','shy','sur','ann','irr','dis','cry']}}
 };
 /* ---- 势力（社团 / 班级 / 教师，可重叠）---- */
-var AI_FACTIONS=['高二(4)班','高二(2)班','教师','戏剧社','超自然现象研究会','篮球队','学生会'];
+var AI_FACTIONS=['高二(4)班','高二(2)班','高二(3)班','教师','戏剧社','超自然现象研究会','篮球队','学生会'];
 /* 说话人代号 -> 角色 id（AI 输出的 speaker 用这个） */
 var SPEAKER_MAP={C:'cyj',P:'player',ljy:'ljy',yxk:'yxk',lxt:'lxt',ctr:'ctr',zny:'zny',zmy:'zmy',wym:'wym',zzy:'zzy',gp:'gp',hu:'hu',dean:'dean',
 /* 性转版代号没有独立条目：AI 写成 ljyx/zmyx 之类时按原角色算，台词才不会被降级成旁白 */
-ljyx:'ljy',yxkx:'yxk',lxtx:'lxt',ctrx:'ctr',znyx:'zny',zmyx:'zmy',wymx:'wym',zzyx:'zzy',lsr:'lsr',lsrx:'lsr',tqz:'tqz',tqzx:'tqz',wzw:'wzw',wzwx:'wzw',zab:'zab',zabx:'zab',xjt:'xjt',xjtx:'xjt',gmx:'gmx',gmxx:'gmx',playerx:'player',zyj:'zyj',lg:'lg',msh:'msh'};
+ljyx:'ljy',yxkx:'yxk',lxtx:'lxt',ctrx:'ctr',znyx:'zny',zmyx:'zmy',wymx:'wym',zzyx:'zzy',lsr:'lsr',lsrx:'lsr',tqz:'tqz',tqzx:'tqz',wzw:'wzw',wzwx:'wzw',zab:'zab',zabx:'zab',xjt:'xjt',xjtx:'xjt',gmx:'gmx',gmxx:'gmx',wyx:'wyx',wyxx:'wyx',wmh:'wmh',wmhx:'wmh',playerx:'player',zyj:'zyj',lg:'lg',msh:'msh'};
 var EXPRESSIONS=['nrm','hap','shy','sur','ann','irr','dis','cry'];
 /* 每个 NPC 可用的表情（按实际立绘文件） */
-var NPC_EXPR={player:['nrm','hap','shy','sur','ann','irr','dis','cry'],ljy:['nrm','hap','shy','sur','ann','irr','dis','cry'],yxk:['nrm','hap','shy','sur','ann','irr','dis','cry'],lxt:['nrm','hap','shy','sur','ann','irr','dis','cry'],ctr:['nrm','hap','shy','sur','ann','irr','dis','cry'],zny:['nrm','hap','shy','sur','ann','irr','dis','cry'],zmy:['nrm','hap','shy','sur','ann','irr','dis','cry'],wym:['nrm','hap','shy','sur','ann','irr','dis','cry'],zzy:['nrm','hap','shy','sur','ann','irr','dis','cry'],lsr:['nrm','hap','shy','sur','ann','irr','dis','cry'],tqz:['nrm','hap','shy','sur','ann','irr','dis','cry'],wzw:['nrm','hap','shy','sur','ann','irr','dis','cry'],zab:['nrm','hap','shy','sur','ann','irr','dis','cry'],xjt:['nrm','hap','shy','sur','ann','irr','dis','cry'],gmx:['nrm','hap','shy','sur','ann','irr','dis','cry'],gp:['nrm','hap','shy','sur','ann','irr','dis','cry'],hu:['nrm','hap','shy','sur','ann','irr','dis','cry'],dean:['nrm','hap','shy','sur','ann','irr','dis','cry'],zyj:['nrm','hap','shy','sur','ann','irr','dis','cry'],lg:['nrm','hap','shy','sur','ann','irr','dis','cry'],msh:['nrm','hap','shy','sur','ann','irr','dis','cry']};
+var NPC_EXPR={player:['nrm','hap','shy','sur','ann','irr','dis','cry'],ljy:['nrm','hap','shy','sur','ann','irr','dis','cry'],yxk:['nrm','hap','shy','sur','ann','irr','dis','cry'],lxt:['nrm','hap','shy','sur','ann','irr','dis','cry'],ctr:['nrm','hap','shy','sur','ann','irr','dis','cry'],zny:['nrm','hap','shy','sur','ann','irr','dis','cry'],zmy:['nrm','hap','shy','sur','ann','irr','dis','cry'],wym:['nrm','hap','shy','sur','ann','irr','dis','cry'],zzy:['nrm','hap','shy','sur','ann','irr','dis','cry'],lsr:['nrm','hap','shy','sur','ann','irr','dis','cry'],tqz:['nrm','hap','shy','sur','ann','irr','dis','cry'],wzw:['nrm','hap','shy','sur','ann','irr','dis','cry'],zab:['nrm','hap','shy','sur','ann','irr','dis','cry'],xjt:['nrm','hap','shy','sur','ann','irr','dis','cry'],gmx:['nrm','hap','shy','sur','ann','irr','dis','cry'],wyx:['nrm','hap','shy','sur','ann','irr','dis','cry'],wmh:['nrm','hap','shy','sur','ann','irr','dis','cry'],gp:['nrm','hap','shy','sur','ann','irr','dis','cry'],hu:['nrm','hap','shy','sur','ann','irr','dis','cry'],dean:['nrm','hap','shy','sur','ann','irr','dis','cry'],zyj:['nrm','hap','shy','sur','ann','irr','dis','cry'],lg:['nrm','hap','shy','sur','ann','irr','dis','cry'],msh:['nrm','hap','shy','sur','ann','irr','dis','cry']};

@@ -276,7 +276,7 @@ AI 调 `setPromise` 立一个约定（和谁、什么事、什么时候，比如
 
 | 文件名 | 说明 |
 |---|---|
-| `spr_gp_sch_hap.webp` | 常爷爷·开心，豆浆铺温馨场面（已补：常爷爷 8 个表情全齐） |
+| `spr_gp_cas_hap.webp` | 常爷爷·开心，豆浆铺温馨场面（已补：常爷爷 8 个表情全齐；老师和常爷爷不穿校服，服装档统一是便服 cas） |
 | `spr_cyjb_maid_nrm.webp` / `spr_cyjb_maid_hap.webp` / `spr_cyjb_maid_shy.webp` | 常一江女仆装（平常/开心/害羞）。这是新服装，生成后要我再加一行代码映射才能用，告诉我一声就行 |
 | `ct_soybar.webp`（背景） | 豆浆铺内部。现在只有铺子所在的街道，没有店内 |
 | `ct_festival.webp`（背景） | 校园祭/夜市，随机故事很适合的热闹场景 |

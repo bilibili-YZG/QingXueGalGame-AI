@@ -324,7 +324,7 @@ L.push('2. 谁说话谁上台：lines 里每个 kind="speak" 的说话人（常�
 L.push('3. 每回合 actions 里至少要有 1 个 switchSprite：给本回合最主要的说话人，按这一回合的情绪选表情（开心 hap、害羞 shy、惊讶 sur、生气 ann、不耐烦 irr、嫌弃 dis、哭 cry，平淡才用 nrm），不要一直 nrm。同一个人情绪变了，就再调一次 switchSprite 换表情。');
 L.push('4. 开局第一回合：先对【开局】里列出的每个在场角色各调一次 switchSprite（两人时一左一右），再写台词。');
 L.push('5. 台上最多两人（左右各一）；新的人上台会顶掉先上的那位；角色离开、告别、不再出场时调 hideSprite。');
-L.push('6. switchSprite 的参数：id 只能是角色代号 cyj/player/ljy/yxk/lxt/ctr/zny/zmy/wym/zzy/lsr/tqz/wzw/gp/hu/dean/zyj/lg'+(villain?'，反派线还可以是 msh':'')+'（说话时的 C 就是 cyj）；expression 只能是 nrm/hap/shy/sur/ann/irr/dis/cry 之一；常一江可加 outfit，性转用 swapped:true/false，被提到的人露脸用 ghost:true（虚影，见第 11 条）。名字要抄这里和第七节，不要自己编，不要写文件名。');
+L.push('6. switchSprite 的参数：id 只能是角色代号 cyj/player/ljy/yxk/lxt/ctr/zny/zmy/wym/zzy/lsr/tqz/wzw/gp/hu/dean/zyj/lg'+(villain?'，反派线还可以是 msh':'')+'（说话时的 C 就是 cyj）；expression 只能是 nrm/hap/shy/sur/ann/irr/dis/cry 之一；常一江可加 outfit，王艺潇（wyx）默认戴口罩、可传 outfit（sch=戴口罩 / opn=摘口罩），性转用 swapped:true/false，被提到的人露脸用 ghost:true（虚影，见第 11 条）。名字要抄这里和第七节，不要自己编，不要写文件名。');
 L.push('   正确写法：{"name":"switchSprite","args":{"id":"ljy","expression":"hap","position":"left"}}');
 L.push('7. 写完 JSON 之前自检一遍：数出 lines 里出现了哪几个说话人，每个不在台上的人是不是都有 switchSprite；actions 里有没有至少 1 个 switchSprite。没有就补上。');
 if(!(typeof aiPlayerSprOn==='function'&&aiPlayerSprOn()))L.push('8. 主角立绘已关闭（设置 › 画面 › 主角立绘，默认不显示）：不要对 player 调 switchSprite，调了也不会执行；主角说话只用台词表现，不用上台。开局在场角色里也没有主角。');
@@ -353,7 +353,7 @@ if(id==='msh'&&!villain)return; /* 🐴 只在反派线出现，正常线人物�
 var c=CHARACTERS[id];
 L.push('- '+c.name+'（代号 '+id+'，'+c.role+'，本来'+c.gender+'）：'+c.persona+(c.look?' 外貌：'+c.look:'')+' 说话风格：'+c.speech+(c.rel&&Object.keys(c.rel).length?' 关系：'+Object.keys(c.rel).map(function(k){return (k==='player'?'玩家':(CHARACTERS[k]?CHARACTERS[k].name:k))+'：'+c.rel[k]}).join('；'):'')+(c.states?' 特殊状态：'+c.states:''));
 });
-L.push('出场按剧情需要：十四位可攻略角色（常一江 + 十三位同学）权重一样，谁和当前剧情有关就让谁出场，不要默认每回合都拉常一江出场；没有他在场的理由时，不必硬把他写进来。在场时尽量给台词并按情绪换表情。（常一江的立绘最全，共 '+AI_SPRITES.cyj.files.length+' 张，表情选择最多。）');
+L.push('出场按剧情需要：十六位可攻略角色（常一江 + 十五位同学）权重一样，谁和当前剧情有关就让谁出场，不要默认每回合都拉常一江出场；没有他在场的理由时，不必硬把他写进来。在场时尽量给台词并按情绪换表情。（常一江的立绘最全，共 '+AI_SPRITES.cyj.files.length+' 张，表情选择最多。）');
 if(!villain){ /* 以下药水/变性/角色锁段落只在正常版：反派线里药水全失效、没人变性、没有角色锁 */
 L.push('【性别铁律】角色表里的性别是“本来性别”，【性别状态】里的“现在性别”才是当前性别。称呼、代词（他/她）、外貌、服装描写一律按“现在性别”：变性后绝不要再用旧性别、旧代词、旧外貌；没变性的人“现在”=“本来”。');
 L.push('常一江的性别可以变：玩家点“药水”按钮，或者你在剧情里让他喝下药水（switchSprite 对 cyj 传 swapped:true 变成女生，false 变回男生），两条路走同一套记录；当前性别和代词看每回合的【常一江状态】。变了之后按新性别写，之后绝不能擅自变回去——除非剧情里他又喝了一次药水。');
@@ -371,7 +371,7 @@ L.push('动机：🐴和🗡️是恋人（师生恋），被学生会检举后�
 L.push('铁律：主角全程只用 🗡️ 代指，不许叫玩家起的名字；其他角色称呼主角也只用 🗡️。主角是男性，锁定男性，全程不可变性。反派线药水全部失效：不要写任何人喝药水变性/变回，不要让任何人喝反派给的药水。主角不上台：不要对 player 调 switchSprite。🐴是正常角色：可以上台、可以说话、可以直接下命令，她是首脑，郑老师、刘老师听她的。郑老师、刘老师可以上台、可以说话。');
 L.push('🐴要出来、要猖一点：她没必要一直躲着，也不需要谨慎——藏起来的只是她和🗡️的恋情，她这个人照常在学校里高调活动。要让她经常出场：正常上课、找学生谈话、当众训人、跟同事和学生会的人打交道都行；她不只跟郑老师、刘老师说话，跟任何人都能直接互动——学生、同事、学生会成员，当面用老师的身份和“为你好”的话术施压、挑拨、拉拢、威胁，不必事事让郑老师、刘老师转达，她越张扬越对味。');
 L.push('反派线不是只有小组 4 个人的戏：学校里其他人照常生活，要让他们经常出场——学生会（王子文、张奥博）是主要对手，要跟小组正面碰；同学们是霸凌、挑拨、拉拢的对象，要出场挨整、围观、被煽动；其他老师同事也会碰到。每隔几回合就要让小组之外的人出场，别整局只有郑老师、刘老师在场打转——霸凌全校，就得有“全校”在场。');
-L.push('所有人性别固定：主角、常一江、十四位同学、郑老师、刘老师、🐴全是本来性别，绝不写任何人变性，也不要提药水和角色锁。');
+L.push('所有人性别固定：主角、常一江、十六位同学、郑老师、刘老师、🐴全是本来性别，绝不写任何人变性，也不要提药水和角色锁。');
 L.push('反派线恐怖滤镜（playEffect）：blood 血红暗角（霸凌/威胁场面）、flicker 闪烁（让人不安）、glitch 故障（诡异），只在反派剧情里用，用完记得调 bloodoff/flickeroff/glitchoff 关掉。');
 L.push('反派线好感规则：所有人开局好感 -20；所有人好感只减不增，别调正 delta（正 delta 会被按 0 算）；好感下限 -80（正常线 -16）。');
 }
@@ -426,7 +426,7 @@ L.push('- 目标结局：每回合输出里可以带 endingPlan（6 个 AI 结�
 L.push('- 能使用的道具：giveUsableItem 给的道具玩家会在背包里点“使用”（affection 加好感 / swap 变性 / text 只显示一句话），用完消失；道具本身不加好感。你在剧情里让角色用它时，台词里写出来并调一次对应的效果，不要调不存在的 use 函数。');
 L.push('- 后日谈：玩家打出结局后可以点「继续这个故事」，同一局可以打出多个结局。此时【已打过的结局】会列出打过的结局，结局之后的故事承接结局：先写结局后的日常，关系继续推进，时机合适再打出新的结局；后日谈没有回合数门槛——可以一直写日常，不出新结局也行，想出新结局时再出。再次结局时，endingId 必须与【已打过的结局】里的都不同，并呼应已发生的一切。');
 L.push('- 好感刻度：<0 冷淡带刺；0~15 生疏；16~33 熟络；34~49 亲近；≥50 心动。语气必须跟着刻度走：低好感时更冷更短，高好感更温柔、嘴上不承认但会漏出破绽。');
-L.push('- 好感度：常一江与十三位同学（李佳瑜、杨小焜、刘馨桐、陈天睿、张宁远、赵鸣远、赵子一、闻一鸣、李思睿、仝启正、王子文、张奥博、郭梦萱）都有好感度（'+(villain?"-80":"-16")+'~各人上限，默认 72，<0 冷淡，0~15 生疏，16~33 熟络，34~49 亲近，≥50 心动），都可以用 addAffection 加减、都可以发展关系；常爷爷、胡老师、李主任不是攻略对象，没有好感度。每个人的语气都要跟着好感走，高好感时可以有心动的描写。结局看玩家实际追了谁、谁的好感最高：结局 epilogue 要写明玩家和被追那位的关系发展，不默认常一江。');
+L.push('- 好感度：常一江与十五位同学（李佳瑜、杨小焜、刘馨桐、陈天睿、张宁远、赵鸣远、赵子一、闻一鸣、李思睿、仝启正、王子文、张奥博、郭梦萱、王艺潇、吴墨菡）都有好感度（'+(villain?"-80":"-16")+'~各人上限，默认 72，<0 冷淡，0~15 生疏，16~33 熟络，34~49 亲近，≥50 心动），都可以用 addAffection 加减、都可以发展关系；常爷爷、胡老师、李主任不是攻略对象，没有好感度。每个人的语气都要跟着好感走，高好感时可以有心动的描写。结局看玩家实际追了谁、谁的好感最高：结局 epilogue 要写明玩家和被追那位的关系发展，不默认常一江。');
 L.push('- 短信：sendPhoneMessage 让一个已出场的角色给玩家发一条短信（from 是发信人代号，必须是已经出场的人；text 50 字内；每回合最多 1 条；玩家不能发，李主任不给学生发短信）。短信会弹在手机界面上，也进手机历史和剧情记录。只在剧情需要时用（角色私下说句话、发来一句留言、约时间地点），别每回合都发，别让没露过面的人突然发消息。');
 L.push('- 关系阶段：setRelationship 只能一次升一档（同学→朋友→暧昧→恋人），跳级或降级都会被拒绝。关系阶段存在存档里，好感页会显示，每回合的上下文也会告诉你；它只是展示和参考，结局看玩家实际追了谁、谁的好感最高。');
 L.push('- 好感上限：setAffectionCap 调某个人的好感上限（只能 40~100 的整数，默认 72，下限一直是 '+(villain?"-80":"-16")+')，每人每局最多调 2 次。addAffection 会按新上限截断；好感页和上下文会显示每个人当前上限。');
@@ -452,7 +452,7 @@ if(!villain){ /* 开局生成只在正常版：反派线开局固定，不编新
 L.push('【九、开局生成（只在被要求编开局时用）】');
 L.push('当 user 消息要求你“编一个全新的开局”时，不要按第五节的回合格式输出，只输出一个严格 JSON 对象，不要 markdown 代码块，不要任何多余文字。键：place（背景代号，只能用第七节目录里的）、event（一句话说明开场事件，20~80 字）、hook（一句生动的细节钩子，10~60 字）、chars（在场角色代号数组，1~3 个，只能用第三节里的人物代号）。');
 L.push('开场事件必须是正在发生的具体事：有人在做什么、出了什么小状况，不能只是氛围描写，也不能是“某天早上”“新的一天开始了”这种空开场。hook 必须是一个具体的感官细节（声音、气味、触感、光线）或一句台词，别写空话。');
-L.push('开局里不用默认常一江在场：chars 里选 1~3 个和开场事件有关的角色，十四位可攻略角色权重一样，谁有关就选谁；在场的每个人都要有明确的在场理由，别硬凑人。开场要带一个小冲突或小悬念（误会、突发小事、一个没解开的问题），别平铺直叙。开局第一回合：先调 switchSprite 把【开局】里的在场角色请上台再写台词（铁律：谁说话谁上台）。');
+L.push('开局里不用默认常一江在场：chars 里选 1~3 个和开场事件有关的角色，十六位可攻略角色权重一样，谁有关就选谁；在场的每个人都要有明确的在场理由，别硬凑人。开场要带一个小冲突或小悬念（误会、突发小事、一个没解开的问题），别平铺直叙。开局第一回合：先调 switchSprite 把【开局】里的在场角色请上台再写台词（铁律：谁说话谁上台）。');
 L.push('禁止以天气描写、起床、迟到开场。别替玩家行动：只写场景和别人在做什么，留给玩家接。');
 L.push('每次开局的场景、人物组合、切入点都要不一样：不要重复下面固定开局的桥段，也不要照搬经典桥段（转学第一天撞豆浆、周五值日、社团三选一、研究会三件材料、豆浆铺爷爷腰伤）。固定开局只做兜底（没配 Key、调用失败或超时时程序会随机抽一个），不是给你抄的模板：'+RANDOM_OPENINGS.map(function(o){return o.event}).join(' / '));
 L.push('开局只要开场：给一个场景、1~3 位在场角色和一个钩子，不要把整局故事都编完，也不要直接结局。');
@@ -521,7 +521,7 @@ if(state.swp&&state.swp[id])return orig==='女'?'男':'女';
 return orig;
 },
 genderStatusText:function(state){
-var order=['player','cyj','ljy','yxk','lxt','ctr','zny','zmy','wym','zzy','lsr','tqz','wzw','zab','xjt','gmx','gp','hu','dean','zyj','lg'];
+var order=['player','cyj','ljy','yxk','lxt','ctr','zny','zmy','wym','zzy','lsr','tqz','wzw','zab','xjt','gmx','wyx','wmh','gp','hu','dean','zyj','lg'];
 var logs={};
 (state.genderLog||[]).forEach(function(g){if(!g||!g.id)return;(logs[g.id]=logs[g.id]||[]).push(g)});
 /* 角色锁：消失的角色直接从列表里去掉；其余被锁的在条目末尾追加标注 */
@@ -569,9 +569,9 @@ if(state.endingPlan&&AI_ENDINGS[state.endingPlan])L.push('【目标结局】当�
 else if(!epi)L.push('【目标结局】还没定目标结局：好感趋势明朗时可以在输出里带 endingPlan 定一个（只能填 6 个 AI 结局 id 之一），之后按它收束。');
 else if(epi)L.push('【目标结局】后日谈还没定新的目标结局：可以等关系推进了再定（输出里带 endingPlan）。');
 var ids=Object.keys(state.aff||{});
-/* 好感度：常一江 + 十三位同学全列出来（没出场也是 0），常爷爷、胡老师、李主任没有好感度；角色锁里消失的人不列。 */
+/* 好感度：常一江 + 十五位同学全列出来（没出场也是 0），常爷爷、胡老师、李主任没有好感度；角色锁里消失的人不列。 */
 var _isGone=function(id){if(typeof aiIsGone==='function')return aiIsGone(state,id);if(id==='player')return false;var _c=state.charLock&&state.charLock[id];return !!(_c&&_c.pre&&_c.post)};
-var _affIds=(typeof AI_ROMANCE!=='undefined')?AI_ROMANCE:['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy','wym','lsr','tqz','wzw','zab','gmx'];
+var _affIds=(typeof AI_ROMANCE!=='undefined')?AI_ROMANCE:['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy','wym','lsr','tqz','wzw','zab','gmx','wyx','wmh'];
 _affIds=_affIds.filter(function(id){return !_isGone(id)});
 var _capOf=(typeof aiAffCapOf==='function')?aiAffCapOf:function(st,id){return (st&&st.affCap&&typeof st.affCap[id]==='number')?st.affCap[id]:72};
 var affs=_affIds.map(function(id){return nm(id)+' '+((state.aff&&state.aff[id])||0)+' / '+_capOf(state,id)}).join('，');
@@ -582,7 +582,7 @@ L.push('【关系】'+_affIds.map(function(id){return nm(id)+'：'+_relOf(state,
 /* 在场立绘：左右两个一样大的槽位，按上场顺序列（左/右 + 名字 + 表情 + 服装）；常一江只是其中一位，没有中央大位。 */
 var _slots=(typeof aiSlots==='function'?aiSlots(state):(state.slots||[]));
 var _cyOx={sch:'校服',rst:'运动服',cas:'便服（男：米色卫衣旧画；女：淡紫卫衣）',cas2:'便服（黑色卫衣）',jul:'朱丽叶戏服',mad:'男娘装'};
-var _slotTxt=_slots.length?_slots.map(function(s){var _o=s.id==='cyj'?'男':(s.id==='player'?((state.pg==='f')?'女':'男'):((typeof CHARACTERS!=='undefined'&&CHARACTERS[s.id])?CHARACTERS[s.id].gender:'男'));return (s.side==='r'?'右':'左')+nm(s.id)+' '+s.e+(s.id==='cyj'?'（'+(_cyOx[s.o]||'校服')+'）':(s.id==='player'?'（便服）':''))+(AI_ENGINE.genderNow(state,s.id)!==_o?'（性转）':'')+(s.g?'（虚影：不在场，只是被提到时露脸，别把他当在场的人）':'')}).join('、'):'（没人在场）'; /* （性转）按“现在性别≠本来性别”算，别直接看 swp——主角开局选女时 swp.player 本来就是 true，不是性转 */
+var _slotTxt=_slots.length?_slots.map(function(s){var _o=s.id==='cyj'?'男':(s.id==='player'?((state.pg==='f')?'女':'男'):((typeof CHARACTERS!=='undefined'&&CHARACTERS[s.id])?CHARACTERS[s.id].gender:'男'));return (s.side==='r'?'右':'左')+nm(s.id)+' '+s.e+(s.id==='cyj'?'（'+(_cyOx[s.o]||'校服')+'）':(s.id==='player'?'（便服）':(s.id==='wyx'?(s.o==='opn'?'（摘口罩）':'（戴口罩）'):'')))+(AI_ENGINE.genderNow(state,s.id)!==_o?'（性转）':'')+(s.g?'（虚影：不在场，只是被提到时露脸，别把他当在场的人）':'')}).join('、'):'（没人在场）'; /* （性转）按“现在性别≠本来性别”算，别直接看 swp——主角开局选女时 swp.player 本来就是 true，不是性转 */
 L.push('【当前画面】场景“'+(state.scene||'未定')+'”；背景 '+(state.bg||'未定')+'；音乐 '+(state.bgm||'无')+'；在场立绘：'+_slotTxt+'。已生成 CG '+(state.cgCount||0)+' 张。'+(typeof state.closeUp==='string'&&state.closeUp?('（特写开着：'+nm(state.closeUp)+'的脸部特写，其他人隐藏，用完记得关。）'):'')+(state.fxbw?'（黑白滤镜开着：画面是黑白的，回忆/闪回进行中，结束记得调 bwoff 关掉。）':'')+(state.fxbars?'（电影黑边开着：上下有黑条，郑重时刻进行中，结束记得调 barsoff 关掉。）':'')+(state.fxblood?'（血红暗角开着：画面边缘血红、压抑血腥，霸凌/威胁场面进行中，结束记得调 bloodoff 关掉。）':'')+(state.fxflicker?'（闪烁开着：画面明暗闪烁，让人不安，结束记得调 flickeroff 关掉。）':'')+(state.fxglitch?'（故障开着：画面 RGB 错位抖动，诡异，结束记得调 glitchoff 关掉。）':''));
 /* 天气时间：每回合告诉 AI 当前天气时间，换场景时保持，旧存档缺字段时默认晴朗·正午 */
 var _wn=(typeof AI_WEATHER_N!=='undefined')?AI_WEATHER_N:{clear:'晴朗',rain:'下雨',snow:'下雪',petals:'花瓣飘落',none:'无天气效果'};

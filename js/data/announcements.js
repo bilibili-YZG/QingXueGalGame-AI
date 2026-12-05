@@ -3,6 +3,15 @@
    img 放在 assets/announce/ 里；caption 是图下面配的一句话。想发公告时往数组最前面加一条（最新的在最上面）。
    没图的条目只写 caption，不写 img，渲染时会排成文字列表。 */
 var AI_ANNOUNCEMENTS=[
+{id:'a6', title:'樱下集结 · 三班势力登场', date:'2026-12-05', items:[
+{img:'assets/announce/class3-trio.png', caption:'樱花道尽头，钟楼之下——高二（3）班，正式向全校报到。'},
+{caption:'新势力【高二（3）班】登场，三位成员就位：'},
+{caption:'🌙 郭梦萱 · 文艺委员\n安安静静，心里却什么都记得。班级活动的大小事宜，都过她的手。'},
+{caption:'🐻 王艺潇 · 卫生委员\n口罩是日常，眼睛是雷达。三班的大小事，没有一件逃得过她——想打听什么，先过她这关。\n（小提示：剧情里，她的口罩是可以摘下来的。）'},
+{caption:'💜 吴墨菡 · 心理委员\n全班的心事都爱往她这儿放，唯独她自己的，嘴硬着谁也不说。"我还是我啊，只不过看起来有一点不一样了。"'},
+{caption:'而她们还有一个共同点——都是学生会会长王子文的好友。\n三班和学生会，这下可热闹了。'}
+]}
+,
 {id:'a5', title:'紫月当空 · 言出法随', date:'2026-12-05', items:[
 {img:'assets/announce/purple-moon.png', caption:'紫月升起来了。棋盘已经摆好，这一局，落子的人是你。'},
 {img:'assets/announce/purple-moon2.png', caption:'月光正好，她朝你伸出手：上号，就差你了。'},
