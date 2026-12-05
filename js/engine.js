@@ -6,7 +6,7 @@ var TRK_ZH={Upbeat1:'明快日常一',Upbeat2:'明快日常二',Upbeat3:'活力'
 /* 素材版本号 XYL_BUILD：由 tools/gen-precache.js 按 precache 版本自动盖戳（脚本算哈希时把这一行按空值归一化，不会自引用）。
    本地素材 URL 统一经 assetV 带上 ?v=<版本>：同名文件换了内容、版本一变就是新地址，浏览器 HTTP 缓存里的旧图自然作废；
    版本为空（没盖戳）时不加参数，和旧行为一致。外链 / data / blob 不动。 */
-var XYL_BUILD='d916aeea2c';
+var XYL_BUILD='852c9a7990';
 function assetV(u){if(!u||typeof u!=='string')return u;if(/^(https?:)?\/\//.test(u)||u.indexOf('data:')===0||u.indexOf('blob:')===0)return u;if(!XYL_BUILD)return u;return u+(u.indexOf('?')<0?'?v=':'&v=')+XYL_BUILD}
 window.assetV=assetV;
 function img(n){if(ASSETS&&ASSETS[n])return assetV(ASSETS[n]);if(n==='tsall')return assetV('assets/bg/tsall.png');var d=n.indexOf('spr_')===0?'sprites':n.indexOf('cg_')===0?'cg':'bg';return assetV('assets/'+d+'/'+n+'.webp')}
@@ -566,8 +566,13 @@ function setHint(){
 function toSetup(){openScr('setup');var lp=jget('xyl_last',null);if(lp&&!$('pn').value){$('pn').value=lp.pn||'';(lp.pg==='f'?$('gf'):$('gm')).onclick()}setHint();if(!IS_TOUCH)$('pn').focus();playBgm('Upbeat1')}
 /* 内容提示：首次开始游戏前出现一次（设备本地记录 xyl_cn，不随存档导出） */
 $('bNew').onclick=function(){
-  if(lget('xyl_cn')){toSetup();return}
-  confirmBox('开始前的小提示：本作包含性别转换、男扮女装等轻喜剧题材，也有少量让人难过的分支和结局。不合口味随时可以退出。',function(){lset('xyl_cn','1');toSetup()},{y:'我知道了，开始',n:'返回'});
+  var go=function(){
+    if(lget('xyl_cn')){toSetup();return}
+    confirmBox('开始前的小提示：本作包含性别转换、男扮女装等轻喜剧题材，也有少量让人难过的分支和结局。不合口味随时可以退出。',function(){lset('xyl_cn','1');toSetup()},{y:'我知道了，开始',n:'返回'});
+  };
+  /* AI 模式：开始游戏先选存档位（新建/继续/覆盖），选完再走上面的取名流程 */
+  if(window.XYL_AI&&window.XYL_AI.pickSlotStart){window.XYL_AI.pickSlotStart(go);return}
+  go();
 };
 $('sBack').onclick=function(){closeScr('setup')};
 $('gm').onclick=function(){pg='m';$('gm').classList.add('on');$('gf').classList.remove('on');setHint()};

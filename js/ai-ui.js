@@ -2550,11 +2550,20 @@ aiDoTurn('开局：'+o.event+' '+o.hook,false);
 }
 /* ---- 存档位面板：保存模式点槽存入（占用的槽连点两次确认覆盖），读取模式点槽读档；
    每槽带导出（下载 JSON）/导入（选 JSON 文件写回这个槽，导入即覆盖）。 ---- */
-var aiSlotMode='load', aiSlotArm=0;
-function aiOpenSlots(mode){
-aiSlotMode=(mode==='save')?'save':'load';aiSlotArm=0;
+var aiSlotMode='load', aiSlotArm=0, aiSlotArmNew=0, aiSlotGo=null;
+function aiOpenSlots(mode,go){
+aiSlotMode=(mode==='save'||mode==='start')?mode:'load';aiSlotArm=0;aiSlotArmNew=0;
+if(mode==='start')aiSlotGo=(typeof go==='function')?go:null;
 aiRenderSlots();
 var p=aiEl('aiSlots');if(p)p.classList.add('on');
+}
+function aiCloseSlots(){var p=aiEl('aiSlots');if(p)p.classList.remove('on')}
+function aiSlotStartNew(n,overwrite){
+if(overwrite){try{localStorage.removeItem(aiSlotKey(n))}catch(e){}}
+aiSlotSet(n);
+aiCloseSlots();
+var go=aiSlotGo;aiSlotGo=null;
+if(go)go();
 }
 function aiSlotSummaryHtml(inf){
 if(!inf)return '<span class="ai-slot-empty">（空）</span>';
@@ -2566,7 +2575,8 @@ return '<b>'+inf.pn+'</b> · '+(inf.date||'')+' · 第 '+(inf.turn||0)+' 回合'
 }
 function aiRenderSlots(){
 var box=aiEl('aiSlotList');if(!box)return;
-var ttl=aiEl('aiSlotTitle');if(ttl)ttl.textContent=(aiSlotMode==='save')?'💾 存档位 · 保存到':'📂 存档位 · 读取存档';
+var ttl=aiEl('aiSlotTitle');if(ttl)ttl.textContent=(aiSlotMode==='save')?'💾 存档位 · 保存到':(aiSlotMode==='start')?'🎮 选择存档位 · 开始游戏':'📂 存档位 · 读取存档';
+var hint=aiEl('aiSlotHint');if(hint)hint.textContent=(aiSlotMode==='start')?'选一个存档位开始：空位可以新建一局；有存档的位可以继续那一局，也可以覆盖掉重开一局。':'游戏会自动存档到「当前」存档位；在这里可以把这一局存到别的位、读取以前的存档。每个存档位还能导出成 JSON 文件带走，或把导出的文件导入回来。';
 box.innerHTML='';
 for(var n=1;n<=4;n++){(function(n){
 var inf=aiSlotInfo(n);
@@ -2576,18 +2586,35 @@ head.innerHTML='存档位 '+n+(n===aiSlotCur()?' <span class="ai-slot-cur">当�
 var body=document.createElement('div');body.className='ai-slot-body';body.innerHTML=aiSlotSummaryHtml(inf);
 var acts=document.createElement('div');acts.className='ai-slot-acts';
 var main=document.createElement('button');main.className='btn ai-slot-main';
-if(aiSlotMode==='save'){
+if(aiSlotMode==='start'){
+if(!inf){
+main.textContent='＋ 新建存档';
+main.onclick=function(e){e.stopPropagation();aiSlotStartNew(n,false)};
+acts.appendChild(main);
+}else{
+main.textContent='▶ 继续存档';
+main.onclick=function(e){e.stopPropagation();aiCloseSlots();aiContinueSaved(n)};
+acts.appendChild(main);
+var nw=document.createElement('button');nw.className='btn ai-slot-sub';
+nw.textContent=(aiSlotArmNew===n)?'再点一次确认覆盖':'覆盖新建';
+nw.onclick=function(e){e.stopPropagation();if(aiSlotArmNew!==n){aiSlotArmNew=n;aiRenderSlots();aiToast('会把存档位 '+n+' 的旧存档覆盖掉，再点一次确认',1);return}aiSlotArmNew=0;aiSlotStartNew(n,true)};
+acts.appendChild(nw);
+}
+}else if(aiSlotMode==='save'){
 main.textContent=inf?((aiSlotArm===n)?'再点一次确认覆盖':'存入（覆盖）'):'存入';
 main.onclick=function(e){e.stopPropagation();aiSlotDoSave(n)};
 }else{
 main.textContent='读取';main.disabled=!inf;
 main.onclick=function(e){e.stopPropagation();if(!inf)return;var p2=aiEl('aiSlots');if(p2)p2.classList.remove('on');aiContinueSaved(n)};
 }
+if(aiSlotMode!=='start'){
+acts.appendChild(main);
 var ex=document.createElement('button');ex.className='btn ai-slot-sub';ex.textContent='导出';ex.disabled=!inf;
 ex.onclick=function(e){e.stopPropagation();aiSlotExport(n)};
 var im=document.createElement('button');im.className='btn ai-slot-sub';im.textContent='导入';
 im.onclick=function(e){e.stopPropagation();aiSlotImport(n)};
-acts.appendChild(main);acts.appendChild(ex);acts.appendChild(im);
+acts.appendChild(ex);acts.appendChild(im);
+}
 row.appendChild(head);row.appendChild(body);row.appendChild(acts);
 box.appendChild(row);
 })(n)}
@@ -2914,6 +2941,7 @@ window.XYL_AI.achCount=aiAchCount;
 try{Object.defineProperty(window.XYL_AI,'achTotal',{get:function(){return AI_ACH.length+aiCustomAchList().length},configurable:true})}catch(e){window.XYL_AI.achTotal=AI_ACH.length}
 window.XYL_AI.potion=aiPotion;
 window.XYL_AI.hasSave=function(){return !!aiSlotLatest()};
+window.XYL_AI.pickSlotStart=function(go){aiOpenSlots('start',go)};
 window.XYL_AI.exportSave=aiExportSave;
 window.XYL_AI.continueFromTitle=function(){aiContinueSaved()};
 window.XYL_AI.renderAch=aiRenderAch;
