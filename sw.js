@@ -6,7 +6,7 @@
    清理分三层：install/activate 时清旧版本缓存；每次打开页面（导航请求）时清一次；每次 SW 唤醒后第一次拉素材前也清一次。
    兜底：如果 precache.json 里的 version 和本 SW 的 VERSION 对不上（比如只推了清单没推 sw.js），
    拉到新 version 时立刻清掉旧资源缓存，强制重新拉取。 */
-const VERSION='3a4a9b7ed4';
+const VERSION='45ae01157d';
 const SHELL='xyl-shell-'+VERSION, ASSETS='xyl-assets-'+VERSION;
 async function dropStaleAssetCaches(){
   for(const k of await caches.keys())if(k.startsWith('xyl-assets-')&&k!==ASSETS)await caches.delete(k);
@@ -55,10 +55,16 @@ self.addEventListener('fetch',e=>{
   if(isAsset){
     e.respondWith((async()=>{
       await purgeStaleOnce(); /* 每次 SW 唤醒后第一次拉素材前，先清掉旧版本资源缓存（比如 xyl-assets-v1） */
-      const hit=await caches.match(u.pathname,{ignoreSearch:true});
-      if(hit)return req.headers.get('range')?rangeResp(req,hit):hit;
+      /* 页面给素材 URL 带的 ?v= 若和本 SW 的 VERSION 对不上，说明页面和 SW 新旧不一致（更新传播窗口）：
+         绝不能按路径名供缓存里的旧图，直接走网络拿服务器上的现行版本，也别把异版本图写进本版本缓存。 */
+      const wantV=u.searchParams.get('v');
+      const mismatch=!!wantV&&wantV!==VERSION;
+      if(!mismatch){
+        const hit=await caches.match(u.pathname,{ignoreSearch:true});
+        if(hit)return req.headers.get('range')?rangeResp(req,hit):hit;
+      }
       const res=await fetch(req);
-      if(res.ok&&res.status===200){const c=await caches.open(ASSETS);c.put(u.pathname,res.clone()).catch(()=>{})}
+      if(res.ok&&res.status===200&&!mismatch){const c=await caches.open(ASSETS);c.put(u.pathname,res.clone()).catch(()=>{})}
       return res;
     })());
   }else{

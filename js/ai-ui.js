@@ -3,6 +3,8 @@
 只通过 window.XYL_AI 桥接调用引擎的渲染（背景/立绘/音乐/HUD）。
 存档键 xyl_ai_save / 成就 xyl_ai_ach / CG xyl_ai_cg，与剧本存档互不干扰。 */
 var AI_SAVE_KEY='xyl_ai_save', AI_ACH_KEY='xyl_ai_ach', AI_CG_KEY='xyl_ai_cg';
+/* 素材 URL 统一带 ?v=<precache 版本>（engine.js 的 assetV）：同名贴图换新版后不再被浏览器 HTTP 缓存供旧图 */
+var aiAssetV=function(u){return (typeof window!=='undefined'&&window.assetV)?window.assetV(u):u};
 var AI_ACH=[
 {id:'ai_first',n:'第一次 AI 对话',d:'完成 AI 模式的第一个回合'},
 {id:'ai_10',n:'十回合',d:'一局 AI 故事里走完 10 回合'},
@@ -802,7 +804,7 @@ aiRenderGal();
 function aiShowCG(url,caption){
 var c=aiEl('cgv');
 if(!c)return;
-if(url.indexOf('cg_')===0){c.style.backgroundImage='url("assets/cg/'+url+'.webp")'}
+if(url.indexOf('cg_')===0){c.style.backgroundImage='url("'+aiAssetV('assets/cg/'+url+'.webp')+'")'}
 else{c.style.backgroundImage='url("'+url+'")'}
 c.classList.add('on'); /* 淡入 600ms 走 CSS 的 opacity 过渡 */
 if(caption)aiToast(caption);
@@ -908,7 +910,7 @@ if(withImg.length){
 var figs=document.createElement('div');figs.className='ann-figs';
 withImg.forEach(function(it){
 var fig=document.createElement('figure');fig.className='ann-fig';
-var im=document.createElement('img');im.loading='lazy';im.alt=it.caption||a.title||'';im.src=it.img||'';
+var im=document.createElement('img');im.loading='lazy';im.alt=it.caption||a.title||'';im.src=aiAssetV(it.img||'');
 fig.appendChild(im);
 if(it.caption){var cap=document.createElement('figcaption');cap.textContent=it.caption;fig.appendChild(cap)}
 figs.appendChild(fig);
@@ -1033,7 +1035,7 @@ var grid=document.createElement('div');grid.className='spr-grid';
 AI_SPR_EXPR_ORDER.forEach(function(e){
 var f=m[e];if(!f)return;
 var d=document.createElement('div');d.className='spr-thumb';d.setAttribute('data-f',f);
-var im=document.createElement('img');im.loading='lazy';im.alt=g.label+' '+(AI_SPR_OUTFIT_NAMES[o]||o)+' '+(AI_SPR_EXPR_NAMES[e]||e);im.src='assets/sprites/'+f+'.webp';
+var im=document.createElement('img');im.loading='lazy';im.alt=g.label+' '+(AI_SPR_OUTFIT_NAMES[o]||o)+' '+(AI_SPR_EXPR_NAMES[e]||e);im.src=aiAssetV('assets/sprites/'+f+'.webp');
 var b=document.createElement('b');b.textContent=AI_SPR_EXPR_NAMES[e]||e;
 d.appendChild(im);d.appendChild(b);
 d.onclick=function(ev){ev.stopPropagation();aiSprOpenView(g,o,e)};
@@ -1057,7 +1059,7 @@ var c=aiSprCur;if(!c)return;
 aiSprZoomReset(); /* 换一张图就回到 1x 居中，别带着上一张的缩放 */
 var im=aiEl('aiSprImg'), cap=aiEl('aiSprCap'), box=aiEl('aiSprExprs');
 if(!im||!cap||!box)return;
-im.src='assets/sprites/'+c.files[c.expr]+'.webp';
+im.src=aiAssetV('assets/sprites/'+c.files[c.expr]+'.webp');
 im.alt=c.group.label+' '+(AI_SPR_OUTFIT_NAMES[c.outfit]||c.outfit)+' '+(AI_SPR_EXPR_NAMES[c.expr]||c.expr);
 cap.textContent=c.group.label+' · '+(AI_SPR_OUTFIT_NAMES[c.outfit]||c.outfit)+' · '+(AI_SPR_EXPR_NAMES[c.expr]||c.expr);
 box.innerHTML='';
@@ -2232,7 +2234,7 @@ var pre='spr_'+prefix+'_',pick='';
 ['sch_nrm','cas_nrm'].forEach(function(suf){if(!pick&&files.indexOf(pre+suf)>=0)pick=pre+suf});
 if(!pick)files.forEach(function(f){if(!pick&&f.indexOf(pre)===0&&/_nrm$/.test(f))pick=f});
 if(!pick)files.forEach(function(f){if(!pick&&f.indexOf(pre)===0)pick=f});
-return pick?('assets/sprites/'+pick+'.webp'):'';
+return pick?aiAssetV('assets/sprites/'+pick+'.webp'):'';
 }
 function aiCustomFormBuild(){
 if(aiCustomFormBuilt)return;aiCustomFormBuilt=true;

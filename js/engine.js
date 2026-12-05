@@ -3,7 +3,13 @@ var $=function(i){return document.getElementById(i)};
 var stage=$('stage');
 var TRK=['Upbeat1','Upbeat2','Upbeat3','Upbeat4','Healing1','Healing2','TechMysterious1','Cozy1','Happy1','Melancholy1','Melancholy2','Funny1','Playful1','Dark1','Dark2','Tense1','Tense2','Mysterious1','Mysterious2'];
 var TRK_ZH={Upbeat1:'明快日常一',Upbeat2:'明快日常二',Upbeat3:'活力',Upbeat4:'热闹',Healing1:'静谧治愈',Healing2:'温柔治愈',TechMysterious1:'科技神秘',Cozy1:'温暖',Happy1:'甜蜜',Melancholy1:'雨与惆怅',Melancholy2:'遗憾',Funny1:'搞笑',Playful1:'俏皮',Dark1:'阴沉压迫一',Dark2:'阴沉压迫二',Tense1:'紧张对峙一',Tense2:'紧张对峙二',Mysterious1:'神秘一',Mysterious2:'神秘二'};
-function img(n){if(ASSETS&&ASSETS[n])return ASSETS[n];if(n==='tsall')return 'assets/bg/tsall.png';var d=n.indexOf('spr_')===0?'sprites':n.indexOf('cg_')===0?'cg':'bg';return 'assets/'+d+'/'+n+'.webp'}
+/* 素材版本号 XYL_BUILD：由 tools/gen-precache.js 按 precache 版本自动盖戳（脚本算哈希时把这一行按空值归一化，不会自引用）。
+   本地素材 URL 统一经 assetV 带上 ?v=<版本>：同名文件换了内容、版本一变就是新地址，浏览器 HTTP 缓存里的旧图自然作废；
+   版本为空（没盖戳）时不加参数，和旧行为一致。外链 / data / blob 不动。 */
+var XYL_BUILD='45ae01157d';
+function assetV(u){if(!u||typeof u!=='string')return u;if(/^(https?:)?\/\//.test(u)||u.indexOf('data:')===0||u.indexOf('blob:')===0)return u;if(!XYL_BUILD)return u;return u+(u.indexOf('?')<0?'?v=':'&v=')+XYL_BUILD}
+window.assetV=assetV;
+function img(n){if(ASSETS&&ASSETS[n])return assetV(ASSETS[n]);if(n==='tsall')return assetV('assets/bg/tsall.png');var d=n.indexOf('spr_')===0?'sprites':n.indexOf('cg_')===0?'cg':'bg';return assetV('assets/'+d+'/'+n+'.webp')}
 var IS_TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 
 /* ---------- 存储 ---------- */
@@ -80,7 +86,7 @@ function normTrk(n){
   if(/^\d+$/.test(n))return TRK[+n-1]||TRK[0];
   return n;                                   // 未知曲名原样尝试，找不到时静音并在设置里标注
 }
-function trackUrls(n){var i=TRK.indexOf(n);var urls=['audio/'+n+'.mp3'];if(i>=0)urls.push('audio/'+(i+1)+'.'+n+'.mp3','audio/'+(i+1)+'.mp3');return urls}
+function trackUrls(n){var i=TRK.indexOf(n);var urls=['audio/'+n+'.mp3'];if(i>=0)urls.push('audio/'+(i+1)+'.'+n+'.mp3','audio/'+(i+1)+'.mp3');return urls.map(function(u){return assetV(u)})}
 function tvol(){return settings.mute==1?0:settings.vol/100*settings.bgv/100}   // 音乐音量 = 总音量 × 音乐
 function svol(){return settings.mute==1?0:settings.vol/100*settings.sev/100}   // 音效音量 = 总音量 × 音效
 function fadeOut(a){var s=setInterval(function(){try{a.volume=Math.max(0,a.volume-.06)}catch(e){}if(a.volume<=.02){clearInterval(s);a.pause()}},60)}
@@ -693,17 +699,22 @@ var AI_DATA_KEYS=['xyl_ai_save','xyl_ai_ach','xyl_ai_cg','xyl_ai_plot_log'];
 function wipeKeys(keys){keys.forEach(function(k){ldel(k)})}
 function allKeys(){var r=[];try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf('xyl_')===0)r.push(k)}}catch(e){}for(var m in MEM)if(r.indexOf(m)<0)r.push(m);return r}
 function wipeCaches(){
-  var ps=[];
-  if(window.caches&&caches.keys)ps.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}));
-  if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations)ps.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}));
-  return Promise.all(ps.map(function(p){return p.catch(function(){})}));
+  /* 严格时序：先等 Service Worker 全部注销完（防它在删缓存期间又把素材写回缓存），再删光所有 Cache Storage，两步都完成才返回。 */
+  var unreg=Promise.resolve();
+  if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations)unreg=navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister().catch(function(){return false})}))}).catch(function(){});
+  return unreg.then(function(){
+    if(!window.caches||!caches.keys)return;
+    return caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k).catch(function(){return false})}))}).catch(function(){});
+  });
 }
+/* 清缓存专用出口：全部删干净之后才硬刷新，不让刷新抢跑、读到没删净的旧缓存 */
+function wipeAndHardRefresh(){return wipeCaches().then(function(){hardRefresh()})}
 function reloadSoon(){setTimeout(function(){location.reload()},700)}
 /* 硬刷新：地址后加时间戳，绕开浏览器 HTTP 缓存重新拉 index.html（location.reload(true) 已废弃，普通刷新可能还读旧缓存） */
 function hardRefresh(){location.href=location.pathname+'?v='+Date.now()}
 $('cacheClearBtn').onclick=stop(function(){confirmBox('清除离线资源和模型列表缓存？这是游戏自己的离线缓存，浏览器自身的缓存网页清不掉；清除后会硬刷新，重新拉最新版。存档、设置不受影响，之后需要时会重新下载素材。',function(){
   ldel('xyl_ai_model_list_cache');offList=null;
-  wipeCaches().then(function(){offRefresh();hardRefresh()});
+  wipeAndHardRefresh();
 })});
 $('aiClearBtn').onclick=stop(function(){confirmBox('清除全部 AI 存档、成就、CG 和剧情记录？清除后无法恢复，建议先导出存档。',function(){
   wipeKeys(AI_DATA_KEYS);toast('游戏数据已清除');reloadSoon();
@@ -712,7 +723,7 @@ $('aiExBtn').onclick=stop(function(){
   if(window.XYL_AI&&window.XYL_AI.exportSave)window.XYL_AI.exportSave();else toast('没有可导出的存档',1);
 });
 $('allClearBtn').onclick=stop(function(){confirmBox('清空这台设备上的全部数据：存档、成就、设置、模型库和 Key、离线缓存都会删除，无法恢复。清空后会硬刷新，重新拉最新版。确定吗？',function(){
-  wipeKeys(allKeys());wipeCaches().then(function(){hardRefresh()});
+  wipeKeys(allKeys());wipeAndHardRefresh();
 })});
 /* ---------- 输入 ---------- */
 stage.addEventListener('click',function(){
