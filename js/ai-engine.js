@@ -361,7 +361,7 @@ if(!villain&&roleplayId&&typeof CHARACTERS!=='undefined'&&CHARACTERS[roleplayId]
 var _rp=CHARACTERS[roleplayId];
 L.push('【扮演模式·最高优先】本局玩家扮演的就是 '+_rp.name+'（代号 '+roleplayId+'，'+_rp.role+'，'+_rp.gender+'）本人，不是转校生——本局根本没有转校生这个人。本提示词里凡是说"主角是转学生""主角只写外貌、不写性格""主角性别开局自定、可以变性""主角的男女版外貌"的话，本局统统不适用，一律以本段为准。');
 L.push('写主角时就按 '+_rp.name+' 本人写：外貌、性格、说话方式全部照角色表里他/她那一条来（性格和口癖都是他/她自己的，不是空白主角）；其他人都是认识他/她已久的老同学、熟人，按原设关系跟他/她相处（同班的同班、好友的好友、师生的师生），绝不能把他/她当刚转学来的新同学。');
-L.push('铁律：'+_rp.name+' 就是主角本人（说话人代号用 P/player），绝不能再作为 NPC 出现——不许让他/她用自己的代号 '+roleplayId+' 说话、上台、发短信，也不许写出"另一个 '+_rp.name+'"；素材目录里 player 那组主角立绘本局不用，他/她上台只走 player（立绘就是他/她本人，开没开看每回合【主角立绘】）。他/她的性别锁定为原本的'+_rp.gender+'，药水对主角无效、绝不能给主角变性（对别人照常）。好感、关系、约定照常走：别人对主角的好感就是对 '+_rp.name+' 的好感。');
+L.push('铁律：'+_rp.name+' 就是主角本人（说话人代号用 P/player），绝不能再作为 NPC 出现——不许让他/她用自己的代号 '+roleplayId+' 说话、上台、发短信，也不许写出"另一个 '+_rp.name+'"；素材目录里 player 那组主角立绘本局不用，他/她上台只走 player（立绘就是他/她本人，开没开看每回合【主角立绘】）。他/她就是主角，变性规则和主角完全一样：演原版还是性转版看开局的角色锁（锁了原版 = 开局就是性转版、不可变回；锁了性转版 = 不可变性；没锁 = 原版开局），之后药水和剧情照样能让他/她变性（锁了的版本除外），当前版本每回合在【主角状态】里写明，外貌按角色表里对应版本写（原版看外貌、性转版看 states）。好感、关系、约定照常走：别人对主角的好感就是对 '+_rp.name+' 的好感。');
 }
 L.push('- 主角（代号 P，你，玩家）：只写外貌，不写性格（性格由玩家的选择决定）。外貌：男版短黑发（碎发），浓眉，不戴眼镜，米色卫衣（兜帽边有小花刺绣、棕色抽绳带坠子，单肩包背带）；女版银白长卷发双马尾、猫耳（尖耳、内侧白毛、黑蝴蝶结）、颈上铃铛项圈，水手服（白色上衣、深色水手领、红色大蝴蝶结）。性别由开局自定。');
 Object.keys(CHARACTERS).forEach(function(id){
@@ -551,7 +551,7 @@ var now=AI_ENGINE.genderNow(state,id);
 var ls=logs[id]||[];
 /* 变性了的人后面直接跟“现在是女/男，按 states 里的样子写”，不用 AI 自己去翻【性别状态】对照。
    只有主角没有 states 字段，他的男女版写在第三节主角那段里。 */
-var tail=(id==='player')?'，按第三节主角那段男女版的样子写':'，按第三节 states 里的样子写';
+var tail=(id==='player')?(state.roleplay?'，按第三节里你扮演的那个角色对应版本的样子写（原版看外貌、性转版看 states）':'，按第三节主角那段男女版的样子写'):'，按第三节 states 里的样子写';
 var _lk=_lockOf(id);
 var _ann=_lk.post?'（已锁：不可变性）':(_lk.pre?'（已锁：开局即性转，不可变回）':'');
 if(!ls.length){
@@ -623,10 +623,10 @@ L.push('【当前时间】'+_gm+'月'+_gd2+'日 周'+_gw+' '+_tn[_ts2]+' '+_hm+'
 var _girl=(state.sex||'b')==='g';
 var swpIds=Object.keys(state.swp||{}).filter(function(k){return state.swp[k]});
 var _pGirl=AI_ENGINE.genderNow(state,'player')==='女';
-if(state.roleplay&&typeof CHARACTERS!=='undefined'&&CHARACTERS[state.roleplay])L.push('【主角状态】你就是 '+CHARACTERS[state.roleplay].name+'，'+CHARACTERS[state.roleplay].gender+'，性别锁定为原本性别，药水对你无效、绝不能变性；你上台时立绘就是你本人的样子（走 player 槽位）。');
+if(state.roleplay&&typeof CHARACTERS!=='undefined'&&CHARACTERS[state.roleplay]){var _rpC=CHARACTERS[state.roleplay];var _rpNow=(typeof AI_ENGINE!=='undefined'&&AI_ENGINE.genderNow)?AI_ENGINE.genderNow(state,'player'):_rpC.gender;var _rpSw2=_rpNow!==_rpC.gender;L.push('【主角状态】你就是 '+_rpC.name+'，现在是'+_rpNow+'（'+(_rpSw2?'性转版':'原版')+'），代词用“'+(_rpNow==='女'?'她':'他')+'”；你上台时立绘就是你本人的样子（走 player 槽位）。变性规则和主角一样：除非【近期事件】里出现新的“喝下药水”，否则不要擅自变回另一个性别。')}
 else L.push('【主角状态】主角（你）当前是'+(_pGirl?'女生':'男生')+'，代词用“'+(_pGirl?'她':'他')+'”；立绘由程序按性别选'+(_pGirl?'女版（水手服）':'男版（米色卫衣）')+'。除非【近期事件】里出现新的“喝下药水”，否则绝不能变回'+(_pGirl?'男生':'女生')+'。'+(state.villain?'反派线：主角立绘不出现，不要对 player 调 switchSprite；主角锁定男性，药水全部失效，绝不能变性。':''));
 if(!(typeof aiPlayerSprOn==='function'&&aiPlayerSprOn()))L.push('【主角立绘】已关闭（设置 › 画面 › 主角立绘，默认不显示）：主角不上台，不要对 player 调 switchSprite，调了也不会执行；主角的台词照常写。');
-L.push('【常一江状态】常一江当前是'+(_girl?'女生（喝药水变的）':'男生')+'，代词用“'+(_girl?'她':'他')+'”，别人也要用'+(_girl?'“她/小姐姐/女生”':'“他/男生”')+'称呼；立绘由程序按性别选'+(_girl?'女版':'男版')+'。除非【近期事件】里出现新的“喝下药水”，否则绝不能变回'+(_girl?'男生':'女生')+'。'+(swpIds.length?'当前性转中的人：'+swpIds.map(nm).join('、')+'。':''));
+if(state.roleplay!=='cyj')L.push('【常一江状态】常一江当前是'+(_girl?'女生（喝药水变的）':'男生')+'，代词用“'+(_girl?'她':'他')+'”，别人也要用'+(_girl?'“她/小姐姐/女生”':'“他/男生”')+'称呼；立绘由程序按性别选'+(_girl?'女版':'男版')+'。除非【近期事件】里出现新的“喝下药水”，否则绝不能变回'+(_girl?'男生':'女生')+'。'+(swpIds.length?'当前性转中的人：'+swpIds.map(nm).join('、')+'。':''));
 /* 角色锁：只有 state.charLock 里确实有锁时才加这一段，没有锁就不加；反派线直接不加（角色锁全封禁，旧存档残留也不发）。
    按人逐个写、按锁的状态分别说清，每人一句、对号入座；没锁的人不出现在这段里。 */
 (function(){
@@ -637,6 +637,7 @@ _keys.forEach(function(id){
 var _l=_lockOf(id);
 if(!_l.pre&&!_l.post)return;
 var _n=nm(id);
+if(state.roleplay&&id===state.roleplay){_lines.push(_n+'（就是你，主角）：'+(_l.pre?'已锁原版——你本局演性转版，不可变回原版。':'已锁性转版——你本局演原版，不可变性。'));return}
 if(_isGone(id)){_lines.push(_n+'：本局不存在，绝不能让他说话、出场、发短信、加好感，也不能在台词和旁白里让他开口或现身，就当这个人不存在。');return}
 if(_l.pre){_lines.push(_n+'：已锁原版，本局就是性转版——只能用性转版的说话人代号和立绘出场说话，不许变回原版。');return}
 _lines.push(_n+'：已锁性转版，本局只能用原版——不许给他性转。');

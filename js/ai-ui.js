@@ -646,6 +646,9 @@ endGame:function(eid,ep){aiEndGame(eid,ep)}
 /* 扮演模式：AI 若把主角本人的台词写成他自己的代号（speaker=所扮角色），统一改成 P——他就是玩家，
    显示名字走 AIS.pn、上台走 player 槽位，也免得上台兜底把"本人"当 NPC 补上台。 */
 if(AIS.roleplay&&turn.lines)turn.lines.forEach(function(l){if(l&&l.kind==='speak'&&l.speaker&&(typeof aiBaseId==='function'?aiBaseId(l.speaker):l.speaker)===AIS.roleplay)l.speaker='P'});
+/* 已锁消失的角色：switchSprite 被工具拦掉（没立绘），但 AI 偶尔还是会写他的台词，播出来就是“光说话没人影”。
+   在台词层把这类行直接丢掉（旁白不丢：旁白里提一句不算出场；主角 P 不丢）。 */
+if(turn&&Array.isArray(turn.lines)&&typeof aiIsGone==='function')turn.lines=turn.lines.filter(function(l){if(!l||l.kind!=='speak'||!l.speaker||l.speaker==='P')return true;var _sp=(typeof aiBaseId==='function'?aiBaseId(l.speaker):l.speaker);return _sp==='player'||!aiIsGone(AIS,_sp)});
 /* 说话人上台兜底：小模型长提示词下常漏调 switchSprite，台词播了人却不在台上。
    遍历本回合 lines 里所有 kind=speak 的说话人（旁白不占台，玩家 P 是视角人物不上台），
    凡是不在台上（aiSlotOf 查不到）且本回合 actions 里没有对他的 switchSprite 的，
@@ -2021,7 +2024,7 @@ var rows=[{id:'player',name:'主角',sub:'你'},{id:'cyj',name:'常一江',sub:'
 rows.forEach(function(rw){
 /* 角色锁：两版都锁（消失）的角色不显示；只锁了一版的显示但点不了 */
 if(typeof aiIsGone==='function'&&aiIsGone(AIS,rw.id))return;
-var _lk=(typeof aiLockOf==='function')?aiLockOf(AIS,rw.id):{pre:false,post:false};
+var _lk=(typeof aiLockOf==='function')?aiLockOf(AIS,(AIS.roleplay&&rw.id==='player')?AIS.roleplay:rw.id):{pre:false,post:false}; /* 扮演模式：主角行的锁就是扮演角色的锁 */
 var cur=(typeof AI_ENGINE!=='undefined'&&AI_ENGINE.genderNow)?AI_ENGINE.genderNow(AIS,rw.id):'男';
 var orig=rw.id==='cyj'?'男':(rw.id==='player'?((AIS.pg==='f')?'女':'男'):((CHARACTERS[rw.id]&&CHARACTERS[rw.id].gender)||'男'));
 var cnt=((AIS.genderLog||[]).filter(function(g){return g.id===rw.id})).length;
@@ -2031,7 +2034,7 @@ var s=document.createElement('span');s.textContent='现在：'+cur+'　本来：
 var m=document.createElement('em');
 if(_lk.pre&&!_lk.post){m.textContent='已锁原版：开局即性转，不可变回';b.disabled=true}
 else if(_lk.post&&!_lk.pre){m.textContent='已锁性转版：不可变性';b.disabled=true}
-else if(AIS.roleplay&&rw.id==='player'){t.textContent=CHARACTERS[AIS.roleplay].name+'（你扮演的）';m.textContent='扮演模式：性别锁定，不能变性';b.disabled=true}
+else if(AIS.roleplay&&rw.id==='player'){t.textContent=CHARACTERS[AIS.roleplay].name+'（你扮演的）';m.textContent=cur===orig?('点一下变成'+(orig==='女'?'男':'女')):('点一下变回'+orig)} /* 扮演模式：主角就是他，药水照常用（锁在 aiPotionSwap 里按他的锁判） */
 else m.textContent=cur===orig?('点一下变成'+(orig==='女'?'男':'女')):('点一下变回'+orig);
 b.appendChild(t);b.appendChild(s);b.appendChild(m);
 b.onclick=function(e){e.stopPropagation();if(rw.id==='cyj')aiPotion();else aiPotionSwap(rw.id)};
@@ -2049,7 +2052,7 @@ else{var p=aiEl('aiPotion');if(p)p.classList.add('on')}
 }
 function aiPotionSwap(id){
 if(AIS&&AIS.villain){aiToast('反派线里药水失效了',1);return} /* 反派线：药水整个失效 */
-if(AIS&&AIS.roleplay&&(id==='player'||id===AIS.roleplay)){aiToast('扮演模式：主角性别锁定，不能变性',1);return} /* 扮演模式：本人性别锁定（面板入口和道具 use 都走这里） */
+if(AIS&&AIS.roleplay&&id===AIS.roleplay)id='player'; /* 扮演模式：对本人用药 = 对主角用药 */
 if(!aiPotionAllowed()){aiToast('选选项的时候才能用药水',1);return}
 var now=Date.now();if(now<aiPotionCd)return;aiPotionCd=now+1500;
 if(!AIS||!window.XYL_AI_MODE)return;
@@ -2063,10 +2066,12 @@ var orig=id==='player'?((AIS.pg==='f')?'女':'男'):((CHARACTERS[id]&&CHARACTERS
 /* 主角的 swp.player=true 就是女版（开局选女时建档就是 true），不是“和本来性别相反”；
    所以 toSw=true→女、false→男，不能拿 orig 翻。其他角色沿用老算法。 */
 var toGender=id==='player'?(toSw?'女':'男'):(toSw?(orig==='女'?'男':'女'):orig);
+if(AIS.roleplay&&id==='player'){var _prTo=(toGender!==CHARACTERS[AIS.roleplay].gender);if(typeof aiLockBlocksSwap==='function'&&aiLockBlocksSwap(AIS,AIS.roleplay,_prTo)){aiToast(_prTo?'主角已锁性转版，不可变性':'主角已锁原版，不可变回',1);return}} /* 扮演模式：锁按扮演角色的那份判 */
 var nm=id==='player'?'主角':(CHARACTERS[id]?CHARACTERS[id].name:id);
 aiRecordGender(id,toGender,'药水'); /* 先记（读的是改之前的 AIS.swp），再改 */
 if(V){V.swp=V.swp||{};V.swp[id]=toSw}
 AIS.swp=AIS.swp||{};AIS.swp[id]=toSw;
+if(AIS.roleplay&&id==='player'){AIS.swp[AIS.roleplay]=(toGender!==CHARACTERS[AIS.roleplay].gender);var _pv=window.XYL_AI.getV();if(_pv){_pv.swp=_pv.swp||{};_pv.swp[AIS.roleplay]=AIS.swp[AIS.roleplay]}} /* 扮演模式：所扮角色的版本标记同步（立绘选文件靠它） */
 var _slot=(typeof aiSlotOf==='function'?aiSlotOf(AIS,id):null);
 if(_slot&&B.setSprite)B.setSprite(id,_slot.e||'nrm',_slot.side,(_slot.o||undefined),_slot.g);
 if(B.fx)B.fx('flash');if(B.sfx)B.sfx('magic');
@@ -2140,11 +2145,19 @@ function aiIsLockTeacher(id){return AI_LOCK_TEACHERS.indexOf(id)>=0}
 function aiLockWouldLeaveNone(id,nl){
 var ids=aiLockableIds();
 for(var i=0;i<ids.length;i++){
-var cid=ids[i];if(cid==='player'||cid===id)continue;
+var cid=ids[i];if(cid==='player'||cid===id||cid===aiRoleSel)continue; /* 扮演角色就是主角，不占“至少留一位”的名额 */
 var l=aiLockState(cid);
 if(!(l.pre&&l.post))return false;
 }
 return !!(nl&&nl.pre&&nl.post);
+}
+function aiAnyLocks(){for(var k in aiCharLocks){var l=aiCharLocks[k];if(l&&(l.pre||l.post))return true}return false}
+/* 锁或扮演一变，已生成的开局就作废：固定开局人物是写死的、直接禁用；AI 现编立刻按新设置重新生成开场。
+   不然开始游戏用的还是改之前的开局——被锁的人还在开局里说话、扮演的人还被当成 NPC。 */
+function aiSetupChanged(){
+if(AIS&&AIS.villain)return;
+if(aiOpenMode==='fixed'&&(aiRoleSel||aiAnyLocks())){aiSetOpenMode('ai');return} /* aiSetOpenMode 里会提示并重新生成 */
+if(aiOpenMode==='ai'){aiCancelOpening();aiRefreshOpening()}
 }
 function aiGoneCharIds(){
 var out=[];
@@ -2157,6 +2170,7 @@ return Object.keys(st.charLock).filter(function(id){return id!=='player'&&st.cha
 }
 function aiLockEffectText(id){
 var l=aiLockState(id);
+if(id===aiRoleSel){if(l.pre)return '你演性转版，不可变回';if(l.post)return '你演原版，不可变性';return '你演原版'}
 if(l.pre&&l.post)return '本局不出场';
 if(l.pre)return '开局即性转，不可变回';
 if(l.post)return '不可变性';
@@ -2185,14 +2199,14 @@ var ids=aiLockableIds();
 ids.forEach(function(id){
 var nm=id==='player'?'主角（你）':(CHARACTERS[id]?CHARACTERS[id].name:id);
 var l=aiLockState(id);
-if(id===aiRoleSel||(aiRoleSel&&id==='player')){ /* 扮演中的人就是你：锁他没意义；扮演模式下主角那行（性别两版）也不适用 */
+if(aiRoleSel&&id==='player'){ /* 扮演模式：主角的锁就是扮演角色那一行，原创主角这行不适用 */
 var rrow=document.createElement('div');rrow.className='ai-lock-row';
 var rt=document.createElement('b');rt.textContent=nm;rrow.appendChild(rt);
-var reff=document.createElement('span');reff.className='ai-lock-eff';reff.textContent=(id===aiRoleSel)?'扮演中（就是你）':'扮演模式下不适用';rrow.appendChild(reff);
+var reff=document.createElement('span');reff.className='ai-lock-eff';reff.textContent='扮演模式下看扮演角色那行';rrow.appendChild(reff);
 box.appendChild(rrow);return;
 }
 var row=document.createElement('div');row.className='ai-lock-row';
-var t=document.createElement('b');t.textContent=nm;row.appendChild(t);
+var t=document.createElement('b');t.textContent=nm+(id===aiRoleSel?'（主角·扮演中）':'');row.appendChild(t);
 if(aiIsLockTeacher(id)){
 /* 老师没有性转版：只有一个开关，锁了=本局不出场；内部两版同置/同清，不出现只锁一版的中间状态 */
 var tb=document.createElement('button');tb.className='dbtn'+((l.pre&&l.post)?' on':'');tb.textContent=(l.pre&&l.post)?'已锁（本局不出场）':'锁（本局不出场）';
@@ -2200,9 +2214,10 @@ tb.title='老师没有性转版，只有一档：锁定后本局不会出现，�
 tb.onclick=function(e){
 e.stopPropagation();
 var cur=aiLockState(id);
+if(id===aiRoleSel&&!(cur.pre&&cur.post)){aiToast('扮演的角色就是主角，不能整位锁掉',1);return} /* 扮演模式：他就是你 */
 if(!(cur.pre&&cur.post)&&aiLockWouldLeaveNone(id,{pre:true,post:true})){aiToast('至少要留一位角色',1);return} /* 锁了这位，除主角外就一个人都不剩了 */
 if(cur.pre&&cur.post)delete aiCharLocks[id];else aiCharLocks[id]={pre:true,post:true};
-aiCharLockSave();aiRenderCharLocks();aiSyncCustomCharsWithLocks();
+aiCharLockSave();aiRenderCharLocks();aiSyncCustomCharsWithLocks();aiSetupChanged();
 };
 row.appendChild(tb);
 var teff=document.createElement('span');teff.className='ai-lock-eff';teff.textContent=(l.pre&&l.post)?'本局不出场':'正常';row.appendChild(teff);
@@ -2218,11 +2233,11 @@ b.title=k==='pre'?('锁住'+orig+'版：开局就是'+swName+'版，不可变回
 b.onclick=function(e){
 e.stopPropagation();
 var cur=aiLockState(id);
-if(!cur[k]&&id==='player'&&((k==='pre'&&cur.post)||(k==='post'&&cur.pre))){aiToast('主角两版不能都锁',1);return}
+if(!cur[k]&&(id==='player'||id===aiRoleSel)&&((k==='pre'&&cur.post)||(k==='post'&&cur.pre))){aiToast('主角两版不能都锁',1);return} /* 扮演角色就是主角，同一条规矩 */
 var nl={pre:cur.pre,post:cur.post};nl[k]=!nl[k];
-if(nl.pre&&nl.post&&id!=='player'&&aiLockWouldLeaveNone(id,nl)){aiToast('至少要留一位角色',1);return} /* 锁没最后一位的最后一个版本 */
+if(nl.pre&&nl.post&&id!=='player'&&id!==aiRoleSel&&aiLockWouldLeaveNone(id,nl)){aiToast('至少要留一位角色',1);return} /* 锁没最后一位的最后一个版本（主角/扮演角色不算在内） */
 if(!nl.pre&&!nl.post)delete aiCharLocks[id];else aiCharLocks[id]=nl;
-aiCharLockSave();aiRenderCharLocks();aiSyncCustomCharsWithLocks();
+aiCharLockSave();aiRenderCharLocks();aiSyncCustomCharsWithLocks();aiSetupChanged();
 };
 row.appendChild(b);
 });
@@ -2267,10 +2282,10 @@ b.appendChild(tx);
 b.onclick=function(e){e.stopPropagation();
 aiRoleSel=id;
 if(id){ /* 扮演的人不能再被锁、也不能作为 NPC 出现在自定义开局名单里：选了就清掉 */
-if(aiCharLocks[id]){delete aiCharLocks[id];aiCharLockSave()}
+if(aiCharLocks[id]&&aiCharLocks[id].pre&&aiCharLocks[id].post){delete aiCharLocks[id];aiCharLockSave()} /* 主角两版不能都锁：之前把他整位锁掉的，选他当主角时清掉；只锁一边保留着，决定你演哪个版本 */
 aiCustomDraft.chars=(aiCustomDraft.chars||[]).filter(function(c){return c!==id});
 }
-aiRenderRolePick();aiRenderCharLocks();aiSyncCustomCharsWithLocks();
+aiRenderRolePick();aiRenderCharLocks();aiSyncCustomCharsWithLocks();aiSetupChanged();
 };
 box.appendChild(b);
 };
@@ -2281,7 +2296,7 @@ var c=CHARACTERS[id];
 mk(id,c.name,(c.role||'')+' · '+c.gender);
 });
 var note=aiEl('aiRoleNote');
-if(note)note.textContent=aiRoleSel?('将扮演 '+CHARACTERS[aiRoleSel].name+'：开局填的名字和性别会被 TA 的覆盖，本局没有转校生；TA 不会再作为 NPC 出现，别人都按老熟人跟你相处；性别锁定为 TA 的原本性别。'):'';
+if(note)note.textContent=aiRoleSel?('将扮演 '+CHARACTERS[aiRoleSel].name+'：开局填的名字和性别会被 TA 的覆盖，本局没有转校生；TA 不会再作为 NPC 出现，别人都按老熟人跟你相处。演原版还是性转版看角色锁：锁他的原版 = 你演性转版，锁性转版 = 你演原版，两版不能都锁。'):'';
 }
 function aiShowSetup(){
 var saved=aiLoad();
@@ -2352,6 +2367,8 @@ if(box)box.querySelectorAll('input[type=checkbox]').forEach(function(c){c.checke
 function aiSetOpenMode(m){
 aiCustomFormRead(); /* 切模式前先把正在写的草稿存下来，别丢了 */
 if(AIS&&AIS.villain){aiShowOpening(AIS.openingObj||aiVillainOpening(),'反派线开局固定：今晚加入反派小组，不可重抽、不可自写。');return} /* 反派线：开局方式锁死，不让切模式、不让重抽 */
+var _fixBlocked=(m==='fixed'&&(aiRoleSel||aiAnyLocks()));
+if(_fixBlocked){aiToast('锁了角色或选了扮演角色，不能用固定开局（固定开局的人物是写死的），已切回 AI 现编',1);m='ai'}
 aiOpenMode=m;
 ['ai','custom','fixed'].forEach(function(k){var b=aiEl('aiMode'+(k==='ai'?'AI':k==='custom'?'Custom':'Fixed'));if(b)b.classList.toggle('on',k===m)});
 var box=aiEl('aiCustomBox'),txt=aiEl('aiOpenTxt'),note=aiEl('aiOpenNote'),re=aiEl('aiReRoll');
@@ -2361,7 +2378,7 @@ aiCustomFormFill();
 }else{
 if(box)box.style.display='none';if(txt)txt.style.display='';if(note)note.style.display='';if(re)re.style.display='';
 if(m==='fixed'){aiShowOpening(aiPickOpening(),'固定开局（随机抽一个）；点🎲可以换一个，点“开始 AI 故事”就按它开。')}
-else if(m==='ai'){if(AIS.openingObj)aiShowOpening(AIS.openingObj);else aiRefreshOpening()}
+else if(m==='ai'){if(AIS.openingObj&&!_fixBlocked)aiShowOpening(AIS.openingObj);else aiRefreshOpening()}
 }
 }
 function aiCallTimeout(promise,ms){
@@ -2488,15 +2505,21 @@ var o=AIS.openingObj||aiPickOpening();
 aiApplyCharLocks(o); /* 角色锁：抄进 AIS.charLock，pre 锁的开局即性转，消失的从在场角色里去掉 */
 if(!o.chars||!o.chars.length){o=aiPickOpening();aiApplyCharLocks(o)} /* 锁完在场角色空了（全被锁没了），重抽一个固定开局 */
 /* 扮演模式应用：你就是选中的那个角色——名字/性别换成 TA 的、转校生不存在、TA 本人从开局在场 NPC 里去掉；
-   本人性别锁定原版（清掉锁应用可能给他置的 swp、清掉主角锁），引擎侧 V 同步（player 槽位的立绘映射靠 V.roleplayChar） */
+   他就是主角：演原版还是性转版看他的角色锁（锁原版=演性转版），引擎侧 V 同步（player 槽位的立绘映射靠 V.roleplayChar） */
 if(aiRoleSel&&CHARACTERS[aiRoleSel]&&!AIS.villain){
 var _rc=CHARACTERS[aiRoleSel];
 AIS.roleplay=aiRoleSel;
 AIS.pn=_rc.name;
 AIS.pg=(_rc.gender==='女')?'f':'m';
-AIS.swp=AIS.swp||{};delete AIS.swp[aiRoleSel];AIS.swp.player=(AIS.pg==='f');
+AIS.swp=AIS.swp||{};
+/* 演哪个版本看他的锁：锁原版（pre）=开局演性转版（aiApplyCharLocks 已按锁置好他的 swp/sex），没锁或锁性转版（post）=演原版。
+   swp[本人] 记“现在是不是性转版”、swp.player 记“现在是不是女版”，都对齐到演的版本；他的锁留在 charLock 里（局内变性按它判），原创主角那份锁删掉不用。 */
+var _lkR=(AIS.charLock&&AIS.charLock[aiRoleSel])||null;
+var _swappedR=!!(_lkR&&_lkR.pre&&!_lkR.post);
+AIS.swp[aiRoleSel]=_swappedR;
+AIS.swp.player=_swappedR?(_rc.gender!=='女'):(_rc.gender==='女');
 if(AIS.aff)delete AIS.aff[aiRoleSel]; /* 自己对自己没有好感度 */
-if(AIS.charLock){delete AIS.charLock[aiRoleSel];delete AIS.charLock.player}
+if(AIS.charLock)delete AIS.charLock.player;
 if(o.chars)o.chars=o.chars.filter(function(id){return id!==aiRoleSel});
 var _bR=aiBridge();
 if(_bR.initV)_bR.initV({pn:AIS.pn,pg:AIS.pg,sex:AIS.sex||'b',aff:(AIS.aff&&AIS.aff.cyj)||0,chaos:0,fr:0,neg:0,swp:JSON.parse(JSON.stringify(AIS.swp||{})),villain:false,roleplayChar:aiRoleSel});

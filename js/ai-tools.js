@@ -204,7 +204,6 @@ function callTool(name,args,ctx){
           _warn='性转代号 '+id+' 已按 '+aiBaseId(id)+' 处理（swapped=true）';id=aiBaseId(id);args.swapped=true;
         }
         if(ctx.state&&ctx.state.roleplay&&id===ctx.state.roleplay)id='player'; /* 扮演模式：本人上台走 player 槽位（立绘就是本人），不能作为 NPC 上台 */
-        if(id==='player'&&ctx.state&&ctx.state.roleplay&&args.swapped!==undefined&&args.swapped!==null)return fail('扮演模式：主角就是 '+((typeof CHARACTERS!=='undefined'&&CHARACTERS[ctx.state.roleplay])?CHARACTERS[ctx.state.roleplay].name:'')+' 本人，性别锁定为原本性别，不能变性');
         if(id==='player'&&!(typeof aiPlayerSprOn==='function'&&aiPlayerSprOn()))return fail('主角立绘已关闭（设置 › 画面 › 主角立绘）：不要对 player 调 switchSprite'); /* 开关关着时直接忽略不执行 */
         if(aiIsGone(ctx.state,id))return fail('这个角色本局已被锁定消失，不能上场：'+((typeof CHARACTERS!=='undefined'&&CHARACTERS[id])?CHARACTERS[id].name:id)); /* 角色锁：两版都锁=本局不存在 */
         if(id==='cyj'){
@@ -246,6 +245,12 @@ function callTool(name,args,ctx){
                  下回合 buildAiContext 的【性别状态】会告诉 AI。只在真的变了时记，
                  AI 每回合重复传 swapped:true 不会重复记。 */
               var _oldSw=!!(ctx.state&&ctx.state.swp&&ctx.state.swp[id]);
+              if(id==='player'&&ctx.state&&ctx.state.roleplay){ /* 扮演模式：主角就是所扮角色，锁看那个人的：锁原版不可变回、锁性转版不可变性；目标版本按那个人算 */
+                var _rcg2=CHARACTERS[ctx.state.roleplay].gender;
+                var _charSw=(swp===true)?(_rcg2!=='女'):(_rcg2==='女'); /* player 的 swapped=true 是女版；换算成那个人“是不是性转版” */
+                var _oldCharSw=!!(ctx.state.swp&&ctx.state.swp[ctx.state.roleplay]);
+                if(_oldCharSw!==_charSw&&aiLockBlocksSwap(ctx.state,ctx.state.roleplay,_charSw))return fail(_charSw?('主角（'+CHARACTERS[ctx.state.roleplay].name+'）已锁性转版，不可变性'):('主角（'+CHARACTERS[ctx.state.roleplay].name+'）已锁原版，本局演的就是性转版，不可变回'));
+              }
               /* 角色锁：只在真的要变性时才拦（重复传同一个值不拦） */
               if(_oldSw!==swp&&aiLockBlocksSwap(ctx.state,id,swp))return fail(swp?'这个角色已锁定性转版，不可变性：'+CHARACTERS[id].name:'这个角色已锁定原版，开局就是性转版，不可变回：'+CHARACTERS[id].name);
               if(_oldSw!==swp){
@@ -273,6 +278,12 @@ function callTool(name,args,ctx){
             _outfit=args.outfit||_curO;
             if(['sch','opn'].indexOf(_outfit)<0){_warn='outfit 不合法，已保持当前造型：'+_outfit;_outfit=_curO}
           }
+          if(id==='player'&&ctx.state&&ctx.state.roleplay){ /* 扮演模式：swp[所扮角色] 跟着主角当前性别走 */
+            var _effP=(ctx.state.swp&&ctx.state.swp.player===true)?'女':(ctx.state.swp&&ctx.state.swp.player===false?'男':(ctx.state.pg==='f'?'女':'男'));
+            var _mir=_effP!==CHARACTERS[ctx.state.roleplay].gender;
+            ctx.state.swp=ctx.state.swp||{};ctx.state.swp[ctx.state.roleplay]=_mir;
+            var _vM=B.getV?B.getV():null;if(_vM){_vM.swp=_vM.swp||{};_vM.swp[ctx.state.roleplay]=_mir}
+          }
           var isSw=!!(ctx.state&&ctx.state.swp&&ctx.state.swp[id]);
           /* 张宁远的两套衣服：sch 校服（默认）、cas 便服；男版女版都能传 outfit */
           if(id==='zny'){
@@ -294,7 +305,7 @@ function callTool(name,args,ctx){
           }
           if(allowed.indexOf(ex)<0)ex='nrm';
           if(EXPRESSIONS.indexOf(ex)<0)ex='nrm';
-          if(id==='player')_outfit='cas'; /* 主角只有便服 cas 一种服装 */
+          if(id==='player'&&!(ctx.state&&ctx.state.roleplay))_outfit='cas'; /* 原创主角只有便服 cas 一种服装；扮演模式下所扮角色穿自己的衣服，不强塞 */
         }
         /* ---- 双槽位：所有角色一视同仁，position 直接定边 ----
            已在场：不写 position 留原位，写了就换到那一边（那一边有人就请他下场，不挤到对面）。
@@ -564,7 +575,10 @@ function callTool(name,args,ctx){
         if(ctx.state&&ctx.state.roleplay&&uto===ctx.state.roleplay)uto='player'; /* 扮演模式：给本人就是给玩家 */
         if(args.to&&aiIsGone(ctx.state,uto))return fail('这个角色本局已被锁定消失，不能收道具：'+(CHARACTERS[uto]?CHARACTERS[uto].name:uto)); /* 角色锁：和 giveItem 同一条规矩，明确指定了消失的角色才拦 */
         var uuse=args.use, cleanUse={type:uuse.type};
-        if(ctx.state&&ctx.state.roleplay&&(uuse.type==='swap'||uuse.type==='affection')&&uuse.id&&aiBaseId(uuse.id==='C'?'cyj':uuse.id)===ctx.state.roleplay)return fail('扮演模式：道具效果不能对主角本人（扮演的角色）使用'); /* 扮演模式 */
+        if(ctx.state&&ctx.state.roleplay&&uuse.id&&aiBaseId(uuse.id==='C'?'cyj':uuse.id)===ctx.state.roleplay){ /* 扮演模式：效果对着本人就是对着主角 */
+          if(uuse.type==='affection')return fail('扮演模式：不能给主角本人（扮演的角色）加好感');
+          if(uuse.type==='swap')uuse.id='player'; /* 变性道具对本人用 = 对主角用，走主角的锁与状态 */
+        }
         if(uuse.type==='affection'){cleanUse.id=uuse.id;cleanUse.delta=uuse.delta}
         if(uuse.type==='swap'){cleanUse.id=uuse.id}
         if(uuse.type==='text'){cleanUse.text=String(uuse.text||'').slice(0,120)}
