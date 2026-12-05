@@ -585,8 +585,8 @@ aiEl('nm').textContent='';aiEl('box').classList.add('on');
 aiShowOptions(['重试','回到标题']);
 return;
 }
-/* 开发者一次性开关「下一回合强制生成 CG」：请求已拼好（buildAiContext 里的【调试】行已带上），这里清掉，只生效一次 */
-try{var _dv=JSON.parse(localStorage.getItem('xyl_ai_dev')||'{}');if(_dv.forceCG){_dv.forceCG=false;localStorage.setItem('xyl_ai_dev',JSON.stringify(_dv))}}catch(e){}
+/* 开发者一次性开关「下一回合强制生成 CG」不在这里清：请求拼好时就清掉的话，回合一旦失败/超时，
+   重试时指令已经没了、白设置了。改成 CG 真正开始生成时才清（见下面 ctx.onCGStart），生成完就恢复未设置 */
 AI_ENGINE.callText(msgs,cfg).then(function(raw){
 if(gen!==aiTurnGen)throw new Error('__stale__'); /* M1：迟到的旧响应，到这里就作废，别再修复重试 */
 var parsed=AI_ENGINE.parseTurn(raw);
@@ -623,7 +623,7 @@ cgList.push({url:url,moment:moment||''});
 aiAddCG(url,prompt,moment);
 aiQueueCGShow(url,'AI 生成 · '+moment); /* 打字中途到的图等当前句播完再淡入展示 */
 },
-onCGStart:function(moment,prompt){aiCGStart(moment,prompt,this)},
+onCGStart:function(moment,prompt){aiCGStart(moment,prompt,this); /* 强制 CG 一次性开关：真的开始生成了才算用掉并恢复未设置（顺带刷新开发者面板按钮）；没生成出来（回合失败、AI 没调）就留着，下一回合继续强制 */ try{var _dvF=JSON.parse(localStorage.getItem('xyl_ai_dev')||'{}');if(_dvF.forceCG){_dvF.forceCG=false;localStorage.setItem('xyl_ai_dev',JSON.stringify(_dvF));aiDevSyncSwitches()}}catch(e){} },
 onCGDone:function(){aiCGHide()},
 onCGFail:function(moment,err){aiCGFail(moment,err)},
 findCG:function(prompt,moment){ /* 跨回合复用：同一画面（prompt 或 moment 相同）之前生成过就返回那张的 url */

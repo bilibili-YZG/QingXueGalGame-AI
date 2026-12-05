@@ -670,9 +670,9 @@ _prs.forEach(function(p){
   }else _later.push(p);
 });
 var _prTxt='';
-if(_dueNow.length)_prTxt+='⚠️【约定到期】今天就是'+_dueNow.map(function(p){return '和'+nm(p.who)+'约好'+p.what+'（'+p.when+'）'}).join('、')+'的日子！这回合必须写赴约剧情，写完立即调 cancelPromise（done:true）销约！';
-if(_overdue.length)_prTxt+=(_prTxt?' ':'')+'⚠️【约定已过期】'+_overdue.map(function(p){return '和'+nm(p.who)+'约好'+p.what+'（'+p.when+'，约定日 '+p.due+'）'}).join('、')+'已经过了！这回合必须写爽约的后果，写完调 cancelPromise（done:false）取消，别让它一直留在列表里！';
-if(_later.length)_prTxt+=(_prTxt?' ':'')+'未完成的约定：'+_later.map(function(p){return '第'+p.turn+'回合和'+nm(p.who)+'约好：'+p.what+'（'+p.when+(p.due?'，约定日 '+p.due:'')+'）'}).join('；')+'。时间到了要主动提起来：去赴约，或者爽约的后果也要写出来；赴约的剧情写完就调 cancelPromise（done:true）销掉这条约定，爽约了写完后果就调 cancelPromise（done:false）取消掉，别让它一直留在列表里。';
+if(_dueNow.length)_prTxt+='⚠️【约定到期】今天就是'+_dueNow.map(function(p){return '和'+nm(p.who)+'约好'+p.what+'（'+p.when+'，id：'+p.id+'）'}).join('、')+'的日子！这回合必须写赴约剧情，写完立即调 cancelPromise（id 就填这里标的这个，done:true）销约！';
+if(_overdue.length)_prTxt+=(_prTxt?' ':'')+'⚠️【约定已过期】'+_overdue.map(function(p){return '和'+nm(p.who)+'约好'+p.what+'（'+p.when+'，约定日 '+p.due+'，id：'+p.id+'）'}).join('、')+'已经过了！这回合必须写爽约的后果，写完调 cancelPromise（id 填这里标的，done:false）取消，别让它一直留在列表里！';
+if(_later.length)_prTxt+=(_prTxt?' ':'')+'未完成的约定：'+_later.map(function(p){return '第'+p.turn+'回合和'+nm(p.who)+'约好：'+p.what+'（'+p.when+(p.due?'，约定日 '+p.due:'')+'，id：'+p.id+'）'}).join('；')+'。时间到了要主动提起来：去赴约，或者爽约的后果也要写出来；赴约的剧情写完就调 cancelPromise（done:true）销掉这条约定，爽约了写完后果就调 cancelPromise（done:false）取消掉，别让它一直留在列表里。cancelPromise 的 id 就填每条后面标的那个，原样照抄，绝不要自己编 id。';
 if(!_prTxt)_prTxt='（还没有约定。现在没有约定：如果剧情里有人约了以后见面，就调 setPromise 记下来，别只写在台词里。）';
 L.push('【约定】'+_prTxt);
 /* 剧情标记：setFlag 记下的跨回合剧情事实，写剧情时按它们走，别写矛盾的情节，合适时回扣 */

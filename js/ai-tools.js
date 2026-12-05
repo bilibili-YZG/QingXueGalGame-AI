@@ -57,7 +57,7 @@ var AI_TOOLS=[
  {name:'playSound',desc:'放一个音效。name 只能是白名单里的 19 个（tick/click/pop/pick/heart/down/zap/thump/flash/magic/friend/hit/miss/ach/end/sad/bell/whoosh/rain），不在白名单报错；每回合最多 2 次；只在剧情需要时用（上课铃、门铃、雷声、心跳、神秘事件等），别每回合都放。音效是 WebAudio 合成的，无需素材文件，跟随主音量/静音设置（静音时不响）。',params:{name:'string（必填，白名单里的音效名）'},ex:{name:'playSound',args:{name:'bell'}}},
  {name:'playEffect',desc:'放一个画面特效。name 只能是白名单里的特效名（见系统提示词第八节的白名单），不在白名单报错；每回合最多 2 次；持久状态打开后记得在合适的回合调 *off 关掉；只在剧情需要时用，别每回合都放。',params:{name:'string（必填，白名单里的特效名）'},ex:{name:'playEffect',args:{name:'shake'}}},
  {name:'setPromise',desc:'立一个约定。who 是已出场角色的代号（常一江也可以）；what 是约定内容，50 字内，超了会被截断；when 是时间描述文字，如“周六下午”“明天放学后”，20 字内；date 是约定那天的日期（YYYY-MM-DD，如“2026-09-05”），立约时按【当前时间】里的日期算出来填上——填了 date，到那天上下文会醒目提醒赴约。同一人+同一内容重复立约会被拒绝；未完成的约定最多 5 条，满了会被拒绝。约定存在存档里，每回合的上下文都会列出未完成的约定，时间到了 AI 要主动提起来。',params:{who:'string（必填，已出场角色的代号）',what:'string（必填，约定内容，50 字内）',when:'string（必填，时间描述，如“周六下午”）',date:'string（可选，约定那天的日期 YYYY-MM-DD，如“2026-09-05”）'},ex:{name:'setPromise',args:{who:'ljy',what:'周六下午一起去小礼堂排练',when:'周六下午',date:'2026-09-05'}}},
- {name:'cancelPromise',desc:'取消/完成一条约定。id 是约定的 id（setPromise 返回的那个）；done:true 表示完成了这条约定，done:false（或不写）表示取消了。不存在的 id 会报错；已经完成/取消过的约定再调也会报错。赴约的剧情写完就调这个销掉约定，别让它一直留在未完成列表里。',params:{id:'string（必填，约定 id）',done:'boolean（可选，true 完成 / false 取消，默认 false）'},ex:{name:'cancelPromise',args:{id:'pr_1',done:true}}},
+ {name:'cancelPromise',desc:'取消/完成一条约定。id 是约定的 id：每回合上下文的【约定】里每条都标了 id（如 pr1），原样照抄，绝不要自己编。不存在的 id 会报错、并告诉你当前未完成的约定有哪些 id；已经完成/取消过的约定再调也会报错。赴约的剧情写完就调这个销掉约定，别让它一直留在未完成列表里。',params:{id:'string（必填，约定 id，照上下文【约定】里标的填）',done:'boolean（可选，true 完成 / false 取消，默认 false）'},ex:{name:'cancelPromise',args:{id:'pr1',done:true}}},
  {name:'setTime',desc:'调时间：把时钟调到指定日期/时段。slot 只能是 morning（早上）/ noon（中午）/ sunset（黄昏）/ night（晚上）；date 是具体日期，如“2026-09-06”或“9月6日”，只能在开学年内（2026-09-01 到 2027-07-31）；advanceDays 是往后跳几天（负数就是往回倒几天）。三个参数至少填一个，可以一起填（先按 date 定日期，再按 advanceDays 往前/往后推）。时间每回合自动走 15 分钟（一个场景约 15 分钟），setTime 只用来跳大段（场景写完、第二天、约定的日子）；跳完继续每回合 +15 分钟。剧情里写了跳时间（转眼到了放学、第二天早上、几小时后）就必须调 setTime，不能只在旁白里带过。跳到约定那天，到了就提醒赴约。往回倒只改时钟，不撤销剧情、好感和约定。调完时间天气滤镜会跟着时段走。',params:{slot:'string（可选，morning|noon|sunset|night）',date:'string（可选，具体日期，如“2026-09-06”或“9月6日”）',advanceDays:'number（可选，往后跳几天，负数往回倒）'},ex:{name:'setTime',args:{advanceDays:3,slot:'sunset'}}},
  {name:'addAchievement',desc:'AI 按剧情新加一个 AI 成就并当场解锁。name 是成就名（中文，20 字内），desc 是一句话说明怎么拿到的（50 字内）。和 unlockAchievement 共用每回合 1 次的解锁次数（同一回合只能解锁一个成就，新加和解锁旧的加起来只能 1 个），两次解锁至少隔 5 回合；同名成就不重复加，每局最多新加 20 个。只在剧情里真的发生了值得纪念的事才加（比如第一次牵手、守约、某个独一无二的事件），别每回合都加、别为刷成就硬编剧情。',params:{name:'string（必填，成就名，中文，20 字内）',desc:'string（必填，一句话说明，50 字内）'},ex:{name:'addAchievement',args:{name:'雨中共伞',desc:'雨天和常一江共撑一把伞走回家'}}},
  {name:'removeItem',desc:'从背包里拿走一件道具。id 或 name 二选一填，背包里必须有这件道具，没有会报错。道具用完了、还回去了、送人了、被没收了，就调它；能使用的道具连使用效果一起删。别没事删玩家的东西。',params:{id:'string（可选，道具 id）',name:'string（可选，道具名）'},ex:{name:'removeItem',args:{name:'一杯热豆浆'}}},
@@ -537,7 +537,12 @@ function callTool(name,args,ctx){
         if(_open.some(function(p){return p.who===_pw&&p.what===_what}))return fail('已经和'+(CHARACTERS[_pw]?CHARACTERS[_pw].name:_pw)+'约过这件事了，别重复立约');
         if(_open.length>=5)return fail('未完成的约定已经有 5 条了，先完成或取消一条再立新的');
         var _turnNo=ctx.turnNo||((ctx.state&&ctx.state.turn||0)+1);
-        var _pr={id:'pr_'+Date.now()+'_'+Math.floor(Math.random()*1000),who:_pw,what:_what,when:_when,due:_due,turn:_turnNo,done:false};
+        /* id 用短序号 pr1、pr2……：上下文【约定】里会把 id 标出来给 AI 照抄，短 id 不容易抄错；
+           以前是 pr_时间戳_随机数的长 id，上下文又没标出来，AI 只能瞎猜（猜成 pr1）必然报错 */
+        var _seq=(ctx.state&&ctx.state.prSeq)||0,_nid='';
+        do{_seq++;_nid='pr'+_seq}while(_prs.some(function(p){return p&&p.id===_nid}));
+        if(ctx.state)ctx.state.prSeq=_seq;
+        var _pr={id:_nid,who:_pw,what:_what,when:_when,due:_due,turn:_turnNo,done:false};
         if(ctx.state)ctx.state.promises.push(_pr);
         var _rp={id:_pr.id,who:_pw,what:_what,when:_when,due:_due,turn:_turnNo};if(_warnP)_rp.warn=_warnP;return ok(_rp);
       }
@@ -548,7 +553,16 @@ function callTool(name,args,ctx){
         if(!_pid)return fail('缺少 id（约定 id）');
         var _list=(ctx.state&&ctx.state.promises)||[];
         var _found=null;_list.forEach(function(p){if(p&&p.id===_pid)_found=p});
-        if(!_found)return fail('没有这条约定：'+_pid);
+        if(!_found){
+          /* 容错：id 写得差不多（多个下划线、漏个字符的格式差）且归一化后唯一对得上未完成约定，就认它，别让 AI 卡在销约上反复报错 */
+          var _norm=function(x){return String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'')};
+          var _cands=_list.filter(function(p){return p&&p.done===false&&_norm(p.id)===_norm(_pid)});
+          if(_cands.length===1)_found=_cands[0];
+        }
+        if(!_found){
+          var _openIds=_list.filter(function(p){return p&&p.done===false}).map(function(p){return p.id+'（和'+(CHARACTERS[p.who]?CHARACTERS[p.who].name:p.who)+'约好：'+p.what+'）'});
+          return fail('没有这条约定：'+_pid+(_openIds.length?'。当前未完成的约定 id 是：'+_openIds.join('、')+'——cancelPromise 的 id 填这里面的，原样照抄，别自己编':'。当前没有未完成的约定，不用销约'));
+        }
         if(_found.done!==false)return fail('这条约定已经'+(_found.done===true?'完成':'取消')+'了，不能再改');
         var _isDone=args.done===true||args.done==='true';
         _found.done=_isDone?true:'cancelled';
