@@ -932,6 +932,20 @@ aiRenderAnnounce();
 var B=aiBridge();
 if(B.openScr)B.openScr('aiAnnounce');else{var p=aiEl('aiAnnounce');if(p)p.classList.add('on')}
 }
+/* ---- 图片放大查看（公告图、API 教程图共用）：点图全屏看大图，点任意处/Esc 关闭 ---- */
+(function(){
+var ov=document.createElement('div');ov.id='imgZoom';
+var im=document.createElement('img');im.alt='放大查看';
+var hint=document.createElement('div');hint.className='imgZoomHint';hint.textContent='点击任意处关闭';
+ov.appendChild(im);ov.appendChild(hint);document.body.appendChild(ov);
+function close(){ov.classList.remove('on');im.removeAttribute('src')}
+ov.addEventListener('click',close);
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&ov.classList.contains('on'))close()});
+document.addEventListener('click',function(e){
+var t=e.target;
+if(t&&t.tagName==='IMG'&&(t.closest('.ann-fig')||t.closest('.ai-tutor-body'))){im.src=t.currentSrc||t.src;ov.classList.add('on')}
+});
+})();
 /* ---- 立绘鉴赏 ----
    按角色分组：同一个角色的两个性别是同一角色的子页面（原版/性转版切换），不再是两个独立分组；
    上面可以按势力筛选（全部/高二(4)班/高二(2)班/高二(3)班/教师/戏剧社/超自然现象研究会/篮球队/学生会）。
