@@ -616,6 +616,7 @@ var turn=parsed.turn;
 if(parsed.warns&&parsed.warns.length)aiToast(parsed.warns[0],1);
 ctx={bridge:aiBridge(),state:AIS,
 turnNo:(AIS.turn||0)+1, /* 正在打的回合号：runActions 跑在 AIS.turn+1 之前，播台词时 AIS.turn 已+1，giveItem/变性记录都按这个号算，不按 state.turn */
+_cgForced:(function(){try{return !!JSON.parse(localStorage.getItem('xyl_ai_dev')||'{}').forceCG}catch(e){return false}})(), /* 本回合是开发者强制生成 CG：runActions 里弹窗间隔规则对它豁免、复用旧图也要弹 */
 onAffection:function(id,d,nv){
 affDeltas.push({id:id,delta:d,now:nv});
 if(d>0)aiToast('♥ '+(CHARACTERS[id]?CHARACTERS[id].name:id)+'的好感度 +'+d);
