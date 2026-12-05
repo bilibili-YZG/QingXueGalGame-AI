@@ -2598,10 +2598,6 @@ acts.appendChild(im2);
 main.textContent='▶ 继续存档';
 main.onclick=function(e){e.stopPropagation();aiCloseSlots();aiContinueSaved(n)};
 acts.appendChild(main);
-var nw=document.createElement('button');nw.className='btn ai-slot-sub';
-nw.textContent=(aiSlotArmNew===n)?'再点一次确认覆盖':'覆盖新建';
-nw.onclick=function(e){e.stopPropagation();if(aiSlotArmNew!==n){aiSlotArmNew=n;aiRenderSlots();aiToast('会把存档位 '+n+' 的旧存档覆盖掉，再点一次确认',1);return}aiSlotArmNew=0;aiSlotStartNew(n,true)};
-acts.appendChild(nw);
 var ex2=document.createElement('button');ex2.className='btn ai-slot-sub';ex2.textContent='导出';
 ex2.onclick=function(e){e.stopPropagation();aiSlotExport(n)};
 acts.appendChild(ex2);
@@ -2628,15 +2624,20 @@ box.appendChild(row);
 })(n)}
 }
 function aiSlotDelete(n){
-if(aiSlotArmDel!==n){aiSlotArmDel=n;aiRenderSlots();aiToast('会删掉存档位 '+n+' 的存档，再点一次确认删除',1);return}
-aiSlotArmDel=0;
+var inf=aiSlotInfo(n);
+var doDel=function(){
 try{localStorage.removeItem(aiSlotKey(n))}catch(e){}
 aiRenderSlots();
 aiToast('存档位 '+n+' 的存档已删除');
+};
+var B=aiBridge();
+if(B.confirmBox){
+B.confirmBox('确定要删除存档位 '+n+' 的存档吗？'+(inf?('（'+inf.pn+' · 第 '+(inf.turn||0)+' 回合）'):'')+'删掉就没了，没法恢复。想在这个位重开，先删掉它，再新建或导入。',doDel,{y:'删除',n:'取消'});
+}else{doDel()}
 }
 function aiSlotDelBtn(n){
 var del=document.createElement('button');del.className='btn ai-slot-sub';
-del.textContent=(aiSlotArmDel===n)?'再点一次确认删除':'删除';
+del.textContent='删除';
 del.onclick=function(e){e.stopPropagation();aiSlotDelete(n)};
 return del;
 }
