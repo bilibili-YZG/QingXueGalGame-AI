@@ -82,6 +82,7 @@ body{background:#0c0a1a;color:var(--paper);font-family:var(--f-ui);overflow:hidd
 #nm.none{display:none}
 #tx{font-size:var(--fs);line-height:1.62;letter-spacing:.04em;height:calc(var(--fs)*1.62*3);overflow:hidden;text-shadow:0 1px 3px rgba(0,0,0,calc(.9 - .6*var(--boxa)))}
 #tx.nar{color:#ece8ff}
+#tx .act,.ai-plot-turn .act{color:#98a2b8}
 #tx.rd{color:#cfc6f5}
 #nx{position:absolute;right:34px;bottom:10px;font-size:20px;color:var(--sakura);animation:bob 1s infinite}
 @keyframes bob{50%{transform:translateY(5px)}}

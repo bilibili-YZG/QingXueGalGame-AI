@@ -293,6 +293,17 @@ else if(aiTyping)aiDoneTyping();
 }
 aiSyncSkipBtn();
 }
+/* 台词里括号（）/() 内的部分是动作描写，渲染成灰色（.act），和说出口的话区分开。
+   打字机逐字推进时也走这里：括号还没闭合时，已打出的部分先按动作算灰。 */
+function aiTxHtml(text){
+var s=String(text||''),out='',depth=0,buf='',bufAct=false;
+function esc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function flush(){if(!buf)return;out+=bufAct?('<span class="act">'+esc(buf)+'</span>'):esc(buf);buf=''}
+for(var i=0;i<s.length;i++){var c=s[i];
+if(c==='（'||c==='('){if(depth===0){flush();bufAct=true}depth++;buf+=c}
+else if(c==='）'||c===')'){buf+=c;if(depth>0)depth--;if(depth===0&&bufAct){flush();bufAct=false}}
+else buf+=c}
+flush();return out}
 function aiType(text,name,done,fast){
 var B=aiBridge(), st=B.getSettings?B.getSettings():{};
 if(aiSkipTurn){aiFFOn=true;aiSkipTurn=false} /* 中途按了快进：立刻接管本回合，顺便清掉触发器，免得漏到下一回合 */
@@ -305,14 +316,14 @@ aiFull=text||'';aiCi=0;aiTyping=true;aiWaiting=false;if(aiWaitTmr){clearTimeout(
 clearInterval(aiTmr);
 if(sp===0){aiDoneTyping();return}
 aiTmr=setInterval(function(){
-aiCi++;var _tx=aiEl('tx');_tx.textContent=aiFull.slice(0,aiCi);_tx.scrollTop=_tx.scrollHeight; /* 框内自动滚动：对话框最多三行，打到哪滚到哪，正在打的字始终可见，长句不吃字 */
+aiCi++;var _tx=aiEl('tx');_tx.innerHTML=aiTxHtml(aiFull.slice(0,aiCi));_tx.scrollTop=_tx.scrollHeight; /* 框内自动滚动：对话框最多三行，打到哪滚到哪，正在打的字始终可见，长句不吃字 */
 if(aiCi>=aiFull.length)aiDoneTyping();
 },sp);
 }
 function aiDoneTyping(){
 clearInterval(aiTmr);
 if(!aiTyping&&!aiDoneCb)return;
-aiTyping=false;aiEl('tx').textContent=aiFull;aiEl('tx').scrollTop=aiEl('tx').scrollHeight;aiEl('nx').style.visibility='visible';
+aiTyping=false;aiEl('tx').innerHTML=aiTxHtml(aiFull);aiEl('tx').scrollTop=aiEl('tx').scrollHeight;aiEl('nx').style.visibility='visible';
 aiFlushCGQueue(); /* 当前句播完了：打字中途到的 CG 现在再淡入展示 */
 var cb=aiDoneCb;aiDoneCb=null;
 if(!cb)return;
@@ -1474,8 +1485,8 @@ if(t.playerAction){var pa=document.createElement('p');pa.className='cho';pa.text
 if(t.midChoices&&t.midChoices.length){t.midChoices.forEach(function(mc){if(!mc||!mc.picked)return;var mp=document.createElement('p');mp.className='cho';mp.textContent='中途选了：'+mc.picked;d.appendChild(mp)})}
 (t.lines||[]).forEach(function(ln){
 var p=document.createElement('p');
-if(ln.kind==='narrate'){p.className='nar';p.textContent='（旁白）'+ln.text}
-else{var b=document.createElement('b');b.textContent=aiLineName(ln.speaker)+'：';p.appendChild(b);p.appendChild(document.createTextNode(ln.text))}
+if(ln.kind==='narrate'){p.className='nar';p.innerHTML=aiTxHtml('（旁白）'+ln.text)}
+else{var b=document.createElement('b');b.textContent=aiLineName(ln.speaker)+'：';p.appendChild(b);var _ts=document.createElement('span');_ts.innerHTML=aiTxHtml(ln.text);p.appendChild(_ts)}
 d.appendChild(p);
 });
 if(t.aff&&t.aff.length){
