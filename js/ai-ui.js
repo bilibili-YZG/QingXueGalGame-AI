@@ -137,15 +137,25 @@ scene:'开场',turn:0,seed:opening.id+'-'+Date.now(),opening:opening.id,
 openingText:aiOpeningText(opening),history:[],summary:'',memos:[],swp:(pg==='f'?{player:true}:{}),met:{},ended:false,cgCount:0,endings:[],epiFrom:null,endingPlan:null,
 events:[],items:[],snaps:[],genderLog:[],lastToolCalls:[],midChoices:[],promises:[],backtrackNote:null /* 喂给 AI 的近期事件：变性/场景/好感/CG/结局，按时间顺序；buildAiContext 每回合取最近 5 条 */};
 }
+/* ---- 存档位（4 个）：自动存档写「当前槽」，存/读面板里换槽；旧的单存档 xyl_ai_save 自动迁到 1 号位（不删原件） ---- */
+var AI_SLOT_KEY='xyl_ai_slot';
+function aiSlotKey(n){return 'xyl_ai_save_'+n}
+function aiSlotCur(){try{var n=parseInt(localStorage.getItem(AI_SLOT_KEY)||'1',10);return (n>=1&&n<=4)?n:1}catch(e){return 1}}
+function aiSlotSet(n){try{localStorage.setItem(AI_SLOT_KEY,String(n))}catch(e){}}
+function aiSlotMigrate(){try{if(!localStorage.getItem(aiSlotKey(1))){var old=localStorage.getItem(AI_SAVE_KEY);if(old)localStorage.setItem(aiSlotKey(1),old)}}catch(e){}}
+function aiSlotRaw(n){aiSlotMigrate();try{return localStorage.getItem(aiSlotKey(n))}catch(e){return null}}
+function aiSlotInfo(n){var raw=aiSlotRaw(n);if(!raw)return null;try{var d=JSON.parse(raw);if(!d||!d.state)return null;var st=d.state;return {time:d.time||0,pn:st.pn||'主角',turn:st.turn||0,date:st.gameDate||'',slot:st.timeSlot||'',villain:!!st.villain,roleplay:st.roleplay||null}}catch(e){return null}}
+function aiSlotLatest(){var best=0,bt=-1;for(var n=1;n<=4;n++){var inf=aiSlotInfo(n);if(inf&&inf.time>bt){bt=inf.time;best=n}}return best}
 function aiSave(){
 if(!AIS)return;
+aiSlotMigrate();
 try{
 var copy=JSON.parse(JSON.stringify({v:1,time:Date.now(),state:AIS}));
 (copy.state.items||[]).forEach(function(it){if(String(it.imageUrl||'').indexOf('data:')===0)it.imageUrl=''});
-localStorage.setItem(AI_SAVE_KEY,JSON.stringify(copy))}catch(e){}
+localStorage.setItem(aiSlotKey(aiSlotCur()),JSON.stringify(copy))}catch(e){}
 }
-function aiLoad(){
-try{var d=JSON.parse(localStorage.getItem(AI_SAVE_KEY)||'null');if(!d||!d.state)return null;
+function aiLoad(n){
+try{var d=JSON.parse(aiSlotRaw((n>=1&&n<=4)?n:aiSlotCur())||'null');if(!d||!d.state)return null;
 var s=d.state;
 if(!Array.isArray(s.events))s.events=[]; /* 旧存档没有 events 字段时补上 */
 if(!s.sex)s.sex='b';
@@ -494,8 +504,8 @@ else{aiSetSkip(true);aiToast('快进：本回合加速播放')}});
 /* 回溯：真回退到之前某回合，好感/场景/立绘/音乐/道具都还原，未来的剧情作废，AI 也不再记得 */
 set('mRw',function(){aiBacktrackOpen()});
 /* 存档/读档：走 AI 存档，不走剧本的存档槽 */
-set('mSave',function(){aiSave();aiToast('AI 存档已保存')});
-set('mLoad',function(){if(aiLoad())aiContinueSaved();else aiToast('没有 AI 存档',1)});
+set('mSave',function(){aiOpenSlots('save')});
+set('mLoad',function(){aiOpenSlots('load')});
 /* 成就：打开成就面板并切到 AI 模式页签（剧本成就列表在 AI 模式里不对） */
 set('mAch',function(){var B=aiBridge();if(B.openScr)B.openScr('achp');var t=document.querySelector('#achTabs button[data-t="ai"]');if(t)t.click();setTimeout(aiRenderAch,50)});
 /* 隐藏：和舞台常驻按钮 / H 键同一套行为（引擎 setHidden：对话框不藏，只藏其余 UI，
@@ -2299,7 +2309,7 @@ var note=aiEl('aiRoleNote');
 if(note)note.textContent=aiRoleSel?('将扮演 '+CHARACTERS[aiRoleSel].name+'：开局填的名字和性别会被 TA 的覆盖，本局没有转校生；TA 不会再作为 NPC 出现，别人都按老熟人跟你相处。演原版还是性转版看角色锁：锁他的原版 = 你演性转版，锁性转版 = 你演原版，两版不能都锁。'):'';
 }
 function aiShowSetup(){
-var saved=aiLoad();
+var saved=aiLoad()||aiSlotLatest();
 aiEl('aiContinue').style.display=saved?'':'none';
 aiEl('aiSetup').classList.add('on');
 var lt=aiEl('aiLockToggle');
@@ -2538,8 +2548,97 @@ aiPlotEnsureStory(); /* 新开一局：旧记录归档到「上一局」，本�
 aiPlotRecord({turn:0,time:Date.now(),opening:o.event+' '+(o.hook||''),scene:'',playerAction:'',lines:[],options:[],aff:[],cg:[],changes:[],tools:[],ending:null}); /* 开局事件单独记一条（第 0 条），不然剧情记录里开局那一节是空的 */
 aiDoTurn('开局：'+o.event+' '+o.hook,false);
 }
-function aiContinueSaved(){
-var s=aiLoad();if(!s){aiToast('没有找到 AI 存档',1);return}
+/* ---- 存档位面板：保存模式点槽存入（占用的槽连点两次确认覆盖），读取模式点槽读档；
+   每槽带导出（下载 JSON）/导入（选 JSON 文件写回这个槽，导入即覆盖）。 ---- */
+var aiSlotMode='load', aiSlotArm=0;
+function aiOpenSlots(mode){
+aiSlotMode=(mode==='save')?'save':'load';aiSlotArm=0;
+aiRenderSlots();
+var p=aiEl('aiSlots');if(p)p.classList.add('on');
+}
+function aiSlotSummaryHtml(inf){
+if(!inf)return '<span class="ai-slot-empty">（空）</span>';
+var tags=[];
+if(inf.villain)tags.push('🗡️ 反派线');
+else if(inf.roleplay&&typeof CHARACTERS!=='undefined'&&CHARACTERS[inf.roleplay])tags.push('扮演：'+CHARACTERS[inf.roleplay].name);
+var when=inf.time?new Date(inf.time).toLocaleString('zh-CN',{hour12:false}):'';
+return '<b>'+inf.pn+'</b> · '+(inf.date||'')+' · 第 '+(inf.turn||0)+' 回合'+(tags.length?' · '+tags.join(' '):'')+(when?'<br><span class="ai-slot-time">'+when+' 保存</span>':'');
+}
+function aiRenderSlots(){
+var box=aiEl('aiSlotList');if(!box)return;
+var ttl=aiEl('aiSlotTitle');if(ttl)ttl.textContent=(aiSlotMode==='save')?'💾 存档位 · 保存到':'📂 存档位 · 读取存档';
+box.innerHTML='';
+for(var n=1;n<=4;n++){(function(n){
+var inf=aiSlotInfo(n);
+var row=document.createElement('div');row.className='ai-slot-row';
+var head=document.createElement('div');head.className='ai-slot-head';
+head.innerHTML='存档位 '+n+(n===aiSlotCur()?' <span class="ai-slot-cur">当前</span>':'');
+var body=document.createElement('div');body.className='ai-slot-body';body.innerHTML=aiSlotSummaryHtml(inf);
+var acts=document.createElement('div');acts.className='ai-slot-acts';
+var main=document.createElement('button');main.className='btn ai-slot-main';
+if(aiSlotMode==='save'){
+main.textContent=inf?((aiSlotArm===n)?'再点一次确认覆盖':'存入（覆盖）'):'存入';
+main.onclick=function(e){e.stopPropagation();aiSlotDoSave(n)};
+}else{
+main.textContent='读取';main.disabled=!inf;
+main.onclick=function(e){e.stopPropagation();if(!inf)return;var p2=aiEl('aiSlots');if(p2)p2.classList.remove('on');aiContinueSaved(n)};
+}
+var ex=document.createElement('button');ex.className='btn ai-slot-sub';ex.textContent='导出';ex.disabled=!inf;
+ex.onclick=function(e){e.stopPropagation();aiSlotExport(n)};
+var im=document.createElement('button');im.className='btn ai-slot-sub';im.textContent='导入';
+im.onclick=function(e){e.stopPropagation();aiSlotImport(n)};
+acts.appendChild(main);acts.appendChild(ex);acts.appendChild(im);
+row.appendChild(head);row.appendChild(body);row.appendChild(acts);
+box.appendChild(row);
+})(n)}
+}
+function aiSlotDoSave(n){
+var inf=aiSlotInfo(n);
+if(inf&&aiSlotArm!==n){aiSlotArm=n;aiRenderSlots();aiToast('存档位 '+n+' 已有存档，再点一次确认覆盖',1);return}
+aiSlotArm=0;
+aiSlotSet(n);
+aiSave();
+aiRenderSlots();
+aiToast('已存入存档位 '+n);
+}
+function aiSlotExport(n){
+var raw=aiSlotRaw(n);if(!raw){aiToast('这个存档位是空的',1);return}
+var inf=aiSlotInfo(n);
+try{
+var blob=new Blob([raw],{type:'application/json'});
+var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='学院路物语-存档'+n+'-'+(inf?inf.pn:'')+'.json';
+document.body.appendChild(a);a.click();
+setTimeout(function(){try{URL.revokeObjectURL(a.href);a.remove()}catch(e){}},500);
+aiToast('存档位 '+n+' 已导出');
+}catch(e){aiToast('导出失败了',1)}
+}
+var aiImportSlot=0;
+function aiSlotImport(n){
+aiImportSlot=n;
+var f=aiEl('aiImportFile');if(!f)return;
+f.value='';f.click();
+}
+function aiSlotImportFile(file){
+var n=aiImportSlot;if(!n||!file)return;
+var rd=new FileReader();
+rd.onload=function(){
+try{
+var obj=JSON.parse(String(rd.result||''));
+if(!obj||typeof obj!=='object'||!obj.state||typeof obj.state!=='object')throw new Error('bad');
+localStorage.setItem(aiSlotKey(n),JSON.stringify(obj));
+if(!aiLoad(n))throw new Error('bad2');
+aiRenderSlots();
+aiToast('已导入到存档位 '+n);
+}catch(e){aiToast('导入失败：这不是有效的存档文件',1)}
+};
+rd.onerror=function(){aiToast('导入失败：读不到这个文件',1)};
+rd.readAsText(file);
+}
+function aiContinueSaved(n){
+var s=null;
+if(n>=1&&n<=4){s=aiLoad(n);if(s)aiSlotSet(n)}
+if(!s){s=aiLoad();if(!s){var _lt=aiSlotLatest();if(_lt){s=aiLoad(_lt);if(s)aiSlotSet(_lt)}}}
+if(!s){aiToast('没有找到 AI 存档',1);return}
 /* 续档先把标题拿掉（和 sGo 一样）：不然 #title 还盖在舞台上（.scr z-40），
    重播的台词点不动、选项出不来；aiSyncPotionBtn 也会因为 titleOn 而把药水按钮藏起来。
    #bCont 直达续档时就卡在这里。三种续档入口（#bCont/#aiContinue/mLoad）都走这里，一处修全覆盖。 */
@@ -2814,7 +2913,7 @@ window.XYL_AI.achCount=aiAchCount;
    用 getter 让它每次都现算，静态数字会和面板对不上。 */
 try{Object.defineProperty(window.XYL_AI,'achTotal',{get:function(){return AI_ACH.length+aiCustomAchList().length},configurable:true})}catch(e){window.XYL_AI.achTotal=AI_ACH.length}
 window.XYL_AI.potion=aiPotion;
-window.XYL_AI.hasSave=function(){return !!aiLoad()};
+window.XYL_AI.hasSave=function(){return !!aiSlotLatest()};
 window.XYL_AI.exportSave=aiExportSave;
 window.XYL_AI.continueFromTitle=function(){aiContinueSaved()};
 window.XYL_AI.renderAch=aiRenderAch;
@@ -2899,7 +2998,9 @@ if(inp)inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventD
 /* 底栏统一菜单里的 CG / 记录 / 道具：转给输入行里隐藏的原按钮（保持原有行为） */
 [['mCG','aiGalBtn'],['mSpr','aiSprBtn'],['mPlot','aiPlotBtn'],['mItems','aiItemsBtn']].forEach(function(p){var m=aiEl(p[0]);if(m)m.onclick=function(e){if(e)e.stopPropagation();var t=aiEl(p[1]);if(t)t.click()}});
 var sv=aiEl('aiSaveBtn');
-if(sv)sv.onclick=function(e){e.stopPropagation();aiSave();aiToast('AI 存档已保存')};
+if(sv)sv.onclick=function(e){e.stopPropagation();aiOpenSlots('save')};
+var impF=aiEl('aiImportFile');
+if(impF)impF.onchange=function(){if(impF.files&&impF.files[0])aiSlotImportFile(impF.files[0])};
 var gb=aiEl('aiGalBtn');
 if(gb)gb.onclick=function(e){e.stopPropagation();aiRenderGal();aiEl('aiGal').classList.add('on')};
 var sb2=aiEl('aiSprBtn');

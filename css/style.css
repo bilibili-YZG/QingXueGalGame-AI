@@ -839,3 +839,11 @@ body{background:#0c0a1a;color:var(--paper);font-family:var(--f-ui);overflow:hidd
 #imgZoom.on{display:flex}
 #imgZoom img{max-width:96vw;max-height:92vh;object-fit:contain;border-radius:10px;box-shadow:0 8px 40px rgba(0,0,0,.6)}
 #imgZoom .imgZoomHint{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);font:15px var(--f-ui);color:rgba(233,227,255,.75);background:rgba(28,22,56,.7);padding:5px 14px;border-radius:999px}
+.ai-slot-row{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:10px 14px;margin:8px 0;flex-wrap:wrap}
+.ai-slot-head{font-weight:700;white-space:nowrap}
+.ai-slot-cur{background:#b9a9ff;color:#1c1638;border-radius:8px;padding:1px 7px;font-size:12px;margin-left:4px}
+.ai-slot-body{flex:1;font-size:14px;line-height:1.5;opacity:.92;min-width:180px}
+.ai-slot-time{opacity:.65;font-size:12px}
+.ai-slot-empty{opacity:.55}
+.ai-slot-acts{display:flex;gap:6px}
+.ai-slot-main,.ai-slot-sub{white-space:nowrap}
