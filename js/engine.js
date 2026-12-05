@@ -6,7 +6,7 @@ var TRK_ZH={Upbeat1:'明快日常一',Upbeat2:'明快日常二',Upbeat3:'活力'
 /* 素材版本号 XYL_BUILD：由 tools/gen-precache.js 按 precache 版本自动盖戳（脚本算哈希时把这一行按空值归一化，不会自引用）。
    本地素材 URL 统一经 assetV 带上 ?v=<版本>：同名文件换了内容、版本一变就是新地址，浏览器 HTTP 缓存里的旧图自然作废；
    版本为空（没盖戳）时不加参数，和旧行为一致。外链 / data / blob 不动。 */
-var XYL_BUILD='201eec5ae9';
+var XYL_BUILD='0cbbc63a66';
 function assetV(u){if(!u||typeof u!=='string')return u;if(/^(https?:)?\/\//.test(u)||u.indexOf('data:')===0||u.indexOf('blob:')===0)return u;if(!XYL_BUILD)return u;return u+(u.indexOf('?')<0?'?v=':'&v=')+XYL_BUILD}
 window.assetV=assetV;
 function img(n){if(ASSETS&&ASSETS[n])return assetV(ASSETS[n]);if(n==='tsall')return assetV('assets/bg/tsall.png');var d=n.indexOf('spr_')===0?'sprites':n.indexOf('cg_')===0?'cg':'bg';return assetV('assets/'+d+'/'+n+'.webp')}
@@ -215,6 +215,10 @@ function slotBase(id){if(!id)return id;if(id==='C')return 'cyj';if(id==='playerx
 var CAS_NPC={gp:1,hu:1,dean:1,zyj:1,lg:1,msh:1};
 function slotFile(slot){
   if(!slot)return null;
+  if(slot.id==='player'&&typeof V!=='undefined'&&V&&V.roleplayChar){ /* 扮演模式：主角槽位显示所扮角色本人的立绘（原版，不带性转） */
+    if(V.roleplayChar==='cyj')return sprName('b',slot.o||'sch',slot.e||'nrm');
+    slot={id:V.roleplayChar,e:slot.e,o:slot.o,g:slot.g};
+  }
   if(slot.id==='cyj')return sprName(V.sex,slot.o||'sch',slot.e||'nrm');
   if(slot.id==='player'){var _psw=V.swp&&V.swp.player;var px=(_psw===true||(_psw===undefined&&V.pg==='f'))?'x':'';var o=slot.o||'cas';var _tr=[slot.e,'nrm'];for(var _i=0;_i<_tr.length;_i++){var _n='spr_player'+px+'_'+o+'_'+_tr[_i];if(!NBAD[_n])return _n}return 'spr_player'+px+'_'+o+'_nrm'}
   if(slot.id==='wyx'){var _wo=slot.o==='opn'?'opn':'sch';var _wsw=(V.swp&&V.swp.wyx)?'x':'';var _wtr=[slot.e,'nrm','hap'];for(var _wi=0;_wi<_wtr.length;_wi++){var _wn='spr_wyx'+_wsw+'_'+_wo+'_'+_wtr[_wi];if(!NBAD[_wn])return _wn}return 'spr_wyx'+_wsw+'_'+_wo+'_nrm'}
@@ -356,7 +360,6 @@ window.XYL_AI={
   },
   setAffOther:function(id,nv){AIAFF[id]=Math.max((V&&V.villain)?-80:-16,Math.min(aiAffCaps[id]||72,nv));updHud()},
   setAffCap:function(id,cap){aiAffCaps[id]=cap}, /* setAffectionCap：调单人好感上限（40~100） */
-  setCloseUp:function(side){stage.classList.remove('closeup','closeup-l','closeup-r');if(side==='l')stage.classList.add('closeup-l');else if(side==='r')stage.classList.add('closeup-r')}, /* closeUp：特写指定角色的脸部，其他人隐藏；side 是 'l'/'r'，null 关掉 */
   getAff:function(id){return id==='cyj'?(V.aff||0):(AIAFF[id]||0)},
   initV:function(o){V=Object.assign({},o);updHud()},
   setSprite:function(id,e,side,outfit,ghost){if(id==='player'&&V&&V.villain)return; /* 反派线：主角立绘绝不出现（无论主角立绘开关开没开） */side=(side==='r')?'r':'l';var s={id:id,e:e||'nrm'};if((id==='cyj'||id==='player'||id==='wyx'||id==='zny')&&outfit)s.o=outfit;if(ghost)s.g=1; /* 虚影：被提到的人露脸用，半透明去色，一眼看出不在场 */var _o=side==='r'?'l':'r';if(cur.slots[_o]&&slotBase(cur.slots[_o].id)===slotBase(id)){cur.slots[_o]=null;hideSlot(_o)} /* 同一个人不能同时占两边：写新边前先清掉另一边的同一个人（换边/性转代号时旧边会残留，两边同时显示同一张立绘），按基础代号比 */cur.slots[side]=s;showSlot(side)},
@@ -438,6 +441,7 @@ function renderAffTabs(){
   tabs.innerHTML='';
   var pin=hudPinGet();
   AFF_TABS.forEach(function(tid){
+    if(typeof V!=='undefined'&&V&&V.roleplayChar&&tid===V.roleplayChar)return; /* 扮演模式：自己没有好感页签 */
     var w=document.createElement('span');w.className='aff-tab';
     var b=document.createElement('button');b.setAttribute('data-aff',tid);b.textContent=tid==='cyj'?'常一江':(NPN[tid]||tid);
     if(tid===affTab)b.classList.add('on');
@@ -451,6 +455,7 @@ function renderAffTabs(){
 }
 function renderAff(){
   if(!affTab)affTab=topAffId(); /* 好感页默认页签：好感最高的人 */
+  if(typeof V!=='undefined'&&V&&V.roleplayChar&&affTab===V.roleplayChar)affTab=AFF_TABS.filter(function(t){return t!==V.roleplayChar})[0]; /* 扮演模式：默认页签不能是自己 */
   var id=affTab, isMain=id==='cyj';
   var name=isMain?'常一江':NPN[id];
   var a=isMain?(V.aff||0):(window.XYL_AI&&XYL_AI.getAff?XYL_AI.getAff(id):0);
@@ -548,7 +553,7 @@ function toTitle(){
   if(window.XYL_AI&&typeof window.XYL_AI._syncHidden==='function')window.XYL_AI._syncHidden(false);
   hideScr();$('box').classList.remove('on');$('menu').classList.remove('on');$('chs').classList.remove('on');cur.slots={l:null,r:null};hideSlot('l');hideSlot('r');$('hud').classList.remove('on');$('endc').classList.remove('on');
   setWeather('clear','noon'); /* 回标题：天气粒子与时间滤镜清掉，别留在标题画面上（续档时 aiApplyStateToEngine 会按存档重新盖上） */
-  stage.classList.remove('closeup','closeup-l','closeup-r'); /* 回标题：特写也清掉，别留在标题画面上 */
+  
   setBg('07_school_gate_sakura');$('title').classList.add('on');refreshTitle();
   if(aud){fadeOut(aud);aud=null;audN=''}
   playBgm('Healing2');

@@ -154,7 +154,7 @@ var lines=[];
    校验通过的 actions 挂在拆分后的第一片上（同一句话拆成两片时只执行一次）。 */
 var AI_LINE_ACTION_MAX=4;
 var AI_LINE_ACTION_FORBIDDEN={speak:1,narrate:1,endGame:1};
-var AI_LINE_ACTION_NEED={switchScene:['background'],switchMusic:['bgm'],switchSprite:['id'],hideSprite:['id'],addAffection:['id','delta'],giveItem:['name'],showItem:[],giveOptions:['options'],generateCG:['prompt'],showCG:['nameOrUrl'],sendPhoneMessage:['from','text'],setRelationship:['id','stage'],setAffectionCap:['id','cap'],closeUp:[],showChapter:['title'],unlockAchievement:['id'],playSound:['name'],playEffect:['name'],setPromise:['who','what','when'],cancelPromise:['id'],setTime:[],addAchievement:['name','desc'],removeItem:[],setFlag:['key']};
+var AI_LINE_ACTION_NEED={switchScene:['background'],switchMusic:['bgm'],switchSprite:['id'],hideSprite:['id'],addAffection:['id','delta'],giveItem:['name'],showItem:[],giveOptions:['options'],generateCG:['prompt'],showCG:['nameOrUrl'],sendPhoneMessage:['from','text'],setRelationship:['id','stage'],setAffectionCap:['id','cap'],showChapter:['title'],unlockAchievement:['id'],playSound:['name'],playEffect:['name'],setPromise:['who','what','when'],cancelPromise:['id'],setTime:[],addAchievement:['name','desc'],removeItem:[],setFlag:['key']};
 function aiValidateLineActions(rawActs){
 var out=[];
 if(!Array.isArray(rawActs))return out;
@@ -315,9 +315,9 @@ return '- '+t.name+'('+Object.keys(t.params).map(function(k){return k+': '+t.par
 }).join('\n');
 },
 /* ---- 系统提示词：身份 → 世界 → 人物 → 每回合收到什么 → 输出格式 → 工具 → 素材全目录 → 节奏与结局 → 禁忌 ---- */
-buildSystemPrompt:function(villain){
+buildSystemPrompt:function(villain,state){
 if(villain)return AI_ENGINE.buildVillainSystemPrompt(); /* 反派线走独立提示词，不再往正常提示词后面追加 */
-return AI_ENGINE.buildPromptLines(false);
+return AI_ENGINE.buildPromptLines(false, state?state.roleplay:null);
 },
 /* ---- 反派线独立系统提示词：自成一体，能独立用。通用规则与正常版共用同一份
    组装（buildPromptLines），反派专属规则只在这里；正常版里一个字都不提反派。 ---- */
@@ -327,7 +327,7 @@ return AI_ENGINE.buildPromptLines(true);
 /* ---- 提示词组装（内部共用）：villain=false 正常版，villain=true 反派版。
    两版的通用段落只写一份，改一处两处都生效，不会改叉；反派版不含正常线专属段落
    （药水/变性、角色锁、开局生成），正常版不含任何反派段落。 ---- */
-buildPromptLines:function(villain){
+buildPromptLines:function(villain,roleplayId){
 var L=[];
 L.push('【〇、硬规则（先读这里；每回合都必须做到，漏了就是错）】');
 L.push('1. 画面只能靠工具变，写台词不会变：想让谁出现在画面上，必须在 actions 里调 switchSprite；光写“李佳瑜走了进来”她不会出现。');
@@ -357,6 +357,12 @@ L.push('基调：'+AI_SETTING.tone);
 L.push('');
 L.push('【三、人物（说话必须按人设，不许串）】');
 L.push(villain?'注意：玩家就是主角 🗡️，是本校高二(4)班的学生，在本校读书已久，不是转学生、不是新生；所有人称呼主角只用 🗡️，不用玩家起的名字（见第三节铁律）。主角是男性，锁定男性。李佳瑜是班长。写 🗡️ 和 🐴 的关系时按第三节的恋人口径走，称呼和代词不要弄错；好感与结局按反派线规则走（第三节）。':'注意：玩家（P）就是主角，是转学生；常一江是玩家的同桌（不是转学生）；李佳瑜是班长（不是同桌）。玩家的名字和性别每回合在【玩家】里给出，其他人称呼玩家用那个名字。玩家性别见【玩家】：写恋爱、告白情节时按玩家的性别和已建立的关系写，称呼和代词不要弄错；好感与结局规则对男女玩家相同。');
+if(!villain&&roleplayId&&typeof CHARACTERS!=='undefined'&&CHARACTERS[roleplayId]){ /* 扮演模式覆盖段：本局玩家就是这个角色本人，上面和下面凡是"转校生主角"的说法都不适用 */
+var _rp=CHARACTERS[roleplayId];
+L.push('【扮演模式·最高优先】本局玩家扮演的就是 '+_rp.name+'（代号 '+roleplayId+'，'+_rp.role+'，'+_rp.gender+'）本人，不是转校生——本局根本没有转校生这个人。本提示词里凡是说"主角是转学生""主角只写外貌、不写性格""主角性别开局自定、可以变性""主角的男女版外貌"的话，本局统统不适用，一律以本段为准。');
+L.push('写主角时就按 '+_rp.name+' 本人写：外貌、性格、说话方式全部照角色表里他/她那一条来（性格和口癖都是他/她自己的，不是空白主角）；其他人都是认识他/她已久的老同学、熟人，按原设关系跟他/她相处（同班的同班、好友的好友、师生的师生），绝不能把他/她当刚转学来的新同学。');
+L.push('铁律：'+_rp.name+' 就是主角本人（说话人代号用 P/player），绝不能再作为 NPC 出现——不许让他/她用自己的代号 '+roleplayId+' 说话、上台、发短信，也不许写出"另一个 '+_rp.name+'"；素材目录里 player 那组主角立绘本局不用，他/她上台只走 player（立绘就是他/她本人，开没开看每回合【主角立绘】）。他/她的性别锁定为原本的'+_rp.gender+'，药水对主角无效、绝不能给主角变性（对别人照常）。好感、关系、约定照常走：别人对主角的好感就是对 '+_rp.name+' 的好感。');
+}
 L.push('- 主角（代号 P，你，玩家）：只写外貌，不写性格（性格由玩家的选择决定）。外貌：男版短黑发（碎发），浓眉，不戴眼镜，米色卫衣（兜帽边有小花刺绣、棕色抽绳带坠子，单肩包背带）；女版银白长卷发双马尾、猫耳（尖耳、内侧白毛、黑蝴蝶结）、颈上铃铛项圈，水手服（白色上衣、深色水手领、红色大蝴蝶结）。性别由开局自定。');
 Object.keys(CHARACTERS).forEach(function(id){
 if(id==='player')return;
@@ -442,7 +448,6 @@ L.push('- 好感度：常一江与十六位同学（李佳瑜、杨小焜、刘�
 L.push('- 短信：sendPhoneMessage 让一个已出场的角色给玩家发一条短信（from 是发信人代号，必须是已经出场的人；text 50 字内；每回合最多 1 条；玩家不能发，李主任不给学生发短信）。短信会弹在手机界面上，也进手机历史和剧情记录。只在剧情需要时用（角色私下说句话、发来一句留言、约时间地点），别每回合都发，别让没露过面的人突然发消息。');
 L.push('- 关系阶段：setRelationship 只能一次升一档（同学→朋友→暧昧→恋人），跳级或降级都会被拒绝。关系阶段存在存档里，好感页会显示，每回合的上下文也会告诉你；它只是展示和参考，结局看玩家实际追了谁、谁的好感最高。');
 L.push('- 好感上限：setAffectionCap 调某个人的好感上限（只能 40~100 的整数，默认 72，下限一直是 '+(villain?"-80":"-16")+')，每人每局最多调 2 次。addAffection 会按新上限截断；好感页和上下文会显示每个人当前上限。');
-L.push('- 特写：closeUp({id}) 把指定角色的脸部切成特写，其他在场的人暂时隐藏（比如 closeUp({id:"ljy"}) 特写李佳瑜）；只在需要强调某个表情反应的时刻用，用完就调 closeUp({on:false}) 关掉；不填 id 时默认特写左槽位的人。切立绘、撤下立绘或换场景时特写会自动恢复正常，别一直开着。');
 L.push('- 章节卡：showChapter 弹一张全屏章节标题卡（点一下继续），title 20 字内，空的会报错。只在场景或时间大转折时用（新的一天、换了大篇章），别每回合都弹；章节名会记进存档的章节列表。');
 L.push('- 成就：unlockAchievement 只能解锁已有的 8 个 AI 成就之一（ai_first/ai_10/ai_30/ai_heart/ai_cg/ai_end/ai_free/ai_3char），每回合最多解锁 1 个，两次 AI 解锁至少隔 5 回合（【成就】会告诉你冷却还差几回合），已经解锁过的重复调会被忽略（不占次数、不刷新冷却），别重复调。别为刷成就硬编剧情：只在剧情里真的达成了再解锁；程序自动解锁的不受这些限制。');
 L.push('- 音效：playSound 放一个音效，name 只能是白名单里的 19 个（tick/click/pop/pick/heart/down/zap/thump/flash/magic/friend/hit/miss/ach/end/sad/bell/whoosh/rain），每回合最多 2 次。音效-场景对照：bell=上课铃/下课铃、rain=雨声、flash=雷声/闪光、magic=神秘/超自然、heart=心动、thump=心跳/撞击、whoosh=转场、pop=冒出、zap=惊吓/电流、sad=伤感、end=结局、friend=友情、hit=击中、miss=失落、down=低落、pick=选中、click=点击、tick=滴答。音效跟随主音量/静音设置，静音时不响；不要为放音效硬编剧情。');
@@ -539,7 +544,7 @@ var logs={};
 /* 角色锁：消失的角色直接从列表里去掉；其余被锁的在条目末尾追加标注 */
 var _isGone=function(id){if(typeof aiIsGone==='function')return aiIsGone(state,id);if(id==='player')return false;var _c=state.charLock&&state.charLock[id];return !!(_c&&_c.pre&&_c.post)};
 var _lockOf=function(id){if(typeof aiLockOf==='function')return aiLockOf(state,id);var _c=state.charLock&&state.charLock[id];return {pre:!!(_c&&_c.pre),post:!!(_c&&_c.post)}};
-var parts=order.filter(function(id){return !_isGone(id)}).map(function(id){
+var parts=order.filter(function(id){return !_isGone(id)&&id!==state.roleplay}).map(function(id){ /* 扮演模式：本人就是 player 那一条，不再单列 */
 var name=AI_ENGINE.nameOf(id);
 var orig=id==='cyj'?'男':(id==='player'?((state.pg==='f')?'女':'男'):((typeof CHARACTERS!=='undefined'&&CHARACTERS[id])?CHARACTERS[id].gender:'男'));
 var now=AI_ENGINE.genderNow(state,id);
@@ -564,6 +569,7 @@ buildAiContext:function(state,playerAction){
 var L=[],turn=state.turn||0,nm=AI_ENGINE.nameOf;
 var pg=state.pg==='f'?'女生':'男生';
 if(state.villain)L.push('【玩家】你是 🗡️（反派线主角代号），男生。旁白里用“你”，别人叫你只用 🗡️，不许叫你起的名字（起的名字只是触发反派线的暗号，不是你的称呼）。');
+else if(state.roleplay&&typeof CHARACTERS!=='undefined'&&CHARACTERS[state.roleplay])L.push('【玩家】你就是 '+CHARACTERS[state.roleplay].name+'（'+CHARACTERS[state.roleplay].role+'，'+pg+'），本来就在这所学校读书，不是转学生；本局没有转校生这个人。旁白里用“你”，别人叫你就用这个名字，按老熟人跟你相处。');
 else L.push('【玩家】名字“'+(state.pn||'你')+'”，'+pg+'。旁白里用“你”，别人叫玩家用这个名字。');
 if(state.villain)L.push('【反派线】本局是反派线：你是反派小组的 🗡️，小组成员：🐴（首脑）、郑老师（执行者）、刘老师（随从）。最大敌人是学生会（会长王子文），学生会反击的主力是张奥博，他和🐴之间有一些隐秘的仇恨、在反派线里复仇；走向是霸凌全校、死磕学生会。药水全部失效，任何人都不能变性；主角不上台。好感：所有人开局 -20，只减不增，下限 -80。🐴要经常出场、出来猖一点，和任何人都能互动，别让她一直躲着；其他同学、老师也要经常出场，别整局只有郑老师、刘老师在场。');
 L.push('【开局】'+String(state.openingText||'（本局没有开局文本）').replace(/\s*\n\s*/g,' ')+'。（随机种子 '+(state.seed||'')+'）');
@@ -584,7 +590,7 @@ var ids=Object.keys(state.aff||{});
 /* 好感度：常一江 + 十六位同学全列出来（没出场也是 0），常爷爷、胡老师、李主任没有好感度；角色锁里消失的人不列。 */
 var _isGone=function(id){if(typeof aiIsGone==='function')return aiIsGone(state,id);if(id==='player')return false;var _c=state.charLock&&state.charLock[id];return !!(_c&&_c.pre&&_c.post)};
 var _affIds=(typeof AI_ROMANCE!=='undefined')?AI_ROMANCE:['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy','wym','lsr','tqz','wzw','zab','gmx','wyx','wmh','lyh'];
-_affIds=_affIds.filter(function(id){return !_isGone(id)});
+_affIds=_affIds.filter(function(id){return !_isGone(id)&&id!==state.roleplay}); /* 扮演模式：自己不在好感名单里 */
 var _capOf=(typeof aiAffCapOf==='function')?aiAffCapOf:function(st,id){return (st&&st.affCap&&typeof st.affCap[id]==='number')?st.affCap[id]:72};
 var affs=_affIds.map(function(id){return nm(id)+' '+((state.aff&&state.aff[id])||0)+' / '+_capOf(state,id)}).join('，');
 L.push('【好感度】'+affs+'。好感决定语气和结局：<0 冷淡，0~15 生疏，16~33 熟络，34~49 亲近，≥50 心动（心动只看数值，不看上限）。');
@@ -594,8 +600,8 @@ L.push('【关系】'+_affIds.map(function(id){return nm(id)+'：'+_relOf(state,
 /* 在场立绘：左右两个一样大的槽位，按上场顺序列（左/右 + 名字 + 表情 + 服装）；常一江只是其中一位，没有中央大位。 */
 var _slots=(typeof aiSlots==='function'?aiSlots(state):(state.slots||[]));
 var _cyOx={sch:'校服',rst:'运动服',cas:'便服（男：米色卫衣旧画；女：淡紫卫衣）',cas2:'便服（黑色卫衣）',jul:'朱丽叶戏服',mad:'男娘装'};
-var _slotTxt=_slots.length?_slots.map(function(s){var _o=s.id==='cyj'?'男':(s.id==='player'?((state.pg==='f')?'女':'男'):((typeof CHARACTERS!=='undefined'&&CHARACTERS[s.id])?CHARACTERS[s.id].gender:'男'));return (s.side==='r'?'右':'左')+nm(s.id)+' '+s.e+(s.id==='cyj'?'（'+(_cyOx[s.o]||'校服')+'）':(s.id==='player'?'（便服）':(s.id==='wyx'?(s.o==='opn'?'（摘口罩）':'（戴口罩）'):(s.id==='zny'&&s.o==='cas'?'（便服）':''))))+(AI_ENGINE.genderNow(state,s.id)!==_o?'（性转）':'')+(s.g?'（虚影：不在场，只是被提到时露脸，别把他当在场的人）':'')}).join('、'):'（没人在场）'; /* （性转）按“现在性别≠本来性别”算，别直接看 swp——主角开局选女时 swp.player 本来就是 true，不是性转 */
-L.push('【当前画面】场景“'+(state.scene||'未定')+'”；背景 '+(state.bg||'未定')+'；音乐 '+(state.bgm||'无')+'；在场立绘：'+_slotTxt+'。已生成 CG '+(state.cgCount||0)+' 张。'+(typeof state.closeUp==='string'&&state.closeUp?('（特写开着：'+nm(state.closeUp)+'的脸部特写，其他人隐藏，用完记得关。）'):'')+(state.fxbw?'（黑白滤镜开着：画面是黑白的，回忆/闪回进行中，结束记得调 bwoff 关掉。）':'')+(state.fxbars?'（电影黑边开着：上下有黑条，郑重时刻进行中，结束记得调 barsoff 关掉。）':'')+(state.fxblood?'（血红暗角开着：画面边缘血红、压抑血腥，霸凌/威胁场面进行中，结束记得调 bloodoff 关掉。）':'')+(state.fxflicker?'（闪烁开着：画面明暗闪烁，让人不安，结束记得调 flickeroff 关掉。）':'')+(state.fxglitch?'（故障开着：画面 RGB 错位抖动，诡异，结束记得调 glitchoff 关掉。）':''));
+var _slotTxt=_slots.length?_slots.map(function(s){var _o=s.id==='cyj'?'男':(s.id==='player'?((state.pg==='f')?'女':'男'):((typeof CHARACTERS!=='undefined'&&CHARACTERS[s.id])?CHARACTERS[s.id].gender:'男'));return (s.side==='r'?'右':'左')+nm(s.id)+' '+s.e+(s.id==='cyj'?'（'+(_cyOx[s.o]||'校服')+'）':(s.id==='player'?(state.roleplay?'（你本人）':'（便服）'):(s.id==='wyx'?(s.o==='opn'?'（摘口罩）':'（戴口罩）'):(s.id==='zny'&&s.o==='cas'?'（便服）':''))))+(AI_ENGINE.genderNow(state,s.id)!==_o?'（性转）':'')+(s.g?'（虚影：不在场，只是被提到时露脸，别把他当在场的人）':'')}).join('、'):'（没人在场）'; /* （性转）按“现在性别≠本来性别”算，别直接看 swp——主角开局选女时 swp.player 本来就是 true，不是性转 */
+L.push('【当前画面】场景“'+(state.scene||'未定')+'”；背景 '+(state.bg||'未定')+'；音乐 '+(state.bgm||'无')+'；在场立绘：'+_slotTxt+'。已生成 CG '+(state.cgCount||0)+' 张。'+(state.fxbw?'（黑白滤镜开着：画面是黑白的，回忆/闪回进行中，结束记得调 bwoff 关掉。）':'')+(state.fxbars?'（电影黑边开着：上下有黑条，郑重时刻进行中，结束记得调 barsoff 关掉。）':'')+(state.fxblood?'（血红暗角开着：画面边缘血红、压抑血腥，霸凌/威胁场面进行中，结束记得调 bloodoff 关掉。）':'')+(state.fxflicker?'（闪烁开着：画面明暗闪烁，让人不安，结束记得调 flickeroff 关掉。）':'')+(state.fxglitch?'（故障开着：画面 RGB 错位抖动，诡异，结束记得调 glitchoff 关掉。）':''));
 /* 天气时间：每回合告诉 AI 当前天气时间，换场景时保持，旧存档缺字段时默认晴朗·正午 */
 var _wn=(typeof AI_WEATHER_N!=='undefined')?AI_WEATHER_N:{clear:'晴朗',rain:'下雨',snow:'下雪',petals:'花瓣飘落',none:'无天气效果'};
 var _tn=(typeof AI_TIME_N!=='undefined')?AI_TIME_N:{morning:'清晨',noon:'正午',sunset:'黄昏',night:'夜晚'};
@@ -617,7 +623,8 @@ L.push('【当前时间】'+_gm+'月'+_gd2+'日 周'+_gw+' '+_tn[_ts2]+' '+_hm+'
 var _girl=(state.sex||'b')==='g';
 var swpIds=Object.keys(state.swp||{}).filter(function(k){return state.swp[k]});
 var _pGirl=AI_ENGINE.genderNow(state,'player')==='女';
-L.push('【主角状态】主角（你）当前是'+(_pGirl?'女生':'男生')+'，代词用“'+(_pGirl?'她':'他')+'”；立绘由程序按性别选'+(_pGirl?'女版（水手服）':'男版（米色卫衣）')+'。除非【近期事件】里出现新的“喝下药水”，否则绝不能变回'+(_pGirl?'男生':'女生')+'。'+(state.villain?'反派线：主角立绘不出现，不要对 player 调 switchSprite；主角锁定男性，药水全部失效，绝不能变性。':''));
+if(state.roleplay&&typeof CHARACTERS!=='undefined'&&CHARACTERS[state.roleplay])L.push('【主角状态】你就是 '+CHARACTERS[state.roleplay].name+'，'+CHARACTERS[state.roleplay].gender+'，性别锁定为原本性别，药水对你无效、绝不能变性；你上台时立绘就是你本人的样子（走 player 槽位）。');
+else L.push('【主角状态】主角（你）当前是'+(_pGirl?'女生':'男生')+'，代词用“'+(_pGirl?'她':'他')+'”；立绘由程序按性别选'+(_pGirl?'女版（水手服）':'男版（米色卫衣）')+'。除非【近期事件】里出现新的“喝下药水”，否则绝不能变回'+(_pGirl?'男生':'女生')+'。'+(state.villain?'反派线：主角立绘不出现，不要对 player 调 switchSprite；主角锁定男性，药水全部失效，绝不能变性。':''));
 if(!(typeof aiPlayerSprOn==='function'&&aiPlayerSprOn()))L.push('【主角立绘】已关闭（设置 › 画面 › 主角立绘，默认不显示）：主角不上台，不要对 player 调 switchSprite，调了也不会执行；主角的台词照常写。');
 L.push('【常一江状态】常一江当前是'+(_girl?'女生（喝药水变的）':'男生')+'，代词用“'+(_girl?'她':'他')+'”，别人也要用'+(_girl?'“她/小姐姐/女生”':'“他/男生”')+'称呼；立绘由程序按性别选'+(_girl?'女版':'男版')+'。除非【近期事件】里出现新的“喝下药水”，否则绝不能变回'+(_girl?'男生':'女生')+'。'+(swpIds.length?'当前性转中的人：'+swpIds.map(nm).join('、')+'。':''));
 /* 角色锁：只有 state.charLock 里确实有锁时才加这一段，没有锁就不加；反派线直接不加（角色锁全封禁，旧存档残留也不发）。
@@ -687,7 +694,7 @@ L.push('【故事至今】（你每回合写的 memo，旧情节、承诺、伏�
 /* 尚未登场的角色：用 met（switchSprite 过的）+ 好感表 + 开局在场角色 判断 */
 var met={};Object.keys(state.met||{}).forEach(function(k){met[k]=1});ids.forEach(function(k){met[k]=1});
 var op=(state.openingObj&&state.openingObj.chars)||[];op.forEach(function(k){met[k]=1});
-var unmet=Object.keys(CHARACTERS).filter(function(k){return k!=='player'&&!met[k]&&!_isGone(k)&&!(k==='msh'&&!state.villain)}).map(function(k){return CHARACTERS[k].name+'（'+k+'）'}); /* 角色锁里消失的人不列入尚未登场；🐴只在反派线出现，正常线不列 */
+var unmet=Object.keys(CHARACTERS).filter(function(k){return k!=='player'&&k!==state.roleplay&&!met[k]&&!_isGone(k)&&!(k==='msh'&&!state.villain)}).map(function(k){return CHARACTERS[k].name+'（'+k+'）'}); /* 角色锁里消失的人不列入尚未登场；🐴只在反派线出现，正常线不列；扮演中的人就是玩家本人，也不列 */
 L.push('【尚未登场】'+(unmet.length?unmet.join('、')+'。适合时让他们自然出场，别让全程只有一两个人。':'所有角色都已出场。'));
 var recent=(state.history||[]).slice(-2).map(function(h){
 var txt='';
@@ -845,10 +852,10 @@ return {turn:obj,warns:warns};
 /* ---- 开局生成：让 AI 现编一个全新开局（不是从 12 个固定开局里抽）----
    buildOpeningMessages 返回 [system, user]，user 里带【开局生成】标记（e2e 靠它区分开局请求和回合请求）。
    parseOpening 校验后返回 {opening, warns}；不合法返回 {opening:null, warns}，调用方兜底用固定开局。 */
-buildOpeningMessages:function(goneIds){
+buildOpeningMessages:function(goneIds,roleplayId){
 goneIds=Array.isArray(goneIds)?goneIds:[]; /* 角色锁：本局已锁定消失的角色 id 列表（可选，默认空） */
 var places=AI_BG_NAMES.join('、');
-var chars=Object.keys(CHARACTERS).filter(function(k){return k!=='player'&&k!=='msh'}).map(function(k){return CHARACTERS[k].name+'（'+k+'）'}).join('、'); /* 🐴只在反派线出现，开局生成（正常线）里不列 */
+var chars=Object.keys(CHARACTERS).filter(function(k){return k!=='player'&&k!=='msh'&&k!==roleplayId}).map(function(k){return CHARACTERS[k].name+'（'+k+'）'}).join('、'); /* 🐴只在反派线出现，开局生成（正常线）里不列；扮演中的人就是玩家本人，也不列 */
 /* 角色摘要：从 CHARACTERS 现场生成（名字、代号、当前外貌、关键性格/口癖），设定一改开局提示词自动跟着变，
    不会再过期。性转后的样子写在 states 里（比如赵鸣远性转后是银白长卷发双马尾兔耳），开局在场的是没变性前的样子，
    按当前外貌写；性转版在场时按 states 里的样子和当前性别写。 */
@@ -856,8 +863,8 @@ var summaries=Object.keys(CHARACTERS).filter(function(k){return k!=='player'&&k!
 var c=CHARACTERS[k];
 return c.name+'（'+k+'，'+c.role+'，'+c.gender+'）：外貌：'+(c.look||'')+'性格：'+(c.persona||'')+'说话风格：'+(c.speech||'')+(c.states?' 性转后：'+c.states:'');
 }).join('\n');
-return [{role:'system',content:AI_ENGINE.buildSystemPrompt()},
-{role:'user',content:'【开局生成】请编一个全新的开局，只输出一个严格 JSON 对象，不要 markdown 代码块，不要任何其他文字。格式：{"place":"背景代号","event":"开场事件（20~80 字）","hook":"生动的细节钩子（10~60 字）","chars":["在场角色代号", "……"]}。place 只能从这些背景里选：'+places+'。chars 只能从这些角色里选 1~3 个：'+chars+'。\n角色设定（按这个写，别按旧样子）：\n'+summaries+'\n要求：event 必须是正在发生的具体事（有人在做什么、出了什么小状况），不能只是氛围描写或“某天早上”这种空开场；hook 必须是一个具体的感官细节或一句台词，别写空话；chars 里选 1~3 个和开场事件有关的角色，不用默认常一江在场；在场的每个人都要有明确的在场理由，别硬凑；开场要带一个小冲突或小悬念（误会、突发小事、一个没解开的问题），别平铺直叙；禁止以天气描写、起床、迟到开场；别替玩家行动，只写场景和别人，留给玩家接。场景、人物组合、切入点都要和固定开局不一样，不要重复固定开局的桥段，也不要照搬经典桥段；只要开场，不要把整局故事编完，不要结局。'+(goneIds.length?'\n以下角色本局已锁定消失，开局里绝不能出现他们：'+goneIds.map(function(id){return (CHARACTERS[id]?CHARACTERS[id].name:id)}).join('、')+'。':'')}];
+return [{role:'system',content:AI_ENGINE.buildSystemPrompt(false,roleplayId?{roleplay:roleplayId}:null)},
+{role:'user',content:'【开局生成】请编一个全新的开局，只输出一个严格 JSON 对象，不要 markdown 代码块，不要任何其他文字。格式：{"place":"背景代号","event":"开场事件（20~80 字）","hook":"生动的细节钩子（10~60 字）","chars":["在场角色代号", "……"]}。place 只能从这些背景里选：'+places+'。chars 只能从这些角色里选 1~3 个：'+chars+'。\n角色设定（按这个写，别按旧样子）：\n'+summaries+'\n要求：event 必须是正在发生的具体事（有人在做什么、出了什么小状况），不能只是氛围描写或“某天早上”这种空开场；hook 必须是一个具体的感官细节或一句台词，别写空话；chars 里选 1~3 个和开场事件有关的角色，不用默认常一江在场；在场的每个人都要有明确的在场理由，别硬凑；开场要带一个小冲突或小悬念（误会、突发小事、一个没解开的问题），别平铺直叙；禁止以天气描写、起床、迟到开场；别替玩家行动，只写场景和别人，留给玩家接。场景、人物组合、切入点都要和固定开局不一样，不要重复固定开局的桥段，也不要照搬经典桥段；只要开场，不要把整局故事编完，不要结局。'+(goneIds.length?'\n以下角色本局已锁定消失，开局里绝不能出现他们：'+goneIds.map(function(id){return (CHARACTERS[id]?CHARACTERS[id].name:id)}).join('、')+'。':'')+(roleplayId&&CHARACTERS[roleplayId]?'\n本局玩家扮演的就是 '+CHARACTERS[roleplayId].name+' 本人（不是转校生，本局没有转校生）：开局事件要围绕 '+CHARACTERS[roleplayId].name+' 的日常来写，别人都是认识他/她已久的熟人；chars 里不要选 '+CHARACTERS[roleplayId].name+'（他/她就是玩家），event 里也不要把他/她写成在场的 NPC。':'')}];
 },
 parseOpening:function(raw){
 var warns=[];

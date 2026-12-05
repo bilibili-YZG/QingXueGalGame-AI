@@ -3,6 +3,16 @@
    img 放在 assets/announce/ 里；caption 是图下面配的一句话。想发公告时往数组最前面加一条（最新的在最上面）。
    没图的条目只写 caption，不写 img，渲染时会排成文字列表。 */
 var AI_ANNOUNCEMENTS=[
+{id:'a9', title:'v1.1 · 这次，换你来演', date:'2026-12-05', items:[
+{img:'assets/announce/v11-roleplay.png', caption:'线在你手里——这一局，你想成为谁？'},
+{caption:'v1.1 新功能「扮演模式」上线：开局时除了当原创转校生，还可以扮演任意一位现有角色。'},
+{caption:'· 选谁就是谁：名字、性别、性格、说话方式全按 TA 本人来，转校生在本局不存在，别人都按老熟人跟你相处；'},
+{caption:'· TA 不会再作为 NPC 出现；「主角立绘」开关打开时，上台的就是 TA 本人的立绘；'},
+{caption:'· 性别锁定为 TA 的原本性别，药水对你无效（对别人照常）；好感、关系、约定照常走。'},
+{caption:'顺手修的：约定销约时 AI 老报“没有这条约定”已修；强制生成 CG 改成生成完才恢复；立绘特写功能下线。'},
+{caption:'成为班长、会长、情报站，或者常爷爷——新的一局，从开局面板开始。'}
+]}
+,
 {id:'a8', title:'v1.0.1 · 修bug修bug', date:'2026-12-05', items:[
 {img:'assets/announce/v101-bugfix.png', caption:'凌晨 3:17，锐意修bug中。（图里这位不负责售后）'},
 {caption:'v1.0.1 是个小补丁：没什么新功能，就是修bug，修bug。'},

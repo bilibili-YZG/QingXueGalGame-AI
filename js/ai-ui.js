@@ -129,7 +129,7 @@ return '\n开场事件：'+(o.event||'')+'\n在场：'+names+'\n'+(o.hook||'');
 }
 /* ---- 新局 / 继续 ---- */
 function aiNewState(pn,pg,opening){
-return {v:1,pn:pn,pg:pg,sex:'b',villain:false,aff:{cyj:0,ljy:0,yxk:0,lxt:0,ctr:0,zny:0,zmy:0,zzy:0},rel:{},affCap:{},affCapCount:{},chapters:[],phoneMsgs:[],closeUp:null,fxbw:false,fxbars:false,fxblood:false,fxflicker:false,fxglitch:false,aiAchLastTurn:0,bg:'07_school_gate_sakura',bgm:'Upbeat1',weather:'clear',time:'morning',
+return {v:1,pn:pn,pg:pg,sex:'b',villain:false,roleplay:null, /* 扮演模式：选中的角色代号（null=原创转校生主角）；开局时 aiStartFromOpening 应用 */aff:{cyj:0,ljy:0,yxk:0,lxt:0,ctr:0,zny:0,zmy:0,zzy:0},rel:{},affCap:{},affCapCount:{},chapters:[],phoneMsgs:[],fxbw:false,fxbars:false,fxblood:false,fxflicker:false,fxglitch:false,aiAchLastTurn:0,bg:'07_school_gate_sakura',bgm:'Upbeat1',weather:'clear',time:'morning',
 gameDate:'2026-09-01',timeSlot:'morning',clockMin:480, /* 游戏内时钟：开局 2026-09-01（周二）早上 8:00；每回合自动走 15 分钟 */
 charLock:{}, /* 角色锁：{id:{pre,post}}，pre=锁原版（开局即性转、不可变回），post=锁性转版（不可变性），两版都锁=本局不存在；开局前在开局面板里设，aiStartFromOpening 时应用 */
 slots:[],hudPin:null, /* 左上角钉人：null = 没手动钉过，显示好感最高的人；手动钉过才存具体代号 */
@@ -172,8 +172,6 @@ if(!s.affCapCount)s.affCapCount={}; /* 旧存档没有上限调整次数时默�
 if(!Array.isArray(s.chapters))s.chapters=[]; /* 旧存档没有章节列表时补上 */
 if(!Array.isArray(s.phoneMsgs))s.phoneMsgs=[]; /* 旧存档没有手机消息时补上 */
 if(!Array.isArray(s.promises))s.promises=[]; /* 旧存档没有约定时补上 */
-if(s.closeUp===true)s.closeUp=null; /* 旧存档 closeUp 是 boolean true，不知道原来特写的是谁，重置为关 */
-if(typeof s.closeUp!=='string')s.closeUp=null; /* 旧存档没有特写状态时默认关（存角色代号或 null） */
 if(typeof s.villain!=='boolean')s.villain=false; /* 旧存档没有反派线标志时默认正常线 */
 if(typeof s.fxbw!=='boolean')s.fxbw=false; /* 旧存档没有黑白滤镜状态时默认关 */
 if(typeof s.fxbars!=='boolean')s.fxbars=false; /* 旧存档没有电影黑边状态时默认关 */
@@ -570,7 +568,7 @@ aiShowOptions(['重试','回到标题']);
 var cfg,sys,msgs;
 try{
 cfg=aiCfgGet('text');
-sys=AI_ENGINE.buildSystemPrompt(AIS&&AIS.villain); /* 反派线：系统提示词拼反派段，正常线一个字都不提 */
+sys=AI_ENGINE.buildSystemPrompt(AIS&&AIS.villain, AIS); /* 反派线：系统提示词拼反派段，正常线一个字都不提；带上 AIS 是为了扮演模式覆盖段 */
 msgs=[{role:'system',content:sys}];
 (AIS.history||[]).slice(-6).forEach(function(h){
 /* m18：只发精简版历史（台词+选项），不发完整 turnObj（含 actions、CG prompt、_plotResults 里的 base64 图） */
@@ -645,6 +643,9 @@ unlockAchievement:function(id){ /* AI 解锁成就：已解锁过的返回 alrea
 var g=aiAchGet();if(g[id])return {ok:true,already:true};aiAchUnlock(id);return {ok:true,already:false}},
 endGame:function(eid,ep){aiEndGame(eid,ep)}
 };
+/* 扮演模式：AI 若把主角本人的台词写成他自己的代号（speaker=所扮角色），统一改成 P——他就是玩家，
+   显示名字走 AIS.pn、上台走 player 槽位，也免得上台兜底把"本人"当 NPC 补上台。 */
+if(AIS.roleplay&&turn.lines)turn.lines.forEach(function(l){if(l&&l.kind==='speak'&&l.speaker&&(typeof aiBaseId==='function'?aiBaseId(l.speaker):l.speaker)===AIS.roleplay)l.speaker='P'});
 /* 说话人上台兜底：小模型长提示词下常漏调 switchSprite，台词播了人却不在台上。
    遍历本回合 lines 里所有 kind=speak 的说话人（旁白不占台，玩家 P 是视角人物不上台），
    凡是不在台上（aiSlotOf 查不到）且本回合 actions 里没有对他的 switchSprite 的，
@@ -1272,7 +1273,6 @@ if(r.text!==undefined)m.text=r.text; /* 短信内容 */
 if(r.options!==undefined)m.options=r.options; /* 中途选项的选项列表（剧情记录/上回合操作用） */
 if(r.stage!==undefined)m.stage=r.stage; /* 关系阶段变化后 */
 if(r.cap!==undefined)m.cap=r.cap; /* 好感上限新值 */
-if(r.on!==undefined)m.on=r.on; /* 特写开/关 */
 if(r.title!==undefined)m.title=r.title; /* 章节名 */
 if(r.chapter!==undefined)m.chapter=r.chapter; /* 第几章 */
 if(r.already!==undefined)m.already=r.already; /* 成就重复解锁 */
@@ -1318,7 +1318,6 @@ case 'showCG':return '展示 CG：'+(r.shown||'');
 case 'sendPhoneMessage':return '📱 短信：'+aiLineName(r.from)+'：'+(r.text||'');
 case 'setRelationship':return '关系：'+aiLineName(r.id)+' '+(r.from||'同学')+' → '+(r.stage||'');
 case 'setAffectionCap':return '好感上限：'+aiLineName(r.id)+' → '+r.cap+(r.clamped?'（当前好感压到 '+r.cap+'）':'');
-case 'closeUp':return r.on?('特写：'+aiLineName(r.id)+'（脸部特写，其他人隐藏）'):'特写：关';
 case 'showChapter':return '章节：第'+(r.chapter||'?')+'章「'+(r.title||'')+'」';
 case 'unlockAchievement':return r.already?'成就：'+(typeof aiAchName==='function'?aiAchName(r.id):r.id)+'（已解锁过，不重复记）':'🏆 解锁成就：'+(typeof aiAchName==='function'?aiAchName(r.id):r.id);
 case 'playSound':return '🔊 音效：'+(r.name||'');
@@ -1340,7 +1339,6 @@ switch(r.tool){
 case 'sendPhoneMessage':return '📱 短信：'+aiLineName(r.from)+'：'+(r.text||'');
 case 'setRelationship':return '关系：'+aiLineName(r.id)+' '+(r.from||'同学')+' → '+(r.stage||'');
 case 'setAffectionCap':return '好感上限：'+aiLineName(r.id)+' → '+r.cap+(r.clamped?'（当前好感压到 '+r.cap+'）':'');
-case 'closeUp':return r.on?('特写：'+aiLineName(r.id)+'（脸部特写，其他人隐藏）'):'特写：关';
 case 'showChapter':return '章节：第'+(r.chapter||'?')+'章「'+(r.title||'')+'」';
 case 'unlockAchievement':return r.already?'':'🏆 解锁成就：'+(typeof aiAchName==='function'?aiAchName(r.id):r.id);
 case 'setPromise':return '🤝 约定：和'+aiLineName(r.who)+'约好'+(r.what||'')+'（'+(r.when||'')+'）';
@@ -1713,7 +1711,7 @@ options:(AIS.options||[]).slice(),lastAction:AIS.lastAction||'',
 rel:JSON.parse(JSON.stringify(AIS.rel||{})),affCap:JSON.parse(JSON.stringify(AIS.affCap||{})),affCapCount:JSON.parse(JSON.stringify(AIS.affCapCount||{})),
 chapters:JSON.parse(JSON.stringify(AIS.chapters||[])),phoneMsgs:JSON.parse(JSON.stringify(AIS.phoneMsgs||[])),
 promises:JSON.parse(JSON.stringify(AIS.promises||[])),
-closeUp:(typeof AIS.closeUp==='string'&&AIS.closeUp)||null,fxbw:!!AIS.fxbw,fxbars:!!AIS.fxbars,fxblood:!!AIS.fxblood,fxflicker:!!AIS.fxflicker,fxglitch:!!AIS.fxglitch,aiAchLastTurn:AIS.aiAchLastTurn||0};
+fxbw:!!AIS.fxbw,fxbars:!!AIS.fxbars,fxblood:!!AIS.fxblood,fxflicker:!!AIS.fxflicker,fxglitch:!!AIS.fxglitch,aiAchLastTurn:AIS.aiAchLastTurn||0};
 if(!Array.isArray(AIS.snaps))AIS.snaps=[];
 var ix=-1;AIS.snaps.forEach(function(s,i){if(s.turn===sn.turn)ix=i});
 if(ix>=0)AIS.snaps[ix]=sn;else AIS.snaps.push(sn);
@@ -1735,7 +1733,7 @@ function aiApplyStateToEngine(){
 var B=aiBridge();
 var _cySlot=(typeof aiSlotOf==='function'?aiSlotOf(AIS,'cyj'):null);
 var _cyO=(_cySlot&&_cySlot.o)||'sch',_cd=(_cyO==='jul'||_cyO==='mad')?_cyO:'';
-if(B.initV)B.initV({pn:AIS.pn,pg:AIS.pg,sex:AIS.sex||'b',aff:(AIS.aff&&AIS.aff.cyj)||0,chaos:0,fr:0,neg:0,swp:JSON.parse(JSON.stringify(AIS.swp||{})),cd:_cd,villain:!!AIS.villain});
+if(B.initV)B.initV({pn:AIS.pn,pg:AIS.pg,sex:AIS.sex||'b',aff:(AIS.aff&&AIS.aff.cyj)||0,chaos:0,fr:0,neg:0,swp:JSON.parse(JSON.stringify(AIS.swp||{})),cd:_cd,villain:!!AIS.villain,roleplayChar:AIS.roleplay||null});
 aiSyncAffToBridge();
 if(B.setInGame)B.setInGame(true);
 if(B.setBg)B.setBg(AIS.bg||'07_school_gate_sakura');
@@ -1743,7 +1741,6 @@ if(B.setWeather)B.setWeather(AIS.weather||'clear',AIS.time||'noon');
 if(!(typeof aiPlayerSprOn==='function'&&aiPlayerSprOn()))aiPlayerSprHide(); /* 开关关着时读档/回溯恢复也不让主角上台 */
 if(B.setSprite)(typeof aiSlots==='function'?aiSlots(AIS):(AIS.slots||[])).forEach(function(s){B.setSprite(s.id,s.e||'nrm',s.side,s.o,s.g)});
 if(B.playBgm&&AIS.bgm)B.playBgm(AIS.bgm);
-if(B.setCloseUp){var _cuSide=null;if(typeof AIS.closeUp==='string'&&AIS.closeUp){(typeof aiSlots==='function'?aiSlots(AIS):(AIS.slots||[])).forEach(function(s){if(s&&s.id===AIS.closeUp)_cuSide=s.side})}B.setCloseUp(_cuSide)} /* 特写状态跟着存档/快照走（回溯/读档恢复）：角色代号换算成左/右槽位，不在场就关掉 */
 if(B.fx){if(AIS.fxbw)B.fx('bw');else B.fx('bwoff');if(AIS.fxbars)B.fx('bars');else B.fx('barsoff');if(AIS.fxblood)B.fx('blood');else B.fx('bloodoff');if(AIS.fxflicker)B.fx('flicker');else B.fx('flickeroff');if(AIS.fxglitch)B.fx('glitch');else B.fx('glitchoff')} /* 黑白/黑边/血红/闪烁/故障状态跟着存档/快照走（回溯/读档恢复） */
 if(B.refreshHud)B.refreshHud();
 }
@@ -1777,7 +1774,7 @@ AIS.rel=JSON.parse(JSON.stringify(sn.rel||{}));AIS.affCap=JSON.parse(JSON.string
 AIS.chapters=JSON.parse(JSON.stringify(sn.chapters||[])).filter(function(c){return (c.turn||0)<=targetTurn});
 AIS.phoneMsgs=JSON.parse(JSON.stringify(sn.phoneMsgs||[])).filter(function(m){return (m.turn||0)<=targetTurn});
 AIS.promises=JSON.parse(JSON.stringify(sn.promises||[])).filter(function(p){return (p.turn||0)<=targetTurn}).map(function(p){if(p.done!==false&&(p.doneTurn||0)>targetTurn){p.done=false;delete p.doneTurn}return p}); /* 回溯点之后才立的约定消失；回溯点之后才完成/取消的约定恢复成未完成 */
-AIS.closeUp=(typeof sn.closeUp==='string'&&sn.closeUp)||null;AIS.fxbw=!!sn.fxbw;AIS.fxbars=!!sn.fxbars;AIS.fxblood=!!sn.fxblood;AIS.fxflicker=!!sn.fxflicker;AIS.fxglitch=!!sn.fxglitch;AIS.aiAchLastTurn=sn.aiAchLastTurn||0;
+AIS.fxbw=!!sn.fxbw;AIS.fxbars=!!sn.fxbars;AIS.fxblood=!!sn.fxblood;AIS.fxflicker=!!sn.fxflicker;AIS.fxglitch=!!sn.fxglitch;AIS.aiAchLastTurn=sn.aiAchLastTurn||0;
 AIS.history=(AIS.history||[]).filter(function(h){return h.turn<=targetTurn});
 AIS.memos=(AIS.memos||[]).filter(function(m){return m.t<=targetTurn});
 AIS.events=(AIS.events||[]).filter(function(e){return (e.turn||0)<=targetTurn});
@@ -2020,7 +2017,7 @@ function aiRenderPotion(){
 var list=aiEl('aiPotionList');if(!list||!AIS)return;
 list.innerHTML='';
 var rows=[{id:'player',name:'主角',sub:'你'},{id:'cyj',name:'常一江',sub:'同桌'}];
-(AI_SWAPPABLE||[]).forEach(function(id){if(id==='cyj'||id==='player')return;rows.push({id:id,name:CHARACTERS[id]?CHARACTERS[id].name:id,sub:CHARACTERS[id]?CHARACTERS[id].role:''})});
+(AI_SWAPPABLE||[]).forEach(function(id){if(id==='cyj'||id==='player')return;if(AIS.roleplay&&id===AIS.roleplay)return; /* 扮演模式：本人就是主角那行，不再单列 */rows.push({id:id,name:CHARACTERS[id]?CHARACTERS[id].name:id,sub:CHARACTERS[id]?CHARACTERS[id].role:''})});
 rows.forEach(function(rw){
 /* 角色锁：两版都锁（消失）的角色不显示；只锁了一版的显示但点不了 */
 if(typeof aiIsGone==='function'&&aiIsGone(AIS,rw.id))return;
@@ -2034,6 +2031,7 @@ var s=document.createElement('span');s.textContent='现在：'+cur+'　本来：
 var m=document.createElement('em');
 if(_lk.pre&&!_lk.post){m.textContent='已锁原版：开局即性转，不可变回';b.disabled=true}
 else if(_lk.post&&!_lk.pre){m.textContent='已锁性转版：不可变性';b.disabled=true}
+else if(AIS.roleplay&&rw.id==='player'){t.textContent=CHARACTERS[AIS.roleplay].name+'（你扮演的）';m.textContent='扮演模式：性别锁定，不能变性';b.disabled=true}
 else m.textContent=cur===orig?('点一下变成'+(orig==='女'?'男':'女')):('点一下变回'+orig);
 b.appendChild(t);b.appendChild(s);b.appendChild(m);
 b.onclick=function(e){e.stopPropagation();if(rw.id==='cyj')aiPotion();else aiPotionSwap(rw.id)};
@@ -2051,6 +2049,7 @@ else{var p=aiEl('aiPotion');if(p)p.classList.add('on')}
 }
 function aiPotionSwap(id){
 if(AIS&&AIS.villain){aiToast('反派线里药水失效了',1);return} /* 反派线：药水整个失效 */
+if(AIS&&AIS.roleplay&&(id==='player'||id===AIS.roleplay)){aiToast('扮演模式：主角性别锁定，不能变性',1);return} /* 扮演模式：本人性别锁定（面板入口和道具 use 都走这里） */
 if(!aiPotionAllowed()){aiToast('选选项的时候才能用药水',1);return}
 var now=Date.now();if(now<aiPotionCd)return;aiPotionCd=now+1500;
 if(!AIS||!window.XYL_AI_MODE)return;
@@ -2094,6 +2093,7 @@ function aiBegin(){
 /* 由 engine 的 sGo 钩子调用：此时 V 已由开局表单创建 */
 var B=aiBridge(), V=B.getV?B.getV():{};
 var opening=(V&&V.villain)?aiVillainOpening():aiPickOpening(); /* 反派线：固定开局，不抽正常开局 */
+aiRoleSel=null; /* 每开一局，扮演选择从“原创主角”重新选 */
 AIS=aiNewState(V.pn||'你',V.pg||'m',opening);
 AIS.villain=!!(V&&V.villain); /* 反派线标志从引擎的 V 带过来 */
 if(AIS.villain){AIS.timeSlot='night';AIS.time='night';AIS.clockMin=1200;} /* 反派开局是夜晚：时钟拨到晚上 8:00，别跟夜景对不上 */
@@ -2185,6 +2185,12 @@ var ids=aiLockableIds();
 ids.forEach(function(id){
 var nm=id==='player'?'主角（你）':(CHARACTERS[id]?CHARACTERS[id].name:id);
 var l=aiLockState(id);
+if(id===aiRoleSel||(aiRoleSel&&id==='player')){ /* 扮演中的人就是你：锁他没意义；扮演模式下主角那行（性别两版）也不适用 */
+var rrow=document.createElement('div');rrow.className='ai-lock-row';
+var rt=document.createElement('b');rt.textContent=nm;rrow.appendChild(rt);
+var reff=document.createElement('span');reff.className='ai-lock-eff';reff.textContent=(id===aiRoleSel)?'扮演中（就是你）':'扮演模式下不适用';rrow.appendChild(reff);
+box.appendChild(rrow);return;
+}
 var row=document.createElement('div');row.className='ai-lock-row';
 var t=document.createElement('b');t.textContent=nm;row.appendChild(t);
 if(aiIsLockTeacher(id)){
@@ -2230,12 +2236,48 @@ box.appendChild(row);
 function aiSyncCustomCharsWithLocks(){
 var box=aiEl('aiCustomChars');if(!box)return;
 box.querySelectorAll('input[type=checkbox]').forEach(function(c){
-var l=aiLockState(c.value), dis=!!(l.pre&&l.post);
+var l=aiLockState(c.value), dis=!!(l.pre&&l.post)||c.value===aiRoleSel; /* 扮演中的人就是你，不能再作为 NPC 勾进在场名单 */
 c.disabled=dis;
 if(dis)c.checked=false;
 var lb=c.parentNode;if(lb&&lb.classList)lb.classList.toggle('off',dis);
 });
 aiCustomFormRead();
+}
+/* ---- 扮演模式：在开局面板选一位现有角色来扮演，你就是 TA，本局没有转校生；
+   不选（aiRoleSel=null）就是原创转校生主角。反派线不适用（主角固定 🗡️），面板里藏掉。
+   开局时 aiStartFromOpening 把选择应用到 AIS（名字/性别/立绘映射/提示词都跟着变）。 ---- */
+var aiRoleSel=null;
+function aiRenderRolePick(){
+var box=aiEl('aiRolePick');if(!box)return;
+var sec=aiEl('aiRoleSec');
+if(AIS&&AIS.villain){if(sec)sec.style.display='none';aiRoleSel=null;var nt0=aiEl('aiRoleNote');if(nt0)nt0.textContent='';return}
+if(sec)sec.style.display='';
+box.innerHTML='';
+var mk=function(id,name,sub){
+var b=document.createElement('button');b.type='button';b.className='ai-role-card'+(aiRoleSel===id?' on':'');
+var th=aiCustomThumb(id||'player');
+if(th){var im=document.createElement('img');im.src=th;im.alt='';im.loading='lazy';b.appendChild(im)}
+var tx=document.createElement('span');tx.appendChild(document.createTextNode(name));
+if(sub){var sm=document.createElement('small');sm.textContent=sub;tx.appendChild(sm)}
+b.appendChild(tx);
+b.onclick=function(e){e.stopPropagation();
+aiRoleSel=id;
+if(id){ /* 扮演的人不能再被锁、也不能作为 NPC 出现在自定义开局名单里：选了就清掉 */
+if(aiCharLocks[id]){delete aiCharLocks[id];aiCharLockSave()}
+aiCustomDraft.chars=(aiCustomDraft.chars||[]).filter(function(c){return c!==id});
+}
+aiRenderRolePick();aiRenderCharLocks();aiSyncCustomCharsWithLocks();
+};
+box.appendChild(b);
+};
+mk(null,'原创主角','转校生 · 名字性别自定');
+Object.keys(CHARACTERS).forEach(function(id){
+if(id==='player'||id==='msh')return; /* 🐴 只在反派线存在，不能扮演 */
+var c=CHARACTERS[id];
+mk(id,c.name,(c.role||'')+' · '+c.gender);
+});
+var note=aiEl('aiRoleNote');
+if(note)note.textContent=aiRoleSel?('将扮演 '+CHARACTERS[aiRoleSel].name+'：开局填的名字和性别会被 TA 的覆盖，本局没有转校生；TA 不会再作为 NPC 出现，别人都按老熟人跟你相处；性别锁定为 TA 的原本性别。'):'';
 }
 function aiShowSetup(){
 var saved=aiLoad();
@@ -2244,6 +2286,7 @@ aiEl('aiSetup').classList.add('on');
 var lt=aiEl('aiLockToggle');
 if(lt)lt.onclick=function(e){e.stopPropagation();if(AIS&&AIS.villain){aiToast('反派线里角色锁封禁了',1);return}aiLockCollapsed=!aiLockCollapsed;aiRenderCharLocks()};
 aiRenderCharLocks(); /* 开局面板里的角色锁按上次的设置亮出来（默认收起） */
+aiRenderRolePick(); /* 扮演选择也渲染出来（反派线自动藏掉） */
 aiSetOpenMode(aiOpenMode); /* 按当前开局方式渲染面板：AI 现编 / 自己写 / 固定开局 */
 }
 function aiShowOpening(o,note){
@@ -2323,7 +2366,7 @@ if(AIS&&AIS.villain)return Promise.resolve({opening:aiVillainOpening(),ai:false,
 if(!aiCfgHasText())return Promise.resolve({opening:aiPickOpening(),ai:false,reason:'noKey'});
 var gen=++aiOpeningGen,cfg;
 try{cfg=aiCfgGet('text')}catch(e){return Promise.resolve({opening:aiPickOpening(),ai:false,reason:'cfg'})}
-var msgs=AI_ENGINE.buildOpeningMessages(aiGoneCharIds()); /* 角色锁：消失的角色开局里绝不能出现 */
+var msgs=AI_ENGINE.buildOpeningMessages(aiGoneCharIds(), aiRoleSel); /* 角色锁：消失的角色开局里绝不能出现；扮演模式：扮演的人就是玩家，不进开局在场名单 */
 function once(raw){
 if(gen!==aiOpeningGen)throw new Error('__stale__');
 var p=AI_ENGINE.parseOpening(raw);
@@ -2438,6 +2481,20 @@ if(!aiCfgHasText()){aiToast('先在设置 › AI 设置里填文字 API 的 Key 
 var o=AIS.openingObj||aiPickOpening();
 aiApplyCharLocks(o); /* 角色锁：抄进 AIS.charLock，pre 锁的开局即性转，消失的从在场角色里去掉 */
 if(!o.chars||!o.chars.length){o=aiPickOpening();aiApplyCharLocks(o)} /* 锁完在场角色空了（全被锁没了），重抽一个固定开局 */
+/* 扮演模式应用：你就是选中的那个角色——名字/性别换成 TA 的、转校生不存在、TA 本人从开局在场 NPC 里去掉；
+   本人性别锁定原版（清掉锁应用可能给他置的 swp、清掉主角锁），引擎侧 V 同步（player 槽位的立绘映射靠 V.roleplayChar） */
+if(aiRoleSel&&CHARACTERS[aiRoleSel]&&!AIS.villain){
+var _rc=CHARACTERS[aiRoleSel];
+AIS.roleplay=aiRoleSel;
+AIS.pn=_rc.name;
+AIS.pg=(_rc.gender==='女')?'f':'m';
+AIS.swp=AIS.swp||{};delete AIS.swp[aiRoleSel];AIS.swp.player=(AIS.pg==='f');
+if(AIS.aff)delete AIS.aff[aiRoleSel]; /* 自己对自己没有好感度 */
+if(AIS.charLock){delete AIS.charLock[aiRoleSel];delete AIS.charLock.player}
+if(o.chars)o.chars=o.chars.filter(function(id){return id!==aiRoleSel});
+var _bR=aiBridge();
+if(_bR.initV)_bR.initV({pn:AIS.pn,pg:AIS.pg,sex:AIS.sex||'b',aff:(AIS.aff&&AIS.aff.cyj)||0,chaos:0,fr:0,neg:0,swp:JSON.parse(JSON.stringify(AIS.swp||{})),villain:false,roleplayChar:aiRoleSel});
+}
 AIS.opening=o.id;
 AIS.openingText=aiOpeningText(o); /* m19：重抽/换开局后开局文本也要同步，不然上下文里的【开局】还是旧的 */
 AIS.seed=o.id+'-'+Date.now();
@@ -2478,7 +2535,7 @@ aiWireMenu(); /* 续档也把正常菜单接成 AI 版 */
 var B=aiBridge();
 var _cySlot2=(typeof aiSlotOf==='function'?aiSlotOf(AIS,'cyj'):null);
 var _cyO=(_cySlot2&&_cySlot2.o)||'sch',_cd=(_cyO==='jul'||_cyO==='mad')?_cyO:'';
-if(B.initV)B.initV({pn:AIS.pn,pg:AIS.pg,sex:AIS.sex||'b',aff:(AIS.aff&&AIS.aff.cyj)||0,chaos:0,fr:0,neg:0,swp:JSON.parse(JSON.stringify(AIS.swp||{})),cd:_cd,villain:!!AIS.villain});
+if(B.initV)B.initV({pn:AIS.pn,pg:AIS.pg,sex:AIS.sex||'b',aff:(AIS.aff&&AIS.aff.cyj)||0,chaos:0,fr:0,neg:0,swp:JSON.parse(JSON.stringify(AIS.swp||{})),cd:_cd,villain:!!AIS.villain,roleplayChar:AIS.roleplay||null});
 aiSyncAffToBridge();
 if(B.setInGame)B.setInGame(true);
 if(B.setBg)B.setBg(AIS.bg||'07_school_gate_sakura');
@@ -2741,7 +2798,7 @@ function aiTopAffId(state){
 var aff=(state&&state.aff)||{};
 var order=['ljy','yxk','lxt','ctr','zny','zmy','zzy','wym','lsr','tqz','wzw','zab','gmx','wyx','wmh','lyh','cyj'];
 var best=null,bestV=-999;
-order.forEach(function(id){var v=(typeof aff[id]==='number')?aff[id]:0;if(v>bestV){bestV=v;best=id}});
+order.forEach(function(id){if(state&&state.roleplay&&id===state.roleplay)return; /* 扮演模式：自己不参与"好感最高"评选 */var v=(typeof aff[id]==='number')?aff[id]:0;if(v>bestV){bestV=v;best=id}});
 return best||'ljy';
 }
 window.XYL_AI.getHudPin=function(){if(AIS&&AIS.hudPin)return AIS.hudPin;return aiTopAffId(AIS)};
@@ -2933,7 +2990,6 @@ showCG:[{k:'nameOrUrl',t:'cg'},{k:'caption',t:'text'}],
 sendPhoneMessage:[{k:'from',t:'char'},{k:'text',t:'long'}],
 setRelationship:[{k:'id',t:'char'},{k:'stage',t:'stage'}],
 setAffectionCap:[{k:'id',t:'char'},{k:'cap',t:'number'}],
-closeUp:[{k:'id',t:'char'},{k:'on',t:'bool'}],
 showChapter:[{k:'title',t:'text'}],
 unlockAchievement:[{k:'id',t:'text'}],
 playSound:[{k:'name',t:'sfx'}],
@@ -2951,7 +3007,7 @@ var AI_DEV_TOOL_ZH={
 speak:'说台词',narrate:'显示旁白',switchScene:'切换场景',switchMusic:'切换音乐',setWeather:'改天气和时间',
 switchSprite:'角色上台/换表情',hideSprite:'撤下立绘',addAffection:'加/扣好感',giveItem:'给道具',giveUsableItem:'给可使用道具',
 showItem:'展示道具',giveOptions:'给出选项',generateCG:'生成 CG',showCG:'显示 CG',sendPhoneMessage:'发短信',
-setRelationship:'改关系阶段',setAffectionCap:'调好感上限',closeUp:'立绘特写',showChapter:'显示章节卡',unlockAchievement:'解锁成就',
+setRelationship:'改关系阶段',setAffectionCap:'调好感上限',showChapter:'显示章节卡',unlockAchievement:'解锁成就',
 playSound:'放音效',playEffect:'放画面特效',setPromise:'立约定',cancelPromise:'取消/完成约定',setTime:'调时间',
 addAchievement:'新加成就',removeItem:'拿走道具',setFlag:'记剧情标记',endGame:'打出结局'
 };

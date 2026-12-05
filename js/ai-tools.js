@@ -20,7 +20,6 @@
    sendPhoneMessage(from, text)      让已出场的角色发一条短信（手机界面弹出，存进手机历史）
    setRelationship(id, stage)        关系阶段一次升一档（同学→朋友→暧昧→恋人，不跳级、不降级）
    setAffectionCap(id, cap)          调单人好感上限（40~100，每人每局最多 2 次）
-   closeUp(id/on)                    立绘脸部特写：指定角色放大、其他人隐藏（切立绘或换场景时自动恢复）
    showChapter(title)                全屏章节标题卡（点一下继续，只在大转折时用）
    unlockAchievement(id)             AI 解锁一个 AI 成就（每回合最多 1 个、两次至少隔 5 回合）
    playSound(name)                   放一个音效（白名单 19 个，每回合最多 2 次）
@@ -51,7 +50,6 @@ var AI_TOOLS=[
  {name:'sendPhoneMessage',desc:'让一个已出场的角色给玩家发一条短信。from 必须是已经出场的人（在剧情里露过面：说过话或上过场）；玩家不能发，李主任（教导主任）不给学生发短信。text 是短信内容，50 字内，超了会被截断。效果：手机界面弹出来显示这条短信，同时存进手机历史（之后能在菜单里再看），也记进剧情记录。每回合最多 1 条。只在剧情需要时用：角色有话想私下说、发来一张照片的留言、约时间地点，别每回合都发。',params:{from:'string（必填，已出场角色的代号）',text:'string（必填，50 字内）'},ex:{name:'sendPhoneMessage',args:{from:'ljy',text:'周六排练别迟到，我在小礼堂等你。'}}},
  {name:'setRelationship',desc:'改玩家和某个人的关系阶段。stage 只能是 同学/朋友/暧昧/恋人 四档；只能往上走、一次升一档（同学→朋友→暧昧→恋人），跳级或降级都会被拒绝。关系阶段存在存档里，好感页会显示，也会进每回合的上下文。关系阶段只是展示和参考：结局看玩家实际追了谁、谁的好感最高。',params:{id:'string（必填，攻略对象代号）',stage:'string（必填，同学|朋友|暧昧|恋人）'},ex:{name:'setRelationship',args:{id:'ljy',stage:'朋友'}}},
  {name:'setAffectionCap',desc:'调某个人的好感上限。cap 只能是 40~100 的整数（默认 72，下限一直是 -16 不变）；每人每局最多调 2 次，超了会被拒绝。调完之后 addAffection 会按新上限截断（比如上限 40 时好感最多到 40）；上限低于当前好感时，当前好感会被压到新上限。好感页和每回合的上下文都会显示当前上限。',params:{id:'string（必填，攻略对象代号）',cap:'number（必填，40~100 的整数）'},ex:{name:'setAffectionCap',args:{id:'cyj',cap:80}}},
- {name:'closeUp',desc:'立绘脸部特写：指定一个在场角色的脸部放大特写（CSS 放大裁切他的脸，不换图），其他在场的人暂时隐藏。id 是特写对象的代号（如 ljy）；on=false 或 id=null 表示关掉、恢复正常大小。不填 id 时默认特写左槽位的人（左槽位没人则特写右槽位）。特写只用于强调某个表情反应的时刻，用完就关，别一直开着。切立绘、撤下立绘或换场景时特写会自动恢复正常。',params:{id:'string（可选，特写对象的角色代号）',on:'boolean（可选，false 关）'},ex:{name:'closeUp',args:{id:'ljy'}}},
  {name:'showChapter',desc:'弹一张全屏章节标题卡（点一下继续）。title 是章节名，20 字内，超了会被截断，空的会报错。章节名记进存档的章节列表和剧情记录。只在场景或时间大转折时用（比如新的一天、换了大篇章），别每回合都弹。',params:{title:'string（必填，章节名，20 字内）'},ex:{name:'showChapter',args:{title:'第二章 · 雨后的天台'}}},
  {name:'unlockAchievement',desc:'AI 解锁一个 AI 成就。id 只能是已有的 8 个 AI 成就之一（ai_first 第一次 AI 对话 / ai_10 十回合 / ai_30 三十回合 / ai_heart 心动 / ai_cg 第一张 CG / ai_end 第一个 AI 结局 / ai_free 自由发挥 / ai_3char 众星捧月）。每回合最多解锁 1 个；两次 AI 解锁至少隔 5 回合；已经解锁过的重复调会被忽略，不重复记、不占每回合次数、不刷新 5 回合冷却。程序自动解锁（比如走满 10 回合）不受这些限制。别为刷成就硬编剧情：只在剧情里真的达成了再解锁。',params:{id:'string（必填，8 个 AI 成就 id 之一）'},ex:{name:'unlockAchievement',args:{id:'ai_heart'}}},
  {name:'playSound',desc:'放一个音效。name 只能是白名单里的 19 个（tick/click/pop/pick/heart/down/zap/thump/flash/magic/friend/hit/miss/ach/end/sad/bell/whoosh/rain），不在白名单报错；每回合最多 2 次；只在剧情需要时用（上课铃、门铃、雷声、心跳、神秘事件等），别每回合都放。音效是 WebAudio 合成的，无需素材文件，跟随主音量/静音设置（静音时不响）。',params:{name:'string（必填，白名单里的音效名）'},ex:{name:'playSound',args:{name:'bell'}}},
@@ -94,8 +92,6 @@ function aiAchName(id){if(typeof AI_ACH!=='undefined'&&AI_ACH){for(var i=0;i<AI_
 function aiAffCapOf(state,id){if(state&&state.affCap&&typeof state.affCap[id]==='number')return state.affCap[id];return 72}
 /* 关系阶段（setRelationship）：state.rel[id]，缺省“同学” */
 function aiRelOf(state,id){if(state&&state.rel&&state.rel[id])return state.rel[id];return '同学'}
-/* 特写状态：切立绘/撤下立绘/换场景时自动恢复正常（callTool 里那三处调它） */
-function aiClearCloseUp(ctx){if(ctx&&ctx.state&&ctx.state.closeUp){ctx.state.closeUp=null;var B=ctx.bridge||{};if(B.setCloseUp)B.setCloseUp(null);return true}return false}
 /* ---- 能使用道具的 use 白名单校验：返回 null 表示合法，否则返回报错原因（调用方直接 fail，不给道具） ---- */
 function aiValidateItemUse(use){
 if(!use||typeof use!=='object'||Array.isArray(use))return 'use 必须是对象';
@@ -169,7 +165,6 @@ function callTool(name,args,ctx){
         var bg=args.background||'keep';
         if(bg==='keep')return ok({background:'keep'});
         if(AI_BG_NAMES.indexOf(bg)<0)return ok({background:'keep',warn:'背景不在目录里，已保持当前场景：'+bg});
-        aiClearCloseUp(ctx); /* 换场景时特写自动恢复正常 */
         if(B.setBg)B.setBg(bg);
         if(ctx.state)ctx.state.bg=bg;
         return ok({background:bg});
@@ -208,6 +203,8 @@ function callTool(name,args,ctx){
         if(aiBaseId(id)!==id){ /* AI 传了性转代号（如 zmyx）：按基础代号处理，swapped 视为 true */
           _warn='性转代号 '+id+' 已按 '+aiBaseId(id)+' 处理（swapped=true）';id=aiBaseId(id);args.swapped=true;
         }
+        if(ctx.state&&ctx.state.roleplay&&id===ctx.state.roleplay)id='player'; /* 扮演模式：本人上台走 player 槽位（立绘就是本人），不能作为 NPC 上台 */
+        if(id==='player'&&ctx.state&&ctx.state.roleplay&&args.swapped!==undefined&&args.swapped!==null)return fail('扮演模式：主角就是 '+((typeof CHARACTERS!=='undefined'&&CHARACTERS[ctx.state.roleplay])?CHARACTERS[ctx.state.roleplay].name:'')+' 本人，性别锁定为原本性别，不能变性');
         if(id==='player'&&!(typeof aiPlayerSprOn==='function'&&aiPlayerSprOn()))return fail('主角立绘已关闭（设置 › 画面 › 主角立绘）：不要对 player 调 switchSprite'); /* 开关关着时直接忽略不执行 */
         if(aiIsGone(ctx.state,id))return fail('这个角色本局已被锁定消失，不能上场：'+((typeof CHARACTERS!=='undefined'&&CHARACTERS[id])?CHARACTERS[id].name:id)); /* 角色锁：两版都锁=本局不存在 */
         if(id==='cyj'){
@@ -303,7 +300,6 @@ function callTool(name,args,ctx){
            已在场：不写 position 留原位，写了就换到那一边（那一边有人就请他下场，不挤到对面）。
            新上场：不写 position 时左空站左、右空站右；两边都满就顶掉先上的那一个（slots[0]，先上先下），
            新角色站被顶掉那一边。被顶掉的角色记在 replaced 里，调用方写进剧情记录。 */
-        aiClearCloseUp(ctx); /* 切立绘时特写自动恢复正常（换表情也一样；校验通过、真的要换了才清） */
         var slots=aiSlots(ctx.state), side=null, replaced=null;
         if(pos==='left')side='l';else if(pos==='right')side='r';
         var exSlot=aiSlotOf(ctx.state,id);
@@ -337,11 +333,11 @@ function callTool(name,args,ctx){
         if(!hid)return fail('缺少 id');
         if(hid==='C')hid='cyj';
         if(aiBaseId(hid)!==hid)hid=aiBaseId(hid); /* 性转代号按基础代号找人 */
+        if(ctx.state&&ctx.state.roleplay&&hid===ctx.state.roleplay)hid='player'; /* 扮演模式：本人就是 player 槽位 */
         /* m14：按 id 核对在场的是谁——不在场的角色不能把在场的人撤下来（按基础代号比） */
         var _slots=aiSlots(ctx.state), _found=null;
         for(var _k=0;_k<_slots.length;_k++)if(aiBaseId(_slots[_k].id)===aiBaseId(hid)){_found=_slots[_k];_slots.splice(_k,1);break}
         if(!_found)return ok({id:hid,warn:'该角色不在场，没什么可撤的：'+hid});
-        aiClearCloseUp(ctx); /* 撤下立绘时特写自动恢复正常 */
         if(B.hideSprite)B.hideSprite(_found.side);
         return ok({id:hid});
       }
@@ -350,6 +346,7 @@ function callTool(name,args,ctx){
         if(aid==='C')aid='cyj';
         /* m15：玩家没有好感度，'player'/'P' 不进好感表（之前会记成字面量 {P}） */
         if(aid==='player'||aid==='P')return fail('玩家没有好感度');
+        if(ctx.state&&ctx.state.roleplay&&aiBaseId(aid)===ctx.state.roleplay)return fail('那就是玩家扮演的角色本人，不能给自己加好感'); /* 扮演模式 */
         if(!aid)return fail('缺少 id');
         if(aiIsGone(ctx.state,aid))return fail('这个角色本局已被锁定消失：'+(CHARACTERS[aid]?CHARACTERS[aid].name:aid)); /* 角色锁：消失的角色不加好感 */
         if(!CHARACTERS[aid]&&aid!=='cyj')return fail('没有这个角色：'+aid);
@@ -378,6 +375,7 @@ function callTool(name,args,ctx){
         if(!from)return fail('缺少 from');
         if(aiIsGone(ctx.state,from))return fail('这个角色本局已被锁定消失，不能发短信：'+(CHARACTERS[from]?CHARACTERS[from].name:from)); /* 角色锁：消失的角色不发短信 */
         if(from==='player'||from==='P')return fail('玩家不能给自己发短信');
+        if(ctx.state&&ctx.state.roleplay&&aiBaseId(from)===ctx.state.roleplay)return fail('那是玩家扮演的角色本人，不能给自己发短信'); /* 扮演模式 */
         if(from==='dean')return fail('李主任不给学生发短信');
         if(from==='msh'&&!(ctx.state&&ctx.state.villain))return fail('该角色本局不存在'); /* 🐴只在反派线出现，普通线里不能发短信 */
         if(!CHARACTERS[from]||!CHARACTERS[from].sprite)return fail('发信人必须是能发短信的角色：'+from);
@@ -401,6 +399,7 @@ function callTool(name,args,ctx){
         if(rid==='C')rid='cyj';
         if(!rid)return fail('缺少 id');
         if(aiIsGone(ctx.state,rid))return fail('这个角色本局已被锁定消失：'+(CHARACTERS[rid]?CHARACTERS[rid].name:rid)); /* 角色锁：消失的角色不改关系 */
+        if(ctx.state&&ctx.state.roleplay&&aiBaseId(rid)===ctx.state.roleplay)return fail('那就是玩家扮演的角色本人，不能和自己定关系'); /* 扮演模式 */
         if(AI_ROMANCE.indexOf(rid)<0)return fail('这个角色没有关系阶段（不是攻略对象）：'+rid);
         if(AI_REL_STAGES.indexOf(stage)<0)return fail('stage 只能是 同学/朋友/暧昧/恋人：'+stage);
         var curRel=aiRelOf(ctx.state,rid), curIdx=AI_REL_STAGES.indexOf(curRel), newIdx=AI_REL_STAGES.indexOf(stage);
@@ -413,6 +412,7 @@ function callTool(name,args,ctx){
         if(cid==='C')cid='cyj';
         if(!cid)return fail('缺少 id');
         if(aiIsGone(ctx.state,cid))return fail('这个角色本局已被锁定消失：'+(CHARACTERS[cid]?CHARACTERS[cid].name:cid)); /* 角色锁：消失的角色不调好感上限 */
+        if(ctx.state&&ctx.state.roleplay&&aiBaseId(cid)===ctx.state.roleplay)return fail('那就是玩家扮演的角色本人，没有自己的好感上限'); /* 扮演模式 */
         if(AI_ROMANCE.indexOf(cid)<0)return fail('这个角色没有好感上限（不是攻略对象）：'+cid);
         if(typeof cap!=='number'||isNaN(cap)||Math.round(cap)!==cap||cap<40||cap>100)return fail('cap 只能是 40~100 的整数');
         if(ctx.state){
@@ -427,35 +427,6 @@ function callTool(name,args,ctx){
           return ok({id:cid,cap:cap,now:ctx.state.aff[cid]||0,times:_times+1,clamped:_clamped});
         }
         return ok({id:cid,cap:cap,times:1});
-      }
-      case 'closeUp':{
-        /* 特写指定角色：id 是角色代号；on=false 或 id=null 关掉；不填 id 默认特写左槽位的人（左槽位没人则右槽位）。
-           state.closeUp 存角色代号（字符串）或 null；桥接按槽位 side（'l'/'r'/null）挂 closeup-l/closeup-r 类名。 */
-        var _slots2=ctx.state?aiSlots(ctx.state):[];
-        if(args.on===false||args.on==='false'||args.id===null){
-          if(ctx.state)ctx.state.closeUp=null;
-          if(B.setCloseUp)B.setCloseUp(null);
-          return ok({on:false});
-        }
-        var _cid=null;
-        if(typeof args.id==='string'&&args.id){
-          var _want=args.id==='C'?'cyj':(args.id==='P'?'player':args.id);
-          var _hit=null;
-          _slots2.forEach(function(s){if(s&&s.id===_want)_hit=s});
-          if(!_hit)return fail('特写对象不在场上：'+args.id);
-          _cid=_want;
-        }else{
-          var _lft=null,_rgt=null;
-          _slots2.forEach(function(s){if(!s)return;if(s.side==='l'&&!_lft)_lft=s;if(s.side==='r'&&!_rgt)_rgt=s});
-          var _pick=_lft||_rgt;
-          if(!_pick)return fail('当前没人在场，特写等有人上场才看得见');
-          _cid=_pick.id;
-        }
-        if(ctx.state)ctx.state.closeUp=_cid;
-        var _side=null;
-        _slots2.forEach(function(s){if(s&&s.id===_cid)_side=s.side});
-        if(B.setCloseUp)B.setCloseUp(_side);
-        return ok({on:true,id:_cid});
       }
       case 'showChapter':{
         var _title=String(args.title||'').trim();
@@ -513,6 +484,7 @@ function callTool(name,args,ctx){
         var _pw=String(args.who||'');
         if(_pw==='C')_pw='cyj';
         if(!_pw||_pw==='player'||_pw==='P'||!CHARACTERS[_pw])return fail('who 必须是已出场角色的代号：'+_pw);
+        if(ctx.state&&ctx.state.roleplay&&_pw===ctx.state.roleplay)return fail('不能和自己立约（那就是玩家扮演的角色本人）'); /* 扮演模式 */
         var _met=ctx.state&&ctx.state.met&&ctx.state.met[_pw];
         var _onStage=!!aiSlotOf(ctx.state,_pw);
         if(_pw!=='cyj'&&!_met&&!_onStage)return fail('立约对象还没出场（没说过话也没上过场）：'+_pw);
@@ -574,6 +546,7 @@ function callTool(name,args,ctx){
         if(!gname)return fail('缺少 name');
         var gto=args.to||'player';
         if(gto==='C')gto='cyj';if(gto==='P')gto='player';
+        if(ctx.state&&ctx.state.roleplay&&gto===ctx.state.roleplay)gto='player'; /* 扮演模式：给本人就是给玩家 */
         if(args.to&&aiIsGone(ctx.state,gto))return fail('这个角色本局已被锁定消失，不能收道具：'+(CHARACTERS[gto]?CHARACTERS[gto].name:gto)); /* 角色锁：只有明确指定了某个消失的角色才拦，不指定 to 时不拦 */
         var it={id:'it_'+Date.now()+'_'+Math.floor(Math.random()*1000),name:gname,desc:String(args.desc||'').slice(0,80),to:gto,givenAt:ctx.turnNo||((ctx.state.turn||0)+1)}; /* turnNo 是正在打的回合号（播台词时 state.turn 已+1，不能再+1） */
         if(ctx.state){ctx.state.items=ctx.state.items||[];ctx.state.items.push(it)}
@@ -588,8 +561,10 @@ function callTool(name,args,ctx){
         if(uerr)return fail(uerr); /* use 不合法就报错，不给道具 */
         var uto=args.to||'player';
         if(uto==='C')uto='cyj';if(uto==='P')uto='player';
+        if(ctx.state&&ctx.state.roleplay&&uto===ctx.state.roleplay)uto='player'; /* 扮演模式：给本人就是给玩家 */
         if(args.to&&aiIsGone(ctx.state,uto))return fail('这个角色本局已被锁定消失，不能收道具：'+(CHARACTERS[uto]?CHARACTERS[uto].name:uto)); /* 角色锁：和 giveItem 同一条规矩，明确指定了消失的角色才拦 */
         var uuse=args.use, cleanUse={type:uuse.type};
+        if(ctx.state&&ctx.state.roleplay&&(uuse.type==='swap'||uuse.type==='affection')&&uuse.id&&aiBaseId(uuse.id==='C'?'cyj':uuse.id)===ctx.state.roleplay)return fail('扮演模式：道具效果不能对主角本人（扮演的角色）使用'); /* 扮演模式 */
         if(uuse.type==='affection'){cleanUse.id=uuse.id;cleanUse.delta=uuse.delta}
         if(uuse.type==='swap'){cleanUse.id=uuse.id}
         if(uuse.type==='text'){cleanUse.text=String(uuse.text||'').slice(0,120)}

@@ -599,6 +599,13 @@ body{background:#0c0a1a;color:var(--paper);font-family:var(--f-ui);overflow:hidd
 #aiCustomBox textarea{flex:1;min-height:88px;resize:vertical;border-radius:10px;border:1.5px solid rgba(185,169,255,.5);background:rgba(255,255,255,.05);color:rgba(233,227,255,.92);font-size:16px;line-height:1.6;padding:10px 12px;font-family:inherit}
 #aiCustomBox select{border-radius:10px;border:1.5px solid rgba(185,169,255,.5);background:#2a2440;color:rgba(233,227,255,.92);font-size:16px;padding:8px 10px}
 .ai-chars{display:flex;flex-wrap:wrap;gap:6px;flex:1}
+/* 扮演模式选择（开局面板）：一人一张小卡，点选高亮；原创主角是第一张 */
+.ai-role-sec{margin:10px 0}
+.ai-role-grid{display:flex;flex-wrap:wrap;gap:8px}
+.ai-role-card{display:flex;align-items:center;gap:8px;padding:5px 12px 5px 5px;border-radius:999px;border:1.5px solid rgba(185,169,255,.4);background:rgba(28,22,56,.5);color:#fff;cursor:pointer;font:15px var(--f-ui);text-align:left}
+.ai-role-card img{width:40px;height:40px;object-fit:cover;object-position:50% 6%;border-radius:50%;flex:none;background:rgba(138,138,138,.35)}
+.ai-role-card small{display:block;font-size:12px;color:rgba(233,227,255,.6)}
+.ai-role-card.on{border-color:#b9a9ff;background:rgba(143,123,255,.30);box-shadow:0 0 0 2px rgba(185,169,255,.35)}
 .ai-chars label{display:flex;align-items:center;gap:4px;font-size:15px;color:rgba(233,227,255,.85);border:1px solid rgba(185,169,255,.4);border-radius:999px;padding:4px 10px;cursor:pointer}
 .ai-chars input{accent-color:#b9a9ff}
 .ai-chars label.off{opacity:.45;border-color:rgba(185,169,255,.15)}
@@ -743,11 +750,6 @@ body{background:#0c0a1a;color:var(--paper);font-family:var(--f-ui);overflow:hidd
 #chs::before{content:"";position:absolute;left:0;right:0;top:0;bottom:var(--res);z-index:-1;pointer-events:none;
   background:linear-gradient(180deg,rgba(12,10,26,0) 0,rgba(12,10,26,.6) 24%,rgba(12,10,26,.6) 76%,rgba(12,10,26,0) 100%)}
 
-/* v29：closeUp 特写（指定角色的脸部放大裁切，不换图；.full 全身戏服不参与，免得裁坏；右槽镜像要保留 scaleX(-1)；另一槽位隐藏） */
-#stage.closeup-l #spr:not(.full) img.cur{transform:scale(2.1);transform-origin:50% 18%}
-#stage.closeup-l #npc{opacity:0}
-#stage.closeup-r #npc:not(.full) img.cur{transform:scaleX(-1) scale(2.1);transform-origin:50% 18%}
-#stage.closeup-r #spr{opacity:0}
 /* v29：手机消息（sendPhoneMessage 的历史列表） */
 #aiPhoneList{display:flex;flex-direction:column;gap:10px;max-height:52vh;overflow:auto}
 .ph-msg{background:rgba(185,169,255,.14);border:1px solid rgba(185,169,255,.35);border-radius:12px;padding:10px 14px;max-width:78%}
