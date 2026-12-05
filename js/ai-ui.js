@@ -2247,11 +2247,15 @@ aiCustomFormRead();
    不选（aiRoleSel=null）就是原创转校生主角。反派线不适用（主角固定 🗡️），面板里藏掉。
    开局时 aiStartFromOpening 把选择应用到 AIS（名字/性别/立绘映射/提示词都跟着变）。 ---- */
 var aiRoleSel=null;
+var aiRoleCollapsed=true; /* 角色扮演是折叠菜单：默认收起，只显示当前扮演谁；默认就是原创主角 */
 function aiRenderRolePick(){
 var box=aiEl('aiRolePick');if(!box)return;
 var sec=aiEl('aiRoleSec');
 if(AIS&&AIS.villain){if(sec)sec.style.display='none';aiRoleSel=null;var nt0=aiEl('aiRoleNote');if(nt0)nt0.textContent='';return}
 if(sec)sec.style.display='';
+var rbody=aiEl('aiRoleBody');if(rbody)rbody.style.display=aiRoleCollapsed?'none':'';
+var rtg=aiEl('aiRoleToggle');if(rtg)rtg.classList.toggle('on',!aiRoleCollapsed);
+var rcur=aiEl('aiRoleCur');if(rcur)rcur.textContent=aiRoleSel?('（当前：'+CHARACTERS[aiRoleSel].name+'）'):'（当前：原创主角）';
 box.innerHTML='';
 var mk=function(id,name,sub){
 var b=document.createElement('button');b.type='button';b.className='ai-role-card'+(aiRoleSel===id?' on':'');
@@ -2285,6 +2289,8 @@ aiEl('aiContinue').style.display=saved?'':'none';
 aiEl('aiSetup').classList.add('on');
 var lt=aiEl('aiLockToggle');
 if(lt)lt.onclick=function(e){e.stopPropagation();if(AIS&&AIS.villain){aiToast('反派线里角色锁封禁了',1);return}aiLockCollapsed=!aiLockCollapsed;aiRenderCharLocks()};
+var rt=aiEl('aiRoleToggle');
+if(rt)rt.onclick=function(e){e.stopPropagation();aiRoleCollapsed=!aiRoleCollapsed;aiRenderRolePick()};
 aiRenderCharLocks(); /* 开局面板里的角色锁按上次的设置亮出来（默认收起） */
 aiRenderRolePick(); /* 扮演选择也渲染出来（反派线自动藏掉） */
 aiSetOpenMode(aiOpenMode); /* 按当前开局方式渲染面板：AI 现编 / 自己写 / 固定开局 */
