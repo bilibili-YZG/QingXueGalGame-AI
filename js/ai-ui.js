@@ -1665,7 +1665,7 @@ aiEl('endc').classList.add('on');
    快照 AIS.snaps：每回合开局前留一张（最近 20 张），只存小字段——
    回合号/好感/背景/音乐/场景/立绘/性别/性转/登场/摘要/后日谈起点/CG 数/选项/上次行动。
    history/memos/events/endings/items/CG 都按回合号截断，不用整份拷贝，存档不会被快照撑爆。
-   还原的字段：回合号、全部好感、场景、背景、音乐、在场立绘（常一江服装+表情、同学+表情+站位）、
+   还原的字段：回合号、全部好感、场景、背景、音乐、时钟（日期/时段/具体时刻 clockMin）、在场立绘（常一江服装+表情、同学+表情+站位）、
    性转状态、登场记录、长期记忆 memo、故事摘要、近期事件、已打结局、后日谈起点、CG 数、选项、
    上次行动、背包道具、CG 会话图、道具图。回溯后 AI 上下文只含还原点及以前（history/memos/events
    都截断了），再加一条一次性的【回溯提示】告诉 AI 玩家回溯了、之后的剧情作废。 */
@@ -1673,7 +1673,7 @@ var AI_SNAP_MAX=20, aiItemImgSession={};
 function aiSnapTake(){
 if(!AIS)return;
 var sn={turn:AIS.turn,aff:JSON.parse(JSON.stringify(AIS.aff||{})),bg:AIS.bg,bgm:AIS.bgm,weather:AIS.weather||'clear',time:AIS.time||'noon',scene:AIS.scene,
-gameDate:AIS.gameDate||'2026-09-01',timeSlot:AIS.timeSlot||'morning', /* 回溯连时钟一起还回去，别留着推进过的日期 */
+gameDate:AIS.gameDate||'2026-09-01',timeSlot:AIS.timeSlot||'morning',clockMin:(typeof AIS.clockMin==='number'&&!isNaN(AIS.clockMin))?AIS.clockMin:null, /* 回溯连时钟一起还回去：日期、时段、具体时刻（clockMin）三样都存——HUD 的 HH:MM 和上下文【当前时间】都以 clockMin 为准，只存时段的话回溯后时刻还停在未来 */
 slots:JSON.parse(JSON.stringify((typeof aiSlots==='function'?aiSlots(AIS):(AIS.slots||[])))),sex:AIS.sex||'b',
 swp:JSON.parse(JSON.stringify(AIS.swp||{})),met:JSON.parse(JSON.stringify(AIS.met||{})),
 genderLog:JSON.parse(JSON.stringify(AIS.genderLog||[])),
@@ -1734,7 +1734,9 @@ if(!sn){aiToast('这一回合超出回溯范围（只保留最近 '+AI_SNAP_MAX+
 if(targetTurn===AIS.turn){aiToast('已经是这一回合了',1);return false}
 var undone=AIS.turn-targetTurn;
 AIS.turn=sn.turn;AIS.aff=JSON.parse(JSON.stringify(sn.aff));AIS.bg=sn.bg;AIS.bgm=sn.bgm;AIS.weather=sn.weather||'clear';AIS.time=sn.time||'noon';AIS.scene=sn.scene;
-AIS.gameDate=sn.gameDate||'2026-09-01';AIS.timeSlot=sn.timeSlot||'morning';aiSyncDateHud(); /* 时钟跟着快照回去 */
+AIS.gameDate=sn.gameDate||'2026-09-01';AIS.timeSlot=sn.timeSlot||'morning';
+AIS.clockMin=(typeof sn.clockMin==='number'&&!isNaN(sn.clockMin))?sn.clockMin:((typeof AI_SLOT_CANON!=='undefined'&&AI_SLOT_CANON[AIS.timeSlot])||480); /* 具体时刻跟着快照回去；旧快照没存 clockMin 时按时段落到 canonical 时间，别把回溯前的时刻留着 */
+aiSyncDateHud(); /* 时钟跟着快照回去 */
 AIS.slots=JSON.parse(JSON.stringify(sn.slots||[]));AIS.sex=sn.sex;
 AIS.swp=JSON.parse(JSON.stringify(sn.swp));AIS.met=JSON.parse(JSON.stringify(sn.met));
 AIS.genderLog=JSON.parse(JSON.stringify(sn.genderLog||[])).filter(function(g){return (g.turn||0)<=targetTurn});
@@ -2228,6 +2230,18 @@ function aiCustomCharOf(v){
 if(typeof AI_SWAPPABLE!=='undefined'&&v&&v.length>1&&v.charAt(v.length-1)==='x'){var b=v.slice(0,-1);if(AI_SWAPPABLE.indexOf(b)>=0&&(typeof CHARACTERS==='undefined'||CHARACTERS[b]))return {id:b,swapped:true}}
 return {id:v,swapped:false};
 }
+/* 自定义开局名单的立绘缩略图：从 AI_SPRITES 的文件清单里挑该版本的平常表情图（优先校服 sch、其次便服 cas）。
+   常一江的文件前缀是 cyjb/cyjg（不是 cyj/cyjx），单独换算；王艺潇默认戴口罩版（sch），别挑到摘口罩的 opn。 */
+function aiCustomThumb(val){
+var p=aiCustomCharOf(val);
+var prefix=p.id==='cyj'?(p.swapped?'cyjg':'cyjb'):val;
+var files=(typeof AI_SPRITES!=='undefined'&&AI_SPRITES[p.id]&&AI_SPRITES[p.id].files)||[];
+var pre='spr_'+prefix+'_',pick='';
+['sch_nrm','cas_nrm'].forEach(function(suf){if(!pick&&files.indexOf(pre+suf)>=0)pick=pre+suf});
+if(!pick)files.forEach(function(f){if(!pick&&f.indexOf(pre)===0&&/_nrm$/.test(f))pick=f});
+if(!pick)files.forEach(function(f){if(!pick&&f.indexOf(pre)===0)pick=f});
+return pick?('assets/sprites/'+pick+'.webp'):'';
+}
 function aiCustomFormBuild(){
 if(aiCustomFormBuilt)return;aiCustomFormBuilt=true;
 var sel=aiEl('aiCustomPlace');
@@ -2235,9 +2249,9 @@ if(sel&&(typeof AI_BG!=='undefined')){AI_BG.forEach(function(b){var o=document.c
 var box=aiEl('aiCustomChars');
 if(box&&(typeof CHARACTERS!=='undefined')){Object.keys(CHARACTERS).forEach(function(id){
 if(id==='player')return;if(id==='msh')return; /* 🐴只在反派线出现，自定义开局（正常线）里不列；主角也不列 */
-var mk=function(val,label){var lb=document.createElement('label');var cb=document.createElement('input');cb.type='checkbox';cb.value=val;lb.appendChild(cb);lb.appendChild(document.createTextNode(label));box.appendChild(lb)};
+var mk=function(val,label){var lb=document.createElement('label');var cb=document.createElement('input');cb.type='checkbox';cb.value=val;lb.appendChild(cb);var th=aiCustomThumb(val);if(th){var im=document.createElement('img');im.className='ai-char-thumb';im.src=th;im.alt=label;im.loading='lazy';lb.appendChild(im)}lb.appendChild(document.createTextNode(label));box.appendChild(lb)};
 mk(id,CHARACTERS[id].name);
-if((typeof AI_SWAPPABLE!=='undefined')&&AI_SWAPPABLE.indexOf(id)>=0)mk(id+'x',CHARACTERS[id].name+'（性转）'); /* 可性转的角色多列一项性转版，显示名跟图鉴一致：名字+（性转）；老师等不可性转的只列原版一项 */
+if((typeof AI_SWAPPABLE!=='undefined')&&AI_SWAPPABLE.indexOf(id)>=0)mk(id+'x',CHARACTERS[id].name); /* 可性转的角色多列一项性转版：名字不写“性转版”字样，靠立绘缩略图区分（用户定）；老师等不可性转的只列原版一项 */
 })}
 aiSyncCustomCharsWithLocks(); /* 按角色锁灰掉不能勾的版本 */
 if(sel)sel.addEventListener('change',function(){aiCustomDraft.place=sel.value});
