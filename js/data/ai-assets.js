@@ -92,5 +92,13 @@ ctr:['assets/showcase/ctr_1.jpg'],
 ctrx:['assets/showcase/ctrx_1.jpg'],
 msh:['assets/showcase/msh_1.jpg'],
 zyj:['assets/showcase/zyj_1.jpg'],
-lg:['assets/showcase/lg_1.jpg']
+lg:['assets/showcase/lg_1.jpg'],
+cyjb:['assets/showcase/cyjb_1.jpg'],
+cyjg:['assets/showcase/cyjg_1.jpg'],
+lyh:['assets/showcase/lyh_1.jpg'],
+yxkx:['assets/showcase/yxkx_1.jpg'],
+dean:['assets/showcase/dean_1.jpg'],
+gmx:['assets/showcase/gmx_1.jpg'],
+zzy:['assets/showcase/zzy_1.jpg'],
+hu:['assets/showcase/hu_1.jpg']
 };
