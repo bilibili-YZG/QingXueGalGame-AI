@@ -89,5 +89,8 @@ znyx:['assets/showcase/znyx_1.jpg'],
 gp:['assets/showcase/gp_1.jpg'],
 ljy:['assets/showcase/ljy_1.jpg'],
 ctr:['assets/showcase/ctr_1.jpg'],
-ctrx:['assets/showcase/ctrx_1.jpg']
+ctrx:['assets/showcase/ctrx_1.jpg'],
+wzw:['assets/showcase/wzw_1.jpg'],
+zyj:['assets/showcase/zyj_1.jpg'],
+lg:['assets/showcase/lg_1.jpg']
 };
