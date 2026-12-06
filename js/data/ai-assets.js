@@ -82,3 +82,8 @@ var AI_BGM=[
  {n:'Mysterious2',d:'神秘：悬疑侦探、暗中调查。'}
 ];
 var AI_BGM_NAMES=AI_BGM.map(function(b){return b.n});
+/* 展示CG：鉴赏阁每个版本（原版/性转版）页签底部的展示图，按立绘前缀挂（zny/znyx/cyjb/cyjg/player/playerx…）；没有就不显示 */
+var AI_SHOWCASE={
+zny:['assets/showcase/zny_1.jpg'],
+znyx:['assets/showcase/znyx_1.jpg']
+};

@@ -970,7 +970,7 @@ ov.addEventListener('click',close);
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&ov.classList.contains('on'))close()});
 document.addEventListener('click',function(e){
 var t=e.target;
-if(t&&t.tagName==='IMG'&&(t.closest('.ann-fig')||t.closest('.ai-tutor-body'))){im.src=t.currentSrc||t.src;ov.classList.add('on')}
+if(t&&t.tagName==='IMG'&&(t.closest('.ann-fig')||t.closest('.ai-tutor-body')||t.closest('.spr-show'))){im.src=t.currentSrc||t.src;ov.classList.add('on')}
 });
 })();
 /* ---- 立绘鉴赏 ----
@@ -1084,6 +1084,20 @@ grid.appendChild(d);
 });
 sec.appendChild(grid);list.appendChild(sec);
 });
+/* 展示CG：当前版本有展示图就在服装组下面加一组宽图，点开全屏看（走 imgZoom） */
+var shows=(typeof AI_SHOWCASE!=='undefined'&&AI_SHOWCASE[ver.prefix])||[];
+if(shows.length){
+var ssec=document.createElement('div');ssec.className='spr-outfit';
+var sh=document.createElement('h3');sh.textContent='展示CG';
+var ssm=document.createElement('small');ssm.textContent=shows.length+' 张';sh.appendChild(ssm);ssec.appendChild(sh);
+var sgrid=document.createElement('div');sgrid.className='spr-show-grid';
+shows.forEach(function(src,i){
+var d=document.createElement('div');d.className='spr-show';
+var im=document.createElement('img');im.loading='lazy';im.alt=g.label+' 展示CG '+(i+1);im.src=aiAssetV(src);
+d.appendChild(im);sgrid.appendChild(d);
+});
+ssec.appendChild(sgrid);list.appendChild(ssec);
+}
 }
 function aiSprOpenView(g,outfit,expr){
 var list=aiEl('aiSprList'), view=aiEl('aiSprView');
