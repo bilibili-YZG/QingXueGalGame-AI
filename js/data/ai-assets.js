@@ -85,5 +85,9 @@ var AI_BGM_NAMES=AI_BGM.map(function(b){return b.n});
 /* 展示CG：鉴赏阁每个版本（原版/性转版）页签底部的展示图，按立绘前缀挂（zny/znyx/cyjb/cyjg/player/playerx…）；没有就不显示 */
 var AI_SHOWCASE={
 zny:['assets/showcase/zny_1.jpg'],
-znyx:['assets/showcase/znyx_1.jpg']
+znyx:['assets/showcase/znyx_1.jpg'],
+gp:['assets/showcase/gp_1.jpg'],
+ljy:['assets/showcase/ljy_1.jpg'],
+ctr:['assets/showcase/ctr_1.jpg'],
+ctrx:['assets/showcase/ctrx_1.jpg']
 };
