@@ -6,7 +6,7 @@
    清理分三层：install/activate 时清旧版本缓存；每次打开页面（导航请求）时清一次；每次 SW 唤醒后第一次拉素材前也清一次。
    兜底：如果 precache.json 里的 version 和本 SW 的 VERSION 对不上（比如只推了清单没推 sw.js），
    拉到新 version 时立刻清掉旧资源缓存，强制重新拉取。 */
-const VERSION='17f2b25637';
+const VERSION='ec2cb14920';
 const SHELL='xyl-shell-'+VERSION, ASSETS='xyl-assets-'+VERSION;
 async function dropStaleAssetCaches(){
   for(const k of await caches.keys())if(k.startsWith('xyl-assets-')&&k!==ASSETS)await caches.delete(k);
