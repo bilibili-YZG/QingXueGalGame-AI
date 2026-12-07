@@ -980,8 +980,8 @@ if(t&&t.tagName==='IMG'&&(t.closest('.ann-fig')||t.closest('.ai-tutor-body')||t.
    常一江分原版与性转版（spr_cyjb_* / spr_cyjg_*），主角分男版与女版（spr_player_cas_* / spr_playerx_cas_*，开局自选性别，不是性转），十七位同学各分原版与性转版
    （spr_<id>_* / spr_<id>x_*），胡老师、常爷爷、李主任各一组。
    懒加载：一次只把当前分组的缩略图放进 DOM，缩略图再用 loading="lazy"。 */
-var AI_SPR_EXPR_ORDER=['nrm','hap','shy','sur','ann','irr','dis','cry'];
-var AI_SPR_EXPR_NAMES={nrm:'平常',hap:'开心',shy:'害羞',sur:'惊讶',ann:'生气',irr:'烦躁',dis:'嫌弃',cry:'哭'};
+var AI_SPR_EXPR_ORDER=['nrm','hap','shy','sur','ann','irr','dis','cry','cnf','thk','daz','cur'];
+var AI_SPR_EXPR_NAMES={nrm:'平常',hap:'开心',shy:'害羞',sur:'惊讶',ann:'生气',irr:'烦躁',dis:'嫌弃',cry:'哭',cnf:'疑惑',thk:'思考',daz:'茫然',cur:'好奇'};
 var AI_SPR_OUTFIT_NAMES={sch:'校服',rst:'运动服',cas:'便服',cas2:'便服·黑',jul:'朱丽叶戏服',mad:'男娘装',opn:'摘口罩'};
 var AI_SPR_OUTFIT_ORDER=['sch','opn','rst','cas','cas2','jul','mad'];
 function aiSprChars(){
