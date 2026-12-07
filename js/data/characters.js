@@ -186,7 +186,7 @@ var CHARACTERS={
     look:'中年男子、黑色短发发顶略稀、圆脸淡胡茬、黑框眼镜、眼神凶眉头常皱、蓝色细条纹衬衫袖口卷到小臂、身材壮实站姿挺直（看着像体育老师、实际物理老师）。',
     rel:{},
     sprite:{type:'npc',expr:['nrm','hap','shy','sur','ann','irr','dis','cry']}},
-  lg:{id:'lg',name:'刘刚',short:'刘老师',role:'教师',gender:'男',factions:['教师'],
+  lg:{id:'lg',name:'刘刚',short:'刘老师',role:'教师',gender:'男',factions:['教师','超自然现象研究会'],
     persona:'普通老师，但平时就爱讲些玄学的东西（算命、风水、星象那套），神神叨叨。',
     speech:'爱讲玄学的东西，神神叨叨；手里常捏一串木珠子。',
     refuse:'呵呵，这名字借不得，星象不对，换一个吧。',
