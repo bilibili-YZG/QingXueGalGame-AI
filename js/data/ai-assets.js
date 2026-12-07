@@ -101,5 +101,6 @@ zmyx:['assets/showcase/zmyx_1.jpg'],
 dean:['assets/showcase/dean_1.jpg'],
 gmx:['assets/showcase/gmx_1.jpg'],
 zzy:['assets/showcase/zzy_1.jpg'],
-hu:['assets/showcase/hu_1.jpg']
+hu:['assets/showcase/hu_1.jpg'],
+fsx:['assets/showcase/fsx_1.jpg']
 };
