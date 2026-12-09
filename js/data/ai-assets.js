@@ -53,6 +53,7 @@ var AI_SPRITES={
  lyh:{name:'鲁雨航',note:'高二(3)班学生。清新、温柔、安静，偶尔害羞；看起来很文静，熟悉之后会露出一点俏皮和小孩子气；说话声音轻、语速慢，开口前爱先轻轻“嗯——”，口头禅“慢慢来嘛。”。黑色长发低马尾，额前自然碎刘海；深棕色眼睛；侧边白色小花发饰 + 淡紫色大蝴蝶结丝带；白紫色运动外套 + 白色内搭；深蓝色书包带（女版立绘里书包带是素的，白兔挂件不在画面内）。性转版 8 个表情全有（男生，黑色中短发带狼尾感、碎刘海；深棕色眼睛；侧边别白色小花发夹；白紫色运动外套 + 白色内搭；深蓝色书包带上系着淡紫色蝴蝶结，挂着白兔挂件，画面里能看见；性格语气和女版完全一致）。',files:['spr_lyh_sch_nrm','spr_lyh_sch_hap','spr_lyh_sch_shy','spr_lyh_sch_sur','spr_lyh_sch_ann','spr_lyh_sch_irr','spr_lyh_sch_dis','spr_lyh_sch_cry','spr_lyhx_sch_nrm','spr_lyhx_sch_hap','spr_lyhx_sch_shy','spr_lyhx_sch_sur','spr_lyhx_sch_ann','spr_lyhx_sch_irr','spr_lyhx_sch_dis','spr_lyhx_sch_cry']},
  fsx:{name:'冯绍轩',note:'高二(3)班学生、团支书。银白长卷发双马尾，黑色大蝴蝶结缎带（右侧带银色十字饰件），左侧黑色 X 发夹，发饰垂紫色宝石挂坠；异色瞳，左眼绿色、右眼蓝紫色；脸型娇小，身高 162；紫色校服连衣裙（紫白条纹上身、层叠荷叶边裙摆、胸前深紫色大蝴蝶结、白色小花饰件）。性转版立绘暂缺，性转功能先关着。',files:['spr_fsx_sch_nrm','spr_fsx_sch_hap','spr_fsx_sch_shy','spr_fsx_sch_sur','spr_fsx_sch_ann','spr_fsx_sch_irr','spr_fsx_sch_dis','spr_fsx_sch_cry']},
  gyf:{name:'管一凡',note:'高二(4)班学生，篮球队。人称「孤狼」，话极少、惜字如金，温和但永远隔着一层距离。黑色短发，发梢随意垂在额前，碎发自然不整齐；眉眼细长，眼神淡淡的、带挥不散的倦意；肤色偏素净，很少有鲜明的表情。常穿浅灰色机能冲锋衣（深灰与浅灰拼接、连帽，兜帽绳松散垂着），衣料宽松。性转版立绘暂缺，性转功能先关着。',files:['spr_gyf_sch_nrm','spr_gyf_sch_hap','spr_gyf_sch_shy','spr_gyf_sch_sur','spr_gyf_sch_ann','spr_gyf_sch_irr','spr_gyf_sch_dis','spr_gyf_sch_cry']},
+ gzx:{name:'郭子煦',note:'高二(3)班学生。温和老实、规矩认真，慢热内向，怕麻烦别人，好学生气质。黑色中长发，微卷，侧分碎刘海，发量蓬松；黑框方形眼镜（粗框）；脸型偏圆润显小，五官清秀，眼神温和；紫色连帽羽绒马甲罩在紫白运动校服外套外面，胸口一枚圆形校徽。性转版未定，性转功能先关着。',files:['spr_gzx_sch_nrm','spr_gzx_sch_hap','spr_gzx_sch_shy','spr_gzx_sch_sur','spr_gzx_sch_ann','spr_gzx_sch_irr','spr_gzx_sch_dis','spr_gzx_sch_cry']},
  gp:{name:'常爷爷',note:'豆浆铺爷爷。灰白短发，灰蓝 polo 衫，深色围裙，肩上搭着白毛巾。表情：nrm 平常 / hap 开心 / shy 害羞 / sur 惊讶 / ann 生气 / irr 不耐烦 / dis 嫌弃 / cry 哭。',files:['spr_gp_cas_nrm','spr_gp_cas_hap','spr_gp_cas_shy','spr_gp_cas_sur','spr_gp_cas_ann','spr_gp_cas_irr','spr_gp_cas_dis','spr_gp_cas_cry']},
  hu:{name:'胡老师',note:'班主任。黑色短卷发，深蓝色 V 领 T 恤（短袖，袖口网眼）。严厉，班会必点名，但心里护着学生。表情：nrm 平常 / hap 开心 / shy 害羞 / sur 惊讶 / ann 生气 / irr 不耐烦 / dis 嫌弃 / cry 哭。',files:['spr_hu_cas_nrm','spr_hu_cas_hap','spr_hu_cas_shy','spr_hu_cas_sur','spr_hu_cas_ann','spr_hu_cas_irr','spr_hu_cas_dis','spr_hu_cas_cry']},
  dean:{name:'教导主任',note:'教导主任李主任。女，姓李。戴眼镜，深色头发盘成低发髻，米色西装配白高领，挂工作牌，别党徽。表情：nrm 平常 / hap 开心 / shy 害羞 / sur 惊讶 / ann 生气 / irr 不耐烦 / dis 嫌弃 / cry 哭。',files:['spr_dean_cas_nrm','spr_dean_cas_hap','spr_dean_cas_shy','spr_dean_cas_sur','spr_dean_cas_ann','spr_dean_cas_irr','spr_dean_cas_dis','spr_dean_cas_cry']},
@@ -104,5 +105,6 @@ gmx:['assets/showcase/gmx_1.jpg'],
 zzy:['assets/showcase/zzy_1.jpg'],
 hu:['assets/showcase/hu_1.jpg'],
 fsx:['assets/showcase/fsx_1.jpg'],
-gyf:['assets/showcase/gyf_1.jpg']
+gyf:['assets/showcase/gyf_1.jpg'],
+gzx:['assets/showcase/gzx_1.jpg']
 };

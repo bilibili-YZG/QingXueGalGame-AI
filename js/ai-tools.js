@@ -73,7 +73,7 @@ function aiLockOf(state,id){if(state&&state.charLock&&state.charLock[id]){var _l
 function aiIsGone(state,id){if(id==='player')return false;var _l=aiLockOf(state,id);return _l.pre&&_l.post}
 function aiLockBlocksSwap(state,id,toSwapped){if(aiIsGone(state,id))return true;var _l=aiLockOf(state,id);if(toSwapped&&_l.post)return true;if(!toSwapped&&_l.pre)return true;return false}
 /* 有好感度的角色：常一江 + 十六位同学。常爷爷、胡老师、教导主任不是攻略对象，没有好感度。 */
-var AI_ROMANCE=['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy','wym','lsr','tqz','wzw','zab','gmx','wyx','wmh','lyh','fsx','gyf'];
+var AI_ROMANCE=['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy','wym','lsr','tqz','wzw','zab','gmx','wyx','wmh','lyh','fsx','gyf','gzx'];
 /* 音效/特效白名单（playSound / playEffect 共用；名字必须和 engine.js 里 sfx/fx 的 switch 一致） */
 var AI_SFX=['tick','click','pop','pick','heart','down','zap','thump','flash','magic','friend','hit','miss','ach','end','sad','bell','whoosh','rain'];
 var AI_FX=['shake','flash','bw','bwoff','bars','barsoff','fadeblack','pulse','blood','bloodoff','flicker','flickeroff','glitch','glitchoff'];
