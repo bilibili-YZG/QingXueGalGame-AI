@@ -977,7 +977,7 @@ if(t&&t.tagName==='IMG'&&(t.closest('.ann-fig')||t.closest('.ai-tutor-body')||t.
    按角色分组：同一个角色的两个性别是同一角色的子页面（原版/性转版切换），不再是两个独立分组；
    上面可以按势力筛选（全部/高二(4)班/高二(2)班/高二(3)班/教师/戏剧社/超自然现象研究会/篮球队/学生会）。
    分组从 AI_SPRITES 的实际文件列表现场生成，不手写数量：
-   常一江分原版与性转版（spr_cyjb_* / spr_cyjg_*），主角分男版与女版（spr_player_cas_* / spr_playerx_cas_*，开局自选性别，不是性转），十七位同学各分原版与性转版
+   常一江分原版与性转版（spr_cyjb_* / spr_cyjg_*），主角分男版与女版（spr_player_cas_* / spr_playerx_cas_*，开局自选性别，不是性转），十八位同学各分原版与性转版
    （spr_<id>_* / spr_<id>x_*），胡老师、常爷爷、李主任各一组。
    懒加载：一次只把当前分组的缩略图放进 DOM，缩略图再用 loading="lazy"。 */
 var AI_SPR_EXPR_ORDER=['nrm','hap','shy','sur','ann','irr','dis','cry','cnf','thk','daz','cur'];
@@ -999,6 +999,7 @@ if(files.length)vers.push({key:key,prefix:prefix,label:label,verLabel:verLabel,f
 if(id==='cyj'){pushVer('orig','cyjb','常一江','原版');pushVer('swapped','cyjg','常一江（性转）','性转版')}
 else if(id==='player'){pushVer('orig','player','主角（男）','男版');pushVer('swapped','playerx','主角（女）','女版')}
 else if(id==='hu'||id==='gp'||id==='dean'||id==='zyj'||id==='lg'||id==='msh'){pushVer('orig',id,nm,'原版')}
+else if(id==='gzx'){pushVer('orig','gzx',nm,'原版');pushVer('swapped','gzxg',nm+'（性转）','性转版')} /* 郭子煦性转版前缀是 gzxg，不是 id+x */
 else{pushVer('orig',id,nm,'原版');pushVer('swapped',id+'x',nm+'（性转）','性转版')}
 if(vers.length)chars.push({id:id,name:nm,factions:fac,versions:vers});
 });
@@ -2148,7 +2149,7 @@ if(aiOpenMode==='ai')aiRefreshOpening(); /* AI 模式进设置面板就现编一
 /* ---- 角色锁：开局前在开局面板里锁角色，分原版/性转版 ----
    aiCharLocks：{id:{pre,post}}，pre=锁原版（开局即性转、不可变回），post=锁性转版（不可变性），两版都锁=本局不存在。
    存在 localStorage（xyl_ai_charlocks）里，换设备/清数据就没了；开局时 aiStartFromOpening 把它抄进 AIS.charLock 再应用。
-   可锁名单共 24 位：AI_SWAPPABLE 的 19 位 + 5 位老师（见 aiLockableIds）。老师没有性转版，只有一档：
+   可锁名单共 25 位：AI_SWAPPABLE 的 20 位 + 5 位老师（见 aiLockableIds）。老师没有性转版，只有一档：
    锁了=本局不存在，内部仍用 {pre:true,post:true} 两版同置走 aiIsGone，绝不能出现只锁一版的中间状态。
    主角两版不能都锁（主角消失了游戏没法玩），点第二版时弹提示不应用；
    下限（用户口径）：除主角外，必须至少留下一位角色的任意一个版本（性别）；老师没有版本之分，

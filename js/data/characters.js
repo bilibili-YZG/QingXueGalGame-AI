@@ -171,7 +171,8 @@ var CHARACTERS={
     refuse:'那个……我的名字还是换一个吧。',
     look:'黑色中长发，微卷，侧分碎刘海，发量蓬松；黑框方形眼镜（粗框）；脸型偏圆润显小，五官清秀，眼神温和，笑起来有点腼腆。紫色连帽羽绒马甲罩在紫白运动校服外套外面，胸口一枚圆形校徽。站姿规矩，双手常交叠在身前。',
     rel:{gmx:'同班同学，都是高二(3)班。',wyx:'同班同学，都是高二(3)班。',wmh:'同班同学，都是高二(3)班。',lyh:'同班同学，都是高二(3)班。',fsx:'同班同学，都是高二(3)班。'},
-    sprite:{type:'npc',outfits:['sch'],expr:['nrm','hap','shy','sur','ann','irr','dis','cry']}},
+    states:'性转后是女生：黑色长直发扎成高马尾，发根带一点卷，只用一根黑皮筋扎着，不要其余任何装饰；粗黑框方形眼镜；脸型偏圆润显小，五官清秀，眼神温和；同样穿紫色连帽羽绒马甲罩在紫白运动校服外套外面，胸口一枚圆形校徽；性格语气和男版完全一致。',
+    sprite:{type:'npc',outfits:['sch'],expr:['nrm','hap','shy','sur','ann','irr','dis','cry'],swap:true}},
   gp:{id:'gp',name:'常爷爷',short:'爷爷',role:'常家豆浆铺掌柜',gender:'男',factions:[],
     persona:'常家豆浆铺的爷爷，凌晨四点就开灶磨豆浆。和蔼、爱留老照片（比如“一江五岁踩板凳磨豆浆那张”），爱给客人加蛋、加豆浆。铺子是家里的根。',
     speech:'慢悠悠、笑呵呵，爱讲“一江小时候”。',
@@ -220,7 +221,7 @@ var AI_FACTIONS=['高二(4)班','高二(2)班','高二(3)班','教师','戏剧�
 /* 说话人代号 -> 角色 id（AI 输出的 speaker 用这个） */
 var SPEAKER_MAP={C:'cyj',P:'player',ljy:'ljy',yxk:'yxk',lxt:'lxt',ctr:'ctr',zny:'zny',zmy:'zmy',wym:'wym',zzy:'zzy',gp:'gp',hu:'hu',dean:'dean',
 /* 性转版代号没有独立条目：AI 写成 ljyx/zmyx 之类时按原角色算，台词才不会被降级成旁白 */
-ljyx:'ljy',yxkx:'yxk',lxtx:'lxt',ctrx:'ctr',znyx:'zny',zmyx:'zmy',wymx:'wym',zzyx:'zzy',lsr:'lsr',lsrx:'lsr',tqz:'tqz',tqzx:'tqz',wzw:'wzw',wzwx:'wzw',zab:'zab',zabx:'zab',xjt:'xjt',xjtx:'xjt',gmx:'gmx',gmxx:'gmx',wyx:'wyx',wyxx:'wyx',wmh:'wmh',wmhx:'wmh',lyh:'lyh',lyhx:'lyh',playerx:'player',zyj:'zyj',lg:'lg',msh:'msh'};
+ljyx:'ljy',yxkx:'yxk',lxtx:'lxt',ctrx:'ctr',znyx:'zny',zmyx:'zmy',wymx:'wym',zzyx:'zzy',lsr:'lsr',lsrx:'lsr',tqz:'tqz',tqzx:'tqz',wzw:'wzw',wzwx:'wzw',zab:'zab',zabx:'zab',xjt:'xjt',xjtx:'xjt',gmx:'gmx',gmxx:'gmx',wyx:'wyx',wyxx:'wyx',wmh:'wmh',wmhx:'wmh',lyh:'lyh',lyhx:'lyh',gzx:'gzx',gzxg:'gzx',playerx:'player',zyj:'zyj',lg:'lg',msh:'msh'};
 var EXPRESSIONS=['nrm','hap','shy','sur','ann','irr','dis','cry'];
 /* 每个 NPC 可用的表情（按实际立绘文件） */
 var NPC_EXPR={player:['nrm','hap','shy','sur','ann','irr','dis','cry'],ljy:['nrm','hap','shy','sur','ann','irr','dis','cry'],yxk:['nrm','hap','shy','sur','ann','irr','dis','cry'],lxt:['nrm','hap','shy','sur','ann','irr','dis','cry'],ctr:['nrm','hap','shy','sur','ann','irr','dis','cry'],zny:['nrm','hap','shy','sur','ann','irr','dis','cry'],zmy:['nrm','hap','shy','sur','ann','irr','dis','cry'],wym:['nrm','hap','shy','sur','ann','irr','dis','cry'],zzy:['nrm','hap','shy','sur','ann','irr','dis','cry'],lsr:['nrm','hap','shy','sur','ann','irr','dis','cry'],tqz:['nrm','hap','shy','sur','ann','irr','dis','cry'],wzw:['nrm','hap','shy','sur','ann','irr','dis','cry'],zab:['nrm','hap','shy','sur','ann','irr','dis','cry'],xjt:['nrm','hap','shy','sur','ann','irr','dis','cry'],gmx:['nrm','hap','shy','sur','ann','irr','dis','cry'],wyx:['nrm','hap','shy','sur','ann','irr','dis','cry'],wmh:['nrm','hap','shy','sur','ann','irr','dis','cry'],lyh:['nrm','hap','shy','sur','ann','irr','dis','cry'],fsx:['nrm','hap','shy','sur','ann','irr','dis','cry'],gyf:['nrm','hap','shy','sur','ann','irr','dis','cry'],gzx:['nrm','hap','shy','sur','ann','irr','dis','cry'],gp:['nrm','hap','shy','sur','ann','irr','dis','cry'],hu:['nrm','hap','shy','sur','ann','irr','dis','cry'],dean:['nrm','hap','shy','sur','ann','irr','dis','cry'],zyj:['nrm','hap','shy','sur','ann','irr','dis','cry'],lg:['nrm','hap','shy','sur','ann','irr','dis','cry'],msh:['nrm','hap','shy','sur','ann','irr','dis','cry']};

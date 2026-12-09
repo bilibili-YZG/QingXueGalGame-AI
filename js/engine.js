@@ -6,7 +6,7 @@ var TRK_ZH={Upbeat1:'明快日常一',Upbeat2:'明快日常二',Upbeat3:'活力'
 /* 素材版本号 XYL_BUILD：由 tools/gen-precache.js 按 precache 版本自动盖戳（脚本算哈希时把这一行按空值归一化，不会自引用）。
    本地素材 URL 统一经 assetV 带上 ?v=<版本>：同名文件换了内容、版本一变就是新地址，浏览器 HTTP 缓存里的旧图自然作废；
    版本为空（没盖戳）时不加参数，和旧行为一致。外链 / data / blob 不动。 */
-var XYL_BUILD='7024d7d5ad';
+var XYL_BUILD='1ff4c91d87';
 function assetV(u){if(!u||typeof u!=='string')return u;if(/^(https?:)?\/\//.test(u)||u.indexOf('data:')===0||u.indexOf('blob:')===0)return u;if(!XYL_BUILD)return u;return u+(u.indexOf('?')<0?'?v=':'&v=')+XYL_BUILD}
 window.assetV=assetV;
 function img(n){if(ASSETS&&ASSETS[n])return assetV(ASSETS[n]);if(n==='tsall')return assetV('assets/bg/tsall.png');var d=n.indexOf('spr_')===0?'sprites':n.indexOf('cg_')===0?'cg':'bg';return assetV('assets/'+d+'/'+n+'.webp')}
@@ -223,7 +223,7 @@ function slotFile(slot){
   if(slot.id==='player'){var _psw=V.swp&&V.swp.player;var px=(_psw===true||(_psw===undefined&&V.pg==='f'))?'x':'';var o=slot.o||'cas';var _tr=[slot.e,'nrm'];for(var _i=0;_i<_tr.length;_i++){var _n='spr_player'+px+'_'+o+'_'+_tr[_i];if(!NBAD[_n])return _n}return 'spr_player'+px+'_'+o+'_nrm'}
   if(slot.id==='wyx'){var _wo=slot.o==='opn'?'opn':'sch';var _wsw=(V.swp&&V.swp.wyx)?'x':'';var _wtr=[slot.e,'nrm','hap'];for(var _wi=0;_wi<_wtr.length;_wi++){var _wn='spr_wyx'+_wsw+'_'+_wo+'_'+_wtr[_wi];if(!NBAD[_wn])return _wn}return 'spr_wyx'+_wsw+'_'+_wo+'_nrm'}
   if(slot.id==='zny'){var _zid=(V.swp&&V.swp.zny)?'znyx':'zny';var _zo=slot.o==='cas'?'cas':'sch';var _ztr=[slot.e,'nrm','hap'];for(var _zi=0;_zi<_ztr.length;_zi++){var _zn='spr_'+_zid+'_'+_zo+'_'+_ztr[_zi];if(!NBAD[_zn])return _zn}return 'spr_'+_zid+'_'+_zo+'_nrm'} /* 张宁远男版女版都有两套衣服：sch 校服 / cas 便服，按槽位 o 选，缺表情回退 nrm */
-  var tr=[slot.e,'nrm','hap'],ids=(V.swp&&V.swp[slot.id])?[slot.id+'x',slot.id]:[slot.id],cand=[];
+  var tr=[slot.e,'nrm','hap'],_swId=(slot.id==='gzx'?'gzxg':slot.id+'x'),ids=(V.swp&&V.swp[slot.id])?[_swId,slot.id]:[slot.id],cand=[];
   var _o=CAS_NPC[slot.id]?'cas':'sch'; /* 老师和常爷爷是便服 cas，学生是校服 sch */
   ids.forEach(function(id){tr.forEach(function(e){var n='spr_'+id+'_'+_o+'_'+e;if(cand.indexOf(n)<0&&!NBAD[n])cand.push(n)})});
   return cand[0]||null;
@@ -428,9 +428,10 @@ function affSpriteFor(id,a){
   var e=a<0?'ann':a>=48?'shy':a>=22?'hap':'nrm';
   var swp=V.swp&&V.swp[id];
   var _o=CAS_NPC[id]?'cas':'sch'; /* 老师和常爷爷是便服 cas；王艺潇的 sch 就是戴口罩版，好感头像默认戴口罩 */
-  var base='spr_'+id+(swp?'x':'')+'_'+_o+'_'+e;
+  var _pfx=swp?(id==='gzx'?'gzxg':id+'x'):id; /* 郭子煦性转版代号是 gzxg，不是 id+x */
+  var base='spr_'+_pfx+'_'+_o+'_'+e;
   if(!NBAD[base])return base;
-  var fb='spr_'+id+(swp?'x':'')+'_'+_o+'_nrm';
+  var fb='spr_'+_pfx+'_'+_o+'_nrm';
   if(!NBAD[fb])return fb;
   if(id==='wyx'){var fb2='spr_'+id+(swp?'x':'')+'_opn_'+e;if(!NBAD[fb2])return fb2;var fb3='spr_'+id+(swp?'x':'')+'_opn_nrm';if(!NBAD[fb3])return fb3}
   return null; /* 立绘全缺（比如还没发图的新角色）：别返回已知的坏文件名，调用方直接藏起立绘位 */
