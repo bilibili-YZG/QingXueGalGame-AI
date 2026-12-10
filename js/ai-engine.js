@@ -335,7 +335,7 @@ L.push('2. 谁说话谁上台：lines 里每个 kind="speak" 的说话人（常�
 L.push('3. 每回合 actions 里至少要有 1 个 switchSprite：给本回合最主要的说话人，按这一回合的情绪选表情（开心 hap、害羞 shy、惊讶 sur、生气 ann、不耐烦 irr、嫌弃 dis、哭 cry，平淡才用 nrm），不要一直 nrm。同一个人情绪变了，就再调一次 switchSprite 换表情。');
 L.push('4. 开局第一回合：先对【开局】里列出的每个在场角色各调一次 switchSprite（两人时一左一右），再写台词。');
 L.push('5. 台上最多两人（左右各一）；新的人上台会顶掉先上的那位；角色离开、告别、不再出场时调 hideSprite。');
-L.push('6. switchSprite 的参数：id 只能是角色代号 cyj/player/ljy/yxk/lxt/ctr/zny/zmy/wym/zzy/lsr/tqz/wzw/zab/xjt/gmx/wyx/wmh/lyh/gp/hu/dean/zyj/lg'+(villain?'，反派线还可以是 msh':'')+'（说话时的 C 就是 cyj）；expression 只能是 nrm/hap/shy/sur/ann/irr/dis/cry 之一；常一江可加 outfit，王艺潇（wyx）默认戴口罩、可传 outfit（sch=戴口罩 / opn=摘口罩），张宁远（zny）男版女版都有校服/便服两套、可传 outfit（sch=校服 / cas=便服），性转用 swapped:true/false，被提到的人露脸用 ghost:true（虚影，见第 11 条）。名字要抄这里和第七节，不要自己编，不要写文件名。');
+L.push('6. switchSprite 的参数：id 只能是角色代号 cyj/player/ljy/yxk/lxt/ctr/zny/zmy/wym/zzy/lsr/tqz/wzw/zab/xjt/gmx/wyx/wmh/lyh/fsx/gyf/gzx/zwd/gp/hu/dean/zyj/lg'+(villain?'，反派线还可以是 msh':'')+'（说话时的 C 就是 cyj）；expression 只能是 nrm/hap/shy/sur/ann/irr/dis/cry 之一；常一江可加 outfit，王艺潇（wyx）默认戴口罩、可传 outfit（sch=戴口罩 / opn=摘口罩），张宁远（zny）男版女版都有校服/便服两套、可传 outfit（sch=校服 / cas=便服），性转用 swapped:true/false，被提到的人露脸用 ghost:true（虚影，见第 11 条）。名字要抄这里和第七节，不要自己编，不要写文件名。');
 L.push('   正确写法：{"name":"switchSprite","args":{"id":"ljy","expression":"hap","position":"left"}}');
 L.push('7. 写完 JSON 之前自检一遍：数出 lines 里出现了哪几个说话人，每个不在台上的人是不是都有 switchSprite；actions 里有没有至少 1 个 switchSprite。没有就补上。');
 if(!(typeof aiPlayerSprOn==='function'&&aiPlayerSprOn()))L.push('8. 主角立绘已关闭（设置 › 画面 › 主角立绘，默认不显示）：不要对 player 调 switchSprite，调了也不会执行；主角说话只用台词表现，不用上台。开局在场角色里也没有主角。');
@@ -404,7 +404,7 @@ L.push('');
 L.push('【五、输出格式】');
 L.push('只输出一个严格 JSON 对象，不要 markdown 代码块，不要任何多余文字。键：lines（必填）、actions、options、scene、memo、ending。');
 L.push('lines：本回合的全部台词，1~16 条，每条只能是一个人的一句话或一段旁白，绝不把两个人的话、台词和旁白塞进同一条。格式 {"kind":"speak"|"narrate","speaker":"代号","text":"这句话本身","done":true|false}。');
-L.push('  kind="speak"：speaker 必须是代号（C=常一江，P=玩家，ljy/yxk/lxt/ctr/zny/zmy/wym/zzy/lsr/tqz/wzw/zab/xjt/gmx/wyx/wmh/lyh/gp/hu/dean/zyj/lg'+(villain?'/msh':'')+'），text 是原话，直接写原话、不要加引号，不要用 "" 或 “” 把整句包起来（旁白 text 同样不加引号），开头不要写“李佳瑜：”。性转后的角色说话仍用原来代号（比如性转后的赵鸣远仍用 zmy，不要写 zmyx；立绘文件名里的 x 只是文件名，不是说话人代号）。kind="narrate"：speaker 必须是 ""，text 是旁白（场景、动作、心理、时间流逝），台词不许写进旁白里。');
+L.push('  kind="speak"：speaker 必须是代号（C=常一江，P=玩家，ljy/yxk/lxt/ctr/zny/zmy/wym/zzy/lsr/tqz/wzw/zab/xjt/gmx/wyx/wmh/lyh/fsx/gyf/gzx/zwd/gp/hu/dean/zyj/lg'+(villain?'/msh':'')+'），text 是原话，直接写原话、不要加引号，不要用 "" 或 “” 把整句包起来（旁白 text 同样不加引号），开头不要写“李佳瑜：”。性转后的角色说话仍用原来代号（比如性转后的赵鸣远仍用 zmy，不要写 zmyx；立绘文件名里的 x 只是文件名，不是说话人代号）。kind="narrate"：speaker 必须是 ""，text 是旁白（场景、动作、心理、时间流逝），台词不许写进旁白里。');
 L.push('  done：这句话说没说完。true=说完了（下一条换人或换句）；false=没说完，下一条是同一个人接着说（仅在你自己把一句话分成两条连着写时用）。最后一条的 done 正常应为 true（程序会兜底）。每条 text（含旁白）长短不限，一条就写完一整句，不要自己把一句话拆成好几条；对话框最多显示三行，单句太长时会在框内换行并自动滚动显示，不会被截断。');
 L.push('  注意台词数量：一回合最多 16 句台词，你自己数好句数，别超了——超过 16 句会被截断，只保留前 15 句加最后一句；每句长短随意、对话框会换行显示不会被拆，但也别写成小作文，一句一般一到四行为宜；一回合写 3~8 句比较合适，太少会让剧情太碎。');
 L.push('actions：本回合要执行的工具调用数组，每个 {"name":工具名,"args":{…}}，按顺序执行，每回合不超过 8 个（见第六节）。画面有变化就必须在这里写，没变化可以留空数组。');
