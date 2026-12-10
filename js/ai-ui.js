@@ -985,7 +985,7 @@ var AI_SPR_EXPR_NAMES={nrm:'平常',hap:'开心',shy:'害羞',sur:'惊讶',ann:'
 var AI_SPR_OUTFIT_NAMES={sch:'校服',rst:'运动服',cas:'便服',cas2:'便服·黑',jul:'朱丽叶戏服',mad:'男娘装',opn:'摘口罩'};
 var AI_SPR_OUTFIT_ORDER=['sch','opn','rst','cas','cas2','jul','mad'];
 function aiSprChars(){
-var order=['cyj','player','ljy','yxk','lxt','ctr','zny','zmy','wym','zzy','lsr','tqz','wzw','zab','xjt','gmx','wyx','wmh','lyh','fsx','gyf','gzx','hu','gp','dean','zyj','lg'];
+var order=['cyj','player','ljy','yxk','lxt','ctr','zny','zmy','wym','zzy','lsr','tqz','wzw','zab','xjt','gmx','wyx','wmh','lyh','fsx','gyf','zwd','gzx','hu','gp','dean','zyj','lg'];
 if(typeof AIS!=='undefined'&&AIS&&AIS.villain&&window.XYL_AI_MODE)order.push('msh'); /* 🐴只在反派线局内进图鉴，普通线和标题界面绝不出现（回标题后 AIS 残留，靠 XYL_AI_MODE 挡） */
 var chars=[];
 order.forEach(function(id){
