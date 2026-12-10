@@ -6,7 +6,7 @@ var TRK_ZH={Upbeat1:'明快日常一',Upbeat2:'明快日常二',Upbeat3:'活力'
 /* 素材版本号 XYL_BUILD：由 tools/gen-precache.js 按 precache 版本自动盖戳（脚本算哈希时把这一行按空值归一化，不会自引用）。
    本地素材 URL 统一经 assetV 带上 ?v=<版本>：同名文件换了内容、版本一变就是新地址，浏览器 HTTP 缓存里的旧图自然作废；
    版本为空（没盖戳）时不加参数，和旧行为一致。外链 / data / blob 不动。 */
-var XYL_BUILD='62d4196e0b';
+var XYL_BUILD='47c7245461';
 function assetV(u){if(!u||typeof u!=='string')return u;if(/^(https?:)?\/\//.test(u)||u.indexOf('data:')===0||u.indexOf('blob:')===0)return u;if(!XYL_BUILD)return u;return u+(u.indexOf('?')<0?'?v=':'&v=')+XYL_BUILD}
 window.assetV=assetV;
 function img(n){if(ASSETS&&ASSETS[n])return assetV(ASSETS[n]);if(n==='tsall')return assetV('assets/bg/tsall.png');var d=n.indexOf('spr_')===0?'sprites':n.indexOf('cg_')===0?'cg':'bg';return assetV('assets/'+d+'/'+n+'.webp')}
@@ -321,7 +321,7 @@ function slotDim(w){
 }
 
 /* ---- 立绘预载：缺图的先标记为坏图，之后不再请求 ---- */
-var NPN={ljy:'李佳瑜',yxk:'杨小焜',lxt:'刘馨桐',ctr:'陈天睿',zny:'张宁远',zmy:'赵鸣远',wym:'闻一鸣',zzy:'赵子一',lsr:'李思睿',tqz:'仝启正',wzw:'王子文',zab:'张奥博',xjt:'邢进涛',gmx:'郭梦萱',wyx:'王艺潇',wmh:'吴墨菡',lyh:'鲁雨航',gp:'常爷爷'};
+var NPN={ljy:'李佳瑜',yxk:'杨小焜',lxt:'刘馨桐',ctr:'陈天睿',zny:'张宁远',zmy:'赵鸣远',wym:'闻一鸣',zzy:'赵子一',lsr:'李思睿',tqz:'仝启正',wzw:'王子文',zab:'张奥博',xjt:'邢进涛',gmx:'郭梦萱',wyx:'王艺潇',wmh:'吴墨菡',lyh:'鲁雨航',fsx:'冯绍轩',gyf:'管一凡',gzx:'郭子煦',gp:'常爷爷'}; /* fsx/gyf/gzx 好感页签别显示裸代号 */
 var NBAD={};
 /* 同学立绘预载：缺图的先标记为坏图，之后不再请求 */
 var NPC_PRELOAD={"ljy": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "ljyx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "yxk": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "yxkx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "lxt": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "lxtx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "ctr": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "ctrx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zny": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "znyx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zmy": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zmyx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "wym": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "wymx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zzy": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zzyx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "lsr": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "lsrx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "tqz": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "tqzx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "wzw": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "wzwx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zab": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "zabx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "xjt": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "xjtx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "gmx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "gmxx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "wyx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "wyxx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "wmh": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "wmhx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "lyh": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "lyhx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "gp": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "gpx": [], "hu": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "dean": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "player": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"], "playerx": ["nrm", "hap", "shy", "sur", "ann", "irr", "dis", "cry"]};
@@ -414,7 +414,8 @@ function updHud(){
 }
 /* 钉人：AI 存档里的 AIS.hudPin 为准（null = 没手动钉过，按好感最高的人显示）；没存档/没进 AI 模式时用本地值（null = 按好感最高的人显示）。 */
 var hudPinLocal=null;
-function topAffId(){var order=['ljy','yxk','lxt','ctr','zny','zmy','zzy','wym','lsr','tqz','wzw','zab','gmx','wyx','wmh','lyh','cyj'],best=null,bestV=-999;order.forEach(function(id){var v=id==='cyj'?(V.aff||0):(AIAFF[id]||0);if(v>bestV){bestV=v;best=id}});return best||'ljy'}
+function affGone(id){return !!(window.XYL_AI&&window.XYL_AI.goneIds&&window.XYL_AI.goneIds().indexOf(id)>=0)} /* 角色锁：本局已锁定消失的人，好感页/HUD 都不摆出来 */
+function topAffId(){var order=['ljy','yxk','lxt','ctr','zny','zmy','zzy','wym','lsr','tqz','wzw','zab','gmx','wyx','wmh','lyh','cyj'],best=null,bestV=-999;order.forEach(function(id){if(affGone(id))return;var v=id==='cyj'?(V.aff||0):(AIAFF[id]||0);if(v>bestV){bestV=v;best=id}});if(best)return best;var _r=AFF_TABS.filter(function(t){return !affGone(t)});return _r[0]||'cyj'}
 function hudPinGet(){if(window.XYL_AI&&window.XYL_AI.getHudPin){var p=window.XYL_AI.getHudPin();if(p)return p}if(hudPinLocal)return hudPinLocal;return topAffId()}
 function hudPinSet(id){hudPinLocal=id||null;if(window.XYL_AI&&window.XYL_AI.setHudPin)window.XYL_AI.setHudPin(id||null);updHud()}
 /* 好感页面十七页签：常一江 + 十六位同学（常爷爷不是攻略对象，没有好感度）。
@@ -443,6 +444,7 @@ function renderAffTabs(){
   var pin=hudPinGet();
   AFF_TABS.forEach(function(tid){
     if(typeof V!=='undefined'&&V&&V.roleplayChar&&tid===V.roleplayChar)return; /* 扮演模式：自己没有好感页签 */
+    if(affGone(tid))return; /* 角色锁：消失的人没有好感页签 */
     var w=document.createElement('span');w.className='aff-tab';
     var b=document.createElement('button');b.setAttribute('data-aff',tid);b.textContent=tid==='cyj'?'常一江':(NPN[tid]||tid);
     if(tid===affTab)b.classList.add('on');
@@ -457,6 +459,7 @@ function renderAffTabs(){
 function renderAff(){
   if(!affTab)affTab=topAffId(); /* 好感页默认页签：好感最高的人 */
   if(typeof V!=='undefined'&&V&&V.roleplayChar&&affTab===V.roleplayChar)affTab=AFF_TABS.filter(function(t){return t!==V.roleplayChar})[0]; /* 扮演模式：默认页签不能是自己 */
+  if(affGone(affTab))affTab=AFF_TABS.filter(function(t){return !affGone(t)&&!(V&&V.roleplayChar&&t===V.roleplayChar)})[0]||'cyj'; /* 角色锁：默认页签不能是消失的人 */
   var id=affTab, isMain=id==='cyj';
   var name=isMain?'常一江':NPN[id];
   var a=isMain?(V.aff||0):(window.XYL_AI&&XYL_AI.getAff?XYL_AI.getAff(id):0);

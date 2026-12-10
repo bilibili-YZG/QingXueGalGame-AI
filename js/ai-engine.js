@@ -638,7 +638,7 @@ var _l=_lockOf(id);
 if(!_l.pre&&!_l.post)return;
 var _n=nm(id);
 if(state.roleplay&&id===state.roleplay){_lines.push(_n+'（就是你，主角）：'+(_l.pre?'已锁原版——你本局演性转版，不可变回原版。':'已锁性转版——你本局演原版，不可变性。'));return}
-if(_isGone(id)){_lines.push(_n+'：本局不存在，绝不能让他说话、出场、发短信、加好感，也不能在台词和旁白里让他开口或现身，就当这个人不存在。');return}
+if(_isGone(id)){_lines.push(_n+'：本局不存在，绝不能让他说话、出场、发短信、加好感、立约，也不能在台词、旁白、选项、短信、约定、CG、道具、章节名里提到他的名字——名字都不要提，就当这个人从来不存在（程序会把提到他的整句丢掉，写了也白写）。');return}
 if(_l.pre){_lines.push(_n+'：已锁原版，本局就是性转版——只能用性转版的说话人代号和立绘出场说话，不许变回原版。');return}
 _lines.push(_n+'：已锁性转版，本局只能用原版——不许给他性转。');
 });
@@ -691,7 +691,8 @@ L.push('【剧情标记】'+(_flagKeys.length?_flagKeys.map(function(k){var _fv=
 var _chs=(state.chapters||[]).map(function(c,i){return '第'+(i+1)+'章「'+c.title+'」'});
 L.push('【章节】'+(_chs.length?'已出章节：'+_chs.join('、')+'。':'还没有出过章节卡。'));
 var mt=AI_ENGINE.memoText(state);
-L.push('【故事至今】（你每回合写的 memo，旧情节、承诺、伏笔以它为准；写新剧情要与之连贯，并适时回扣）：\n'+(mt||String(state.summary||'刚开局。')));
+var _scrubGone=function(t){var _g=(typeof aiGoneIds==='function')?aiGoneIds(state):[];_g.forEach(function(id){var c=CHARACTERS[id];if(!c)return;[c.name,c.short].forEach(function(n){if(n&&n!==state.pn)t=String(t).split(n).join('同学')})});return t};
+L.push('【故事至今】（你每回合写的 memo，旧情节、承诺、伏笔以它为准；写新剧情要与之连贯，并适时回扣）：\n'+_scrubGone(mt||String(state.summary||'刚开局。')));
 /* 尚未登场的角色：用 met（switchSprite 过的）+ 好感表 + 开局在场角色 判断 */
 var met={};Object.keys(state.met||{}).forEach(function(k){met[k]=1});ids.forEach(function(k){met[k]=1});
 var op=(state.openingObj&&state.openingObj.chars)||[];op.forEach(function(k){met[k]=1});
@@ -702,7 +703,7 @@ var txt='';
 if(h.lines&&h.lines.length){txt=h.lines.map(function(l){return l.kind==='narrate'?'（旁白）'+l.text:nm(l.speaker)+'：'+l.text}).join(' / ')}
 else{txt=(h.speaker?nm(h.speaker):'旁白')+'：'+(h.dialogue||'')}
 return '第'+h.turn+'回合：'+txt+(h.playerAction?'（玩家：'+h.playerAction+'）':'')}).join('\n');
-L.push('【最近两回合】\n'+(recent||'（无）'));
+L.push('【最近两回合】\n'+_scrubGone(recent||'（无）'));
 var _items=(state.items||[]).filter(function(x){return x&&x.name});
 L.push('【随身道具】'+(_items.length?_items.map(function(x){return x.name+'（'+String(x.desc||'').slice(0,30)+'，'+(x.givenAt?('第'+x.givenAt+'回合获得'):('开局就有'))+(x.to&&x.to!=='player'?'，给了'+AI_ENGINE.nameOf(x.to):'')+(x.use?('，'+aiItemUseText(x.use)):'')+'）'}).join('；')+'。AI 可以也应当在剧情里使用背包里的已有道具（拿出来用、送人、弄丢都行，用了就按剧情处理：showItem 展示、台词里提到、或用 addAffection 体现影响）；想给新道具时调 giveItem（可顺带生成一张道具小图，也可以在某条台词的 actions 里给），想让道具产生好感变化时再调 addAffection。'+(state.villain?'':'你也可以在剧情里让某位角色喝下药水变性（switchSprite 对他/她传 swapped:true 变成女生，false 变回男生）。')+'能使用的道具（标了“可使用”）玩家会在背包里点“使用”，用完就消失；你也可以在剧情里让角色用它：台词里写出来，并调一次对应的效果（affection 走 addAffection'+(state.villain?'':'，变性走 switchSprite swapped:true')+'），不要调不存在的 use 函数。':'（无）。'));
 if(state.backtrackNote)L.push('【回溯提示】'+state.backtrackNote);
@@ -856,18 +857,18 @@ return {turn:obj,warns:warns};
 buildOpeningMessages:function(goneIds,roleplayId){
 goneIds=Array.isArray(goneIds)?goneIds:[]; /* 角色锁：本局已锁定消失的角色 id 列表（可选，默认空） */
 var places=AI_BG_NAMES.join('、');
-var chars=Object.keys(CHARACTERS).filter(function(k){return k!=='player'&&k!=='msh'&&k!==roleplayId}).map(function(k){return CHARACTERS[k].name+'（'+k+'）'}).join('、'); /* 🐴只在反派线出现，开局生成（正常线）里不列；扮演中的人就是玩家本人，也不列 */
+var chars=Object.keys(CHARACTERS).filter(function(k){return k!=='player'&&k!=='msh'&&k!==roleplayId&&goneIds.indexOf(k)<0}) /* 角色锁：消失的人连候选名单都不进 */.map(function(k){return CHARACTERS[k].name+'（'+k+'）'}).join('、'); /* 🐴只在反派线出现，开局生成（正常线）里不列；扮演中的人就是玩家本人，也不列 */
 /* 角色摘要：从 CHARACTERS 现场生成（名字、代号、当前外貌、关键性格/口癖），设定一改开局提示词自动跟着变，
    不会再过期。性转后的样子写在 states 里（比如赵鸣远性转后是银白长卷发双马尾兔耳），开局在场的是没变性前的样子，
    按当前外貌写；性转版在场时按 states 里的样子和当前性别写。 */
-var summaries=Object.keys(CHARACTERS).filter(function(k){return k!=='player'&&k!=='msh'}).map(function(k){
+var summaries=Object.keys(CHARACTERS).filter(function(k){return k!=='player'&&k!=='msh'&&goneIds.indexOf(k)<0}).map(function(k){ /* 消失的人设定也不发，免得 AI 照着写他 */
 var c=CHARACTERS[k];
 return c.name+'（'+k+'，'+c.role+'，'+c.gender+'）：外貌：'+(c.look||'')+'性格：'+(c.persona||'')+'说话风格：'+(c.speech||'')+(c.states?' 性转后：'+c.states:'');
 }).join('\n');
 return [{role:'system',content:AI_ENGINE.buildSystemPrompt(false,roleplayId?{roleplay:roleplayId}:null)},
-{role:'user',content:'【开局生成】请编一个全新的开局，只输出一个严格 JSON 对象，不要 markdown 代码块，不要任何其他文字。格式：{"place":"背景代号","event":"开场事件（20~80 字）","hook":"生动的细节钩子（10~60 字）","chars":["在场角色代号", "……"]}。place 只能从这些背景里选：'+places+'。chars 只能从这些角色里选 1~3 个：'+chars+'。\n角色设定（按这个写，别按旧样子）：\n'+summaries+'\n要求：event 必须是正在发生的具体事（有人在做什么、出了什么小状况），不能只是氛围描写或“某天早上”这种空开场；hook 必须是一个具体的感官细节或一句台词，别写空话；chars 里选 1~3 个和开场事件有关的角色，不用默认常一江在场；在场的每个人都要有明确的在场理由，别硬凑；开场要带一个小冲突或小悬念（误会、突发小事、一个没解开的问题），别平铺直叙；禁止以天气描写、起床、迟到开场；别替玩家行动，只写场景和别人，留给玩家接。场景、人物组合、切入点都要和固定开局不一样，不要重复固定开局的桥段，也不要照搬经典桥段；只要开场，不要把整局故事编完，不要结局。'+(goneIds.length?'\n以下角色本局已锁定消失，开局里绝不能出现他们：'+goneIds.map(function(id){return (CHARACTERS[id]?CHARACTERS[id].name:id)}).join('、')+'。':'')+(roleplayId&&CHARACTERS[roleplayId]?'\n本局玩家扮演的就是 '+CHARACTERS[roleplayId].name+' 本人（不是转校生，本局没有转校生）：开局事件要围绕 '+CHARACTERS[roleplayId].name+' 的日常来写，别人都是认识他/她已久的熟人；chars 里不要选 '+CHARACTERS[roleplayId].name+'（他/她就是玩家），event 里也不要把他/她写成在场的 NPC。':'')}];
+{role:'user',content:'【开局生成】请编一个全新的开局，只输出一个严格 JSON 对象，不要 markdown 代码块，不要任何其他文字。格式：{"place":"背景代号","event":"开场事件（20~80 字）","hook":"生动的细节钩子（10~60 字）","chars":["在场角色代号", "……"]}。place 只能从这些背景里选：'+places+'。chars 只能从这些角色里选 1~3 个：'+chars+'。\n角色设定（按这个写，别按旧样子）：\n'+summaries+'\n要求：event 必须是正在发生的具体事（有人在做什么、出了什么小状况），不能只是氛围描写或“某天早上”这种空开场；hook 必须是一个具体的感官细节或一句台词，别写空话；chars 里选 1~3 个和开场事件有关的角色，不用默认常一江在场；在场的每个人都要有明确的在场理由，别硬凑；开场要带一个小冲突或小悬念（误会、突发小事、一个没解开的问题），别平铺直叙；禁止以天气描写、起床、迟到开场；别替玩家行动，只写场景和别人，留给玩家接。场景、人物组合、切入点都要和固定开局不一样，不要重复固定开局的桥段，也不要照搬经典桥段；只要开场，不要把整局故事编完，不要结局。'+(goneIds.length?'\n以下角色本局已锁定消失，开局的 event、hook、chars 里绝不能出现他们，名字都不要提：'+goneIds.map(function(id){return (CHARACTERS[id]?CHARACTERS[id].name:id)}).join('、')+'。':'')+(roleplayId&&CHARACTERS[roleplayId]?'\n本局玩家扮演的就是 '+CHARACTERS[roleplayId].name+' 本人（不是转校生，本局没有转校生）：开局事件要围绕 '+CHARACTERS[roleplayId].name+' 的日常来写，别人都是认识他/她已久的熟人；chars 里不要选 '+CHARACTERS[roleplayId].name+'（他/她就是玩家），event 里也不要把他/她写成在场的 NPC。':'')}];
 },
-parseOpening:function(raw){
+parseOpening:function(raw,goneIds){
 var warns=[];
 var txt=String(raw||'').trim();
 txt=txt.replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,'').trim();
@@ -885,6 +886,13 @@ if(typeof obj.event!=='string'||obj.event.trim().length<5){warns.push('开局事
 if(typeof obj.hook!=='string'||!obj.hook.trim()){warns.push('开局钩子缺失');return {opening:null,warns:warns}}
 if(!Array.isArray(obj.chars)||!obj.chars.length){warns.push('开局没有在场角色');return {opening:null,warns:warns}}
 var chars=obj.chars.map(function(c){return String(c)}).filter(function(c){return CHARACTERS[c]&&c!=='player'&&c!=='msh'}); /* 🐴只在反派线，开局里绝不能出现 */
+/* 角色锁硬校验：AI 不听话把消失的人写进开局（chars/event/hook 任一处）就整份作废，走修复重试/兜底，绝不带着他开局 */
+var _gone=Array.isArray(goneIds)?goneIds:[];
+if(_gone.length){
+var _txt=String(obj.event)+' '+String(obj.hook),_hit=null;
+_gone.forEach(function(id){var c=CHARACTERS[id];if(!c)return;[c.name,c.short].forEach(function(n){if(n&&_txt.indexOf(n)>=0)_hit=n})});
+if(_hit||chars.some(function(c){return _gone.indexOf(c)>=0})){warns.push('开局里出现了已锁定消失的角色，已作废');return {opening:null,warns:warns}}
+}
 if(!chars.length){warns.push('开局角色代号不合法');return {opening:null,warns:warns}}
 if(chars.length>3)chars=chars.slice(0,3);
 return {opening:{id:'ai-'+Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36),
@@ -922,6 +930,8 @@ if(!a||!a.name)return;
 if(a.name==='generateCG'){
 var p=(a.args&&a.args.prompt)||'';
 if(!p){results.push({ok:false,tool:'generateCG',error:'缺少 prompt'});return}
+var _cgHit=(ctx&&typeof aiGoneNameHit==='function')?aiGoneNameHit(ctx.state,p+' '+String((a.args&&a.args.moment)||'')):null;
+if(_cgHit){results.push({ok:false,tool:'generateCG',error:'CG 里提到了本局已锁定消失的角色（'+_cgHit+'），不要画他'});return} /* 角色锁：CG 也不许他露面 */
 if(!aiCfgHasImage()){results.push({ok:false,tool:'generateCG',error:'图片 API 未配置，已跳过'});return}
 var _moment=(a.args&&a.args.moment)||'',_key=aiCGNorm(p);
 if(ctx){

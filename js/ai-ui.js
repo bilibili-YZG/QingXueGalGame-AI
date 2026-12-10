@@ -110,17 +110,39 @@ card.classList.add('on');
 card.onclick=function(){card.classList.remove('on')};
 }
 /* ---- 随机开局 ----
-   固定开局：锁了两版（消失）的角色不能在场，抽到的开局里有消失的人就过滤掉，全是消失的人就重抽。 */
+   固定开局：锁了两版（消失）的角色不能在场，抽到的开局里有消失的人就过滤掉，全是消失的人就重抽。
+   光过滤 chars 不够：event/hook 原文里写着他的名字，面板上看得见、还会喂给 AI 当开局——
+   文本里提名（全名或短称）的开局整份不用，换一个干净的；实在抽不到就合成一个不提名的通用开局。 */
+function aiOpeningNamesGone(o,gone){
+var txt=String((o&&o.event)||'')+' '+String((o&&o.hook)||'');
+for(var i=0;i<gone.length;i++){var c=CHARACTERS[gone[i]];if(!c)continue;
+if(txt.indexOf(c.name)>=0||(c.short&&txt.indexOf(c.short)>=0))return c.name}
+return null;
+}
 function aiPickOpening(){
 var gone=aiGoneCharIds();
-for(var t=0;t<20;t++){
+for(var t=0;t<40;t++){
 var o=RANDOM_OPENINGS[Math.floor(Math.random()*RANDOM_OPENINGS.length)];
 var chars=(o.chars||[]).filter(function(id){return gone.indexOf(id)<0});
-if(chars.length){var c={};for(var k in o)c[k]=o[k];c.chars=chars;return c}
+if(chars.length&&!aiOpeningNamesGone(o,gone)){var c={};for(var k in o)c[k]=o[k];c.chars=chars;return c}
 }
-var o2=RANDOM_OPENINGS[Math.floor(Math.random()*RANDOM_OPENINGS.length)];
-var c2={};for(var k in o2)c2[k]=o2[k];c2.chars=(o2.chars||[]).filter(function(id){return gone.indexOf(id)<0});
-return c2;
+/* 固定开局全被锁污染（或在场全被锁没）：合成通用开局，在场取第一位没消失的同学，文本不提任何人名 */
+var _pool=Object.keys(CHARACTERS).filter(function(id){return id!=='player'&&id!=='msh'&&gone.indexOf(id)<0&&CHARACTERS[id].sprite});
+return {id:'safe-'+Date.now().toString(36),place:'07_school_gate_sakura',
+event:'开学第一天清晨，校门口樱花开得正盛，你拎着书包走进校园，新学期的第一天就这样开始了。',
+hook:'教学楼方向传来预备铃，你加快脚步往教室走。',
+chars:_pool.length?[_pool[0]]:[]};
+}
+/* 开局对象清洗（面板展示/正式开始前都过一遍）：在场去掉消失者；event/hook 提名就整份换安全开局 */
+function aiScrubOpening(o){
+if(!o)return aiPickOpening();
+var gone=aiGoneCharIds();
+if(AIS&&AIS.charLock&&Object.keys(AIS.charLock).length)gone=aiGoneCharIdsState(AIS);
+if(!gone.length)return o;
+var chars=(o.chars||[]).filter(function(id){return gone.indexOf(id)<0});
+if(!chars.length||aiOpeningNamesGone(o,gone))return aiPickOpening();
+if(chars.length!==(o.chars||[]).length){var c={};for(var k in o)c[k]=o[k];c.chars=chars;return c}
+return o;
 }
 function aiOpeningText(o){
 var names=(o.chars||[]).map(function(id){return (typeof AI_ENGINE!=='undefined'&&AI_ENGINE.nameOf)?AI_ENGINE.nameOf(id):(CHARACTERS[id]?CHARACTERS[id].name:id)}).join('、');
@@ -357,6 +379,21 @@ if(CHARACTERS[sp])return CHARACTERS[sp].name;
 if(typeof sp==='string'&&/x$/.test(sp)&&CHARACTERS[sp.slice(0,-1)])return CHARACTERS[sp.slice(0,-1)].name;
 return sp;
 }
+/* 角色锁台词硬过滤：消失角色说的整行丢；旁白/他人台词里提到他全名的整行丢（完全不出现）。
+   只锁一版的人不在消失名单里，照常说话、被提名。过滤只记 console warn，不弹 toast 打扰玩家。 */
+function aiFilterGoneLines(lines){
+if(!AIS||!Array.isArray(lines)||typeof aiGoneIds!=='function'||!aiGoneIds(AIS).length)return lines;
+return lines.filter(function(l){
+if(!l)return false;
+if(l.kind==='speak'&&l.speaker&&l.speaker!=='P'){
+var sp=(typeof aiResolveId==='function')?aiResolveId(l.speaker):l.speaker;
+if(sp!=='player'&&typeof aiIsGone==='function'&&aiIsGone(AIS,sp)){console.warn('[角色锁过滤] 丢弃已消失角色的台词：'+sp);return false}
+}
+var hit=(typeof aiGoneNameHit==='function')?aiGoneNameHit(AIS,l.text):null;
+if(hit){console.warn('[角色锁过滤] 丢弃提到已消失角色（'+hit+'）的一行：'+String(l.text||'').slice(0,40));return false}
+return true;
+});
+}
 function aiTurnLines(turn){
 if(turn&&turn.lines&&turn.lines.length)return turn.lines;
 var lines=[];
@@ -370,7 +407,7 @@ return lines;
    回标题/回溯/开新回合时要把它清掉，不然旧回调会在新回合里误响。 */
 var aiMidChoiceCb=null;
 function aiShowTurn(turn,done,ctx){
-var lines=aiTurnLines(turn);
+var lines=aiFilterGoneLines(aiTurnLines(turn).slice()); /* 续档/回溯重播也过同一套过滤，旧记录里消失角色的行不重播 */
 if(!lines.length){if(done)done();return}
 var chs=aiEl('chs');if(chs)chs.classList.remove('on');
 aiSyncPotionBtn(); /* 选完选项开始生成：选项层已收，药水随之变灰 */
@@ -657,9 +694,11 @@ endGame:function(eid,ep){aiEndGame(eid,ep)}
 /* 扮演模式：AI 若把主角本人的台词写成他自己的代号（speaker=所扮角色），统一改成 P——他就是玩家，
    显示名字走 AIS.pn、上台走 player 槽位，也免得上台兜底把"本人"当 NPC 补上台。 */
 if(AIS.roleplay&&turn.lines)turn.lines.forEach(function(l){if(l&&l.kind==='speak'&&l.speaker&&(typeof aiBaseId==='function'?aiBaseId(l.speaker):l.speaker)===AIS.roleplay)l.speaker='P'});
-/* 已锁消失的角色：switchSprite 被工具拦掉（没立绘），但 AI 偶尔还是会写他的台词，播出来就是“光说话没人影”。
-   在台词层把这类行直接丢掉（旁白不丢：旁白里提一句不算出场；主角 P 不丢）。 */
-if(turn&&Array.isArray(turn.lines)&&typeof aiIsGone==='function')turn.lines=turn.lines.filter(function(l){if(!l||l.kind!=='speak'||!l.speaker||l.speaker==='P')return true;var _sp=(typeof aiBaseId==='function'?aiBaseId(l.speaker):l.speaker);return _sp==='player'||!aiIsGone(AIS,_sp)});
+/* 已锁消失的角色完全不出现：他说的行丢掉，旁白/他人台词里提到他全名的行也整行丢掉
+   （以前旁白提名不丢，是四路漏人的一路）。选项、memo 里提名的同样清掉，免得名字从选项和长期记忆里冒出来。 */
+if(turn&&Array.isArray(turn.lines))turn.lines=aiFilterGoneLines(turn.lines);
+if(turn&&Array.isArray(turn.options)&&typeof aiGoneNameHit==='function')turn.options=turn.options.filter(function(o){return !aiGoneNameHit(AIS,o)});
+if(turn&&turn.memo&&typeof aiGoneNameHit==='function'&&aiGoneNameHit(AIS,turn.memo))turn.memo=''; /* memo 提名就清空，后面用台词自动凑一句 */
 /* 说话人上台兜底：小模型长提示词下常漏调 switchSprite，台词播了人却不在台上。
    遍历本回合 lines 里所有 kind=speak 的说话人（旁白不占台，玩家 P 是视角人物不上台），
    凡是不在台上（aiSlotOf 查不到）且本回合 actions 里没有对他的 switchSprite 的，
@@ -714,7 +753,7 @@ return turn;
 }).then(function(turn){
 AIS.turn=(AIS.turn||0)+1;
 aiAdvanceClock(turn,prevState.time); /* 时间不再自动走；本回合 setWeather 改了时间就跟它走，其余由 AI 用 setTime 决定 */
-AIS.scene=turn.scene||AIS.scene;
+AIS.scene=(turn.scene&&!(typeof aiGoneNameHit==='function'&&aiGoneNameHit(AIS,turn.scene)))?turn.scene:AIS.scene; /* 场景名里提消失角色就不换场景名 */
 /* 目标结局：AI 每回合可以在输出里带 endingPlan（6 个 AI 结局 id 之一）；改了就记一笔（剧情记录 + 近期事件）。 */
 var _planChanged=null;
 if(turn.endingPlan&&AI_ENDINGS[turn.endingPlan]&&turn.endingPlan!==AIS.endingPlan){_planChanged={from:AIS.endingPlan||null,to:turn.endingPlan};AIS.endingPlan=turn.endingPlan}
@@ -729,9 +768,9 @@ entry.memo=turn.memo||'';
 AIS.memos.push({t:AIS.turn,m:turn.memo||AI_ENGINE.autoMemo(turn,playerAction),a:/^开局：/.test(playerAction||'')?'':String(playerAction||'').replace(/^玩家选了：/,'').slice(0,40)});
 while(AIS.memos.length>80)AIS.memos.shift();
 (turn.actions||[]).forEach(function(a){
-if(a&&a.name==='switchSprite'&&a.args&&a.args.id&&a.args.id!=='cyj')AIS.met[a.args.id]=1;
+if(a&&a.name==='switchSprite'&&a.args&&a.args.id&&a.args.id!=='cyj'){var _mid=(typeof aiResolveId==='function')?aiResolveId(a.args.id):a.args.id;if(!(typeof aiIsGone==='function'&&aiIsGone(AIS,_mid)))AIS.met[_mid]=1} /* 被锁拦下的上台不算登场（以前误记 met，消失的人还能被立约/发短信引用） */
 });
-(turn.lines||[]).forEach(function(l){if(l&&l.kind==='speak'&&l.speaker&&l.speaker!=='cyj'&&l.speaker!=='player'&&l.speaker!=='C'&&l.speaker!=='P')AIS.met[l.speaker]=1}); /* 开口说过话的也算登场 */
+(turn.lines||[]).forEach(function(l){if(l&&l.kind==='speak'&&l.speaker&&l.speaker!=='cyj'&&l.speaker!=='player'&&l.speaker!=='C'&&l.speaker!=='P'){var _msp=(typeof aiResolveId==='function')?aiResolveId(l.speaker):l.speaker;if(!(typeof aiIsGone==='function'&&aiIsGone(AIS,_msp)))AIS.met[_msp]=1}}); /* 开口说过话的也算登场 */
 if(Object.keys(AIS.met||{}).length>=3)aiAchUnlock('ai_3char');
 AIS.options=(turn.options&&turn.options.length)?turn.options.slice():AIS.options; /* M8：先记选项再存档，不然这次存档里还是没有 */
 AIS.busy=false; /* 先清 busy 再存档，不然存档里记着 busy=true，续档后回溯会被拦住 */
@@ -1662,6 +1701,7 @@ if(aseg){var aon=aiDevFlag('adminCmd');aseg.querySelectorAll('button').forEach(f
 /* ---- 结局 ---- */
 function aiEndGame(eid,epilogue){
 if(!AIS||AIS.ended)return; /* m17：AI 同时调 endGame 工具又填 ending 字段时，只跑一遍 */
+if(typeof aiGoneIds==='function')aiGoneIds(AIS).forEach(function(_gid){var _gc=CHARACTERS[_gid];if(!_gc)return;[_gc.name,_gc.short].forEach(function(_gn){if(_gn&&_gn!==AIS.pn)epilogue=String(epilogue||'').split(_gn).join('同学')})}); /* 角色锁：结局尾声里消失角色的名字抹掉 */
 var e=AI_ENDINGS[eid]||{n:'AI 结局',tag:'AI'};
 AIS.ended=true;AIS.busy=false;AIS.endingPlan=null; /* 打出结局了：目标已达成，后日谈可以重新定 */
 /* 同一局可以打出多个结局：每个都记进 endings、memo、近期事件（后日谈里 AI 靠这些知道自己打过什么结局） */
@@ -1758,6 +1798,13 @@ aiAffSyncedIds=Object.keys(seen);
 /* 好感上限也同步给引擎（setAff/setAffOther 按各人上限截断；好感页按各人上限画条） */
 if(B.setAffCap){['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy','wym','lsr','tqz','wzw','zab','gmx','wyx','wmh','lyh'].forEach(function(id){B.setAffCap(id,aiAffCap(id))})}
 }
+/* 读档/回溯恢复前清台：存档里若残留已锁定消失角色的立绘槽位（旧存档/锁前记录），直接撤下别再画出来 */
+function aiCleanGoneSlots(){
+if(!AIS||typeof aiGoneIds!=='function')return;
+var gone=aiGoneIds(AIS);if(!gone.length)return;
+if(Array.isArray(AIS.slots))AIS.slots=AIS.slots.filter(function(sl){return gone.indexOf((typeof aiResolveId==='function')?aiResolveId(sl.id):sl.id)<0});
+gone.forEach(function(id){if(AIS.met)delete AIS.met[id]});
+}
 function aiApplyStateToEngine(){
 var B=aiBridge();
 var _cySlot=(typeof aiSlotOf==='function'?aiSlotOf(AIS,'cyj'):null);
@@ -1768,6 +1815,7 @@ if(B.setInGame)B.setInGame(true);
 if(B.setBg)B.setBg(AIS.bg||'07_school_gate_sakura');
 if(B.setWeather)B.setWeather(AIS.weather||'clear',AIS.time||'noon');
 if(!(typeof aiPlayerSprOn==='function'&&aiPlayerSprOn()))aiPlayerSprHide(); /* 开关关着时读档/回溯恢复也不让主角上台 */
+aiCleanGoneSlots();
 if(B.setSprite)(typeof aiSlots==='function'?aiSlots(AIS):(AIS.slots||[])).forEach(function(s){B.setSprite(s.id,s.e||'nrm',s.side,s.o,s.g)});
 if(B.playBgm&&AIS.bgm)B.playBgm(AIS.bgm);
 if(B.fx){if(AIS.fxbw)B.fx('bw');else B.fx('bwoff');if(AIS.fxbars)B.fx('bars');else B.fx('barsoff');if(AIS.fxblood)B.fx('blood');else B.fx('bloodoff');if(AIS.fxflicker)B.fx('flicker');else B.fx('flickeroff');if(AIS.fxglitch)B.fx('glitch');else B.fx('glitchoff')} /* 黑白/黑边/血红/闪烁/故障状态跟着存档/快照走（回溯/读档恢复） */
@@ -2337,6 +2385,7 @@ aiRenderRolePick(); /* 扮演选择也渲染出来（反派线自动藏掉） */
 aiSetOpenMode(aiOpenMode); /* 按当前开局方式渲染面板：AI 现编 / 自己写 / 固定开局 */
 }
 function aiShowOpening(o,note){
+o=aiScrubOpening(o); /* 角色锁：开局面板展示的就必须是清洗过的，消失的人名字都不出现 */
 AIS.openingObj=o;
 aiEl('aiOpenTxt').textContent=aiOpeningText(o);
 aiOpenNote(note||'');
@@ -2344,7 +2393,7 @@ aiOpenNote(note||'');
 function aiOpenNote(t){var n=aiEl('aiOpenNote');if(n)n.textContent=t||''}
 /* ---- AI 现编开局：调一次文字 API 编全新开局；没 Key、失败、超时都兜底固定开局，绝不卡死 ----
    aiOpeningGen 是代号：用户点了两次“重抽”，迟到的旧响应直接丢弃，只用最新一次的结果。 */
-var aiOpeningGen=0, aiOpeningBusy=false;
+var aiOpeningGen=0, aiOpeningBusy=false, aiOpeningSig=''; /* aiOpeningSig：当前开局是按哪套锁/扮演生成的，切模式回来对不上就重编 */
 /* ---- 开局三种方式：ai=AI 现编 / custom=自己写 / fixed=固定开局随机抽 ----
    自己写的草稿存在 aiCustomDraft 里，切模式、关面板都不会丢，再回来照样在。 */
 var aiOpenMode='ai';
@@ -2404,7 +2453,9 @@ aiCustomFormFill();
 }else{
 if(box)box.style.display='none';if(txt)txt.style.display='';if(note)note.style.display='';if(re)re.style.display='';
 if(m==='fixed'){aiShowOpening(aiPickOpening(),'固定开局（随机抽一个）；点🎲可以换一个，点“开始 AI 故事”就按它开。')}
-else if(m==='ai'){if(AIS.openingObj&&!_fixBlocked)aiShowOpening(AIS.openingObj);else aiRefreshOpening()}
+else if(m==='ai'){
+var _sig=JSON.stringify(aiGoneCharIds())+'|'+(aiRoleSel||'');
+if(AIS.openingObj&&!_fixBlocked&&aiOpeningSig===_sig)aiShowOpening(AIS.openingObj);else aiRefreshOpening()} /* 锁/扮演在自定义模式里改过，旧开局作废重编，别带着消失的人回来 */
 }
 }
 function aiCallTimeout(promise,ms){
@@ -2418,7 +2469,7 @@ try{cfg=aiCfgGet('text')}catch(e){return Promise.resolve({opening:aiPickOpening(
 var msgs=AI_ENGINE.buildOpeningMessages(aiGoneCharIds(), aiRoleSel); /* 角色锁：消失的角色开局里绝不能出现；扮演模式：扮演的人就是玩家，不进开局在场名单 */
 function once(raw){
 if(gen!==aiOpeningGen)throw new Error('__stale__');
-var p=AI_ENGINE.parseOpening(raw);
+var p=AI_ENGINE.parseOpening(raw,aiGoneCharIds()); /* 角色锁：开局里有消失的人整份作废，走修复重试/安全兜底 */
 if(p.opening)return {opening:p.opening,ai:true};
 return null;
 }
@@ -2445,6 +2496,7 @@ aiGenOpening().then(function(r){
 aiOpeningBusy=false;
 if(st)st.disabled=false;if(re)re.disabled=false;
 if(!r.opening)return; /* 迟到的旧响应，已被新一次重抽取代 */
+aiOpeningSig=JSON.stringify(aiGoneCharIds())+'|'+(aiRoleSel||'');
 if(r.ai){aiShowOpening(r.opening)}
 else{aiShowOpening(r.opening,r.reason==='noKey'?'未配文字 API，先用固定开局；去设置里填 Key 后点🎲换 AI 开局。':'AI 开局没编出来（'+r.reason+'），先用固定开局；点🎲可以重试。');
 aiToast('AI 开局没编出来，先用固定开局',1)}
@@ -2521,6 +2573,8 @@ else if(aiOpenMode==='custom'){
 aiCustomFormRead();
 var r=AI_ENGINE.buildCustomOpening(aiCustomDraft.place,aiCustomDraft.chars,aiCustomDraft.text);
 if(r.error){aiToast(r.error,1);return} /* 自己写的开局没写内容/没选角色/场景不对时不开始 */
+var _cuHit=aiOpeningNamesGone(r.opening,aiGoneCharIds());
+if(_cuHit){aiToast('开局文字里提到了已锁定消失的角色（'+_cuHit+'），本局他不会出现，改一下再开始',1);return}
 aiShowOpening(r.opening);
 }
 /* 没配文字 API 时先别关开局面板、也别改开局状态：直接往下走 aiDoTurn 会在里面开设置，
@@ -2529,7 +2583,7 @@ aiShowOpening(r.opening);
 if(!aiCfgHasText()){aiToast('先在设置 › AI 设置里填文字 API 的 Key / Base / 模型',1);aiOpenSettingsAI();return}
 var o=AIS.openingObj||aiPickOpening();
 aiApplyCharLocks(o); /* 角色锁：抄进 AIS.charLock，pre 锁的开局即性转，消失的从在场角色里去掉 */
-if(!o.chars||!o.chars.length){o=aiPickOpening();aiApplyCharLocks(o)} /* 锁完在场角色空了（全被锁没了），重抽一个固定开局 */
+if(!o.chars||!o.chars.length||aiOpeningNamesGone(o,aiGoneCharIdsState(AIS))){o=aiPickOpening();aiApplyCharLocks(o);AIS.openingObj=o} /* 锁完在场空了、或开局文本还提着消失的人（改锁竞态/AI 不听话）：换安全开局，绝不带着他开始 */
 /* 扮演模式应用：你就是选中的那个角色——名字/性别换成 TA 的、转校生不存在、TA 本人从开局在场 NPC 里去掉；
    他就是主角：演原版还是性转版看他的角色锁（锁原版=演性转版），引擎侧 V 同步（player 槽位的立绘映射靠 V.roleplayChar） */
 if(aiRoleSel&&CHARACTERS[aiRoleSel]&&!AIS.villain){
@@ -2556,6 +2610,7 @@ AIS.seed=o.id+'-'+Date.now();
 AIS.bg='07_school_gate_sakura';
 aiEl('aiSetup').classList.remove('on');
 aiSyncDateHud(); /* 开局了：日期 HUD 亮出来（aiBegin 里调的时候 XYL_AI_MODE 还没置 true，HUD 是藏着的） */
+var _bH=aiBridge();if(_bH.refreshHud)_bH.refreshHud(); /* 角色锁刚应用：左上角钉人按锁重算，别还钉着消失的人（开局前刷的那次锁还没进 AIS） */
 var B=aiBridge();
 if(B.setBg)B.setBg(o.place&&AI_BG_NAMES.indexOf(o.place)>=0?o.place:'07_school_gate_sakura');
 if(B.setWeather)B.setWeather('clear',(AIS&&AIS.villain)?'night':'noon'); /* 按开局正式开局：上一局的天气粒子/滤镜清掉，从晴朗·正午开始；反派线从夜晚开始 */
@@ -2734,6 +2789,7 @@ if(B.setInGame)B.setInGame(true);
 if(B.setBg)B.setBg(AIS.bg||'07_school_gate_sakura');
 if(B.setWeather)B.setWeather(AIS.weather||'clear',AIS.time||'noon');
 if(!(typeof aiPlayerSprOn==='function'&&aiPlayerSprOn()))aiPlayerSprHide(); /* 开关关着时续档也不让主角上台 */
+aiCleanGoneSlots(); /* 角色锁：存档里残留的消失角色立绘不恢复上台 */
 if(B.setSprite)(typeof aiSlots==='function'?aiSlots(AIS):(AIS.slots||[])).forEach(function(s){B.setSprite(s.id,s.e||'nrm',s.side,s.o,s.g)});
 if(B.playBgm&&AIS.bgm)B.playBgm(AIS.bgm);
 if(B.refreshHud)B.refreshHud();
@@ -2992,10 +3048,13 @@ function aiTopAffId(state){
 var aff=(state&&state.aff)||{};
 var order=['ljy','yxk','lxt','ctr','zny','zmy','zzy','wym','lsr','tqz','wzw','zab','gmx','wyx','wmh','lyh','cyj'];
 var best=null,bestV=-999;
-order.forEach(function(id){if(state&&state.roleplay&&id===state.roleplay)return; /* 扮演模式：自己不参与"好感最高"评选 */var v=(typeof aff[id]==='number')?aff[id]:0;if(v>bestV){bestV=v;best=id}});
-return best||'ljy';
+order.forEach(function(id){if(state&&state.roleplay&&id===state.roleplay)return; /* 扮演模式：自己不参与"好感最高"评选 */if(typeof aiIsGone==='function'&&aiIsGone(state,id))return; /* 角色锁：消失的人不参与评选，HUD 别把他钉出来 */var v=(typeof aff[id]==='number')?aff[id]:0;if(v>bestV){bestV=v;best=id}});
+if(best)return best;
+var _rest=['fsx','gyf','gzx','cyj'];for(var i=0;i<_rest.length;i++){if(!(typeof aiIsGone==='function'&&aiIsGone(state,_rest[i])))return _rest[i]}
+return 'cyj';
 }
-window.XYL_AI.getHudPin=function(){if(AIS&&AIS.hudPin)return AIS.hudPin;return aiTopAffId(AIS)};
+window.XYL_AI.getHudPin=function(){if(AIS&&AIS.hudPin&&!(typeof aiIsGone==='function'&&aiIsGone(AIS,AIS.hudPin)))return AIS.hudPin;return aiTopAffId(AIS)};
+window.XYL_AI.goneIds=function(){return (typeof aiGoneIds==='function')?aiGoneIds(AIS):[]}; /* 好感页（engine.js）据此藏掉消失角色的页签 */
 window.XYL_AI.setHudPin=function(id){if(!AIS)return;AIS.hudPin=(id||null);aiSave();var B=aiBridge();if(B.refreshHud)B.refreshHud()};
 /* 左上角好感度实时刷新：setAff（常一江）与 setAffOther（同学）都会调引擎 updHud，aiSyncAffToBridge 同步后也一样。 */
 window.XYL_AI.openPlotLog=aiPlotOpen;

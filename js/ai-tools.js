@@ -72,6 +72,37 @@ var AI_SWAPPABLE=['ljy','yxk','lxt','ctr','zny','zmy','wym','zzy','lsr','tqz','w
 function aiLockOf(state,id){if(state&&state.charLock&&state.charLock[id]){var _l=state.charLock[id];if(id==='player'&&_l.pre&&_l.post)return {pre:false,post:true};return {pre:!!_l.pre,post:!!_l.post}}return {pre:false,post:false}}
 function aiIsGone(state,id){if(id==='player')return false;var _l=aiLockOf(state,id);return _l.pre&&_l.post}
 function aiLockBlocksSwap(state,id,toSwapped){if(aiIsGone(state,id))return true;var _l=aiLockOf(state,id);if(toSwapped&&_l.post)return true;if(!toSwapped&&_l.pre)return true;return false}
+/* 两版都锁（本局不存在）的角色 id 列表：反派线角色锁全封禁，永远返回空；扮演角色就是主角，永不算消失 */
+function aiGoneIds(state){
+if(!state||state.villain||!state.charLock)return [];
+return Object.keys(state.charLock).filter(function(id){return id!=='player'&&id!==state.roleplay&&aiIsGone(state,id)});
+}
+/* 文本里有没有提到被锁消失角色的全名（老师再加称呼别名：李主任/郑老师/刘老师）；
+   只认全名、不认短称（佳瑜不算），主角正好同名时跳过那一位，别误伤。命中返回名字，没命中返回 null */
+function aiGoneNameHit(state,text){
+var t=String(text||'');if(!t)return null;
+var ids=aiGoneIds(state);
+for(var i=0;i<ids.length;i++){
+var c=(typeof CHARACTERS!=='undefined')?CHARACTERS[ids[i]]:null;if(!c)continue;
+var names=[c.name];
+if(['gp','hu','dean','zyj','lg'].indexOf(ids[i])>=0&&c.short&&c.short!==c.name)names.push(c.short);
+for(var j=0;j<names.length;j++){
+if(names[j]&&names[j]!==state.pn&&t.indexOf(names[j])>=0)return names[j];
+}
+}
+return null;
+}
+/* id 归一：C/P、中文全名、性转代号都归到基础代号，判消失/查角色时别漏 */
+function aiResolveId(id){
+var s=String(id||'').trim();if(!s)return s;
+if(s==='C')return 'cyj';if(s==='P')return 'player';
+if(typeof CHARACTERS!=='undefined'){
+if(CHARACTERS[s])return s;
+for(var k in CHARACTERS){if(CHARACTERS[k].name===s)return k}
+if(s==='郑老师')return 'zyj';if(s==='刘老师')return 'lg';if(s==='李主任')return 'dean';
+}
+return aiBaseId(s);
+}
 /* 有好感度的角色：常一江 + 十六位同学。常爷爷、胡老师、教导主任不是攻略对象，没有好感度。 */
 var AI_ROMANCE=['cyj','ljy','yxk','lxt','ctr','zny','zmy','zzy','wym','lsr','tqz','wzw','zab','gmx','wyx','wmh','lyh','fsx','gyf','gzx'];
 /* 音效/特效白名单（playSound / playEffect 共用；名字必须和 engine.js 里 sfx/fx 的 switch 一致） */
@@ -152,13 +183,17 @@ function callTool(name,args,ctx){
         if(sp==='C')sp='cyj';if(sp==='P')sp='player';
         /* 角色锁：两版都锁（老师是锁了）=本局不存在，绝不能说话（只锁一版的照常能说）；
            先归一化再用 aiBaseId 去性转尾 x 判，性转代号也漏不过去 */
-        var _spBase=aiBaseId(sp);
+        var _spBase=aiResolveId(sp);
         if(aiIsGone(ctx.state,_spBase))return fail('这个角色本局已被锁定消失，不能说话：'+((typeof CHARACTERS!=='undefined'&&CHARACTERS[_spBase])?CHARACTERS[_spBase].name:sp));
+        var _spHit=aiGoneNameHit(ctx.state,args.dialogue);
+        if(_spHit)return fail('台词里提到了本局已锁定消失的角色（'+_spHit+'），整句不要写他'); /* 角色锁：完全不出现，名字都不能提 */
         if(SP_EAKER_OK(sp,ctx&&ctx.state))return ok({speaker:sp,dialogue:String(args.dialogue)});
         return fail('speaker 不合法：'+sp);
       }
       case 'narrate':{
         if(!args.text)return fail('缺少 text');
+        var _naHit=aiGoneNameHit(ctx.state,args.text);
+        if(_naHit)return fail('旁白里提到了本局已锁定消失的角色（'+_naHit+'），整句不要写他'); /* 角色锁：旁白也不能让他现身/被提名 */
         return ok({text:String(args.text)});
       }
       case 'switchScene':{
@@ -196,6 +231,7 @@ function callTool(name,args,ctx){
         var _ghost=(args.ghost===true||args.ghost==='true'); /* 虚影：被提到的人露脸用（半透明、去色），本人不在场；不带 ghost 再调一次就转回正常 */
         if(!id)return fail('缺少 id');
         if(id==='C')id='cyj';
+        if(typeof CHARACTERS!=='undefined'&&!CHARACTERS[id]){var _rid=aiResolveId(id);if(CHARACTERS[_rid]&&_rid!==aiBaseId(id))id=_rid} /* AI 把中文全名当 id 传时归一成代号，后面的消失拦截才判得到（性转代号走下面 swapped 分支，不在这里动） */
         var _girl=false,_genderChanged=false,_outfit=null,_warn='';
         var _isVillainId=(id==='msh'||id==='zyj'||id==='lg')&&(ctx.state&&ctx.state.villain); /* 反派线：三人按 AI_SPRITES 的文件上台（8 个表情全有） */
         if(id==='msh'&&!(ctx.state&&ctx.state.villain))return fail('该角色本局不存在'); /* 🐴只在反派线出现，普通线里不存在 */
@@ -353,7 +389,7 @@ function callTool(name,args,ctx){
         return ok({id:hid});
       }
       case 'addAffection':{
-        var aid=args.id||'', d=Math.round(+args.delta||0);
+        var aid=aiResolveId(args.id||''), d=Math.round(+args.delta||0);
         if(aid==='C')aid='cyj';
         /* m15：玩家没有好感度，'player'/'P' 不进好感表（之前会记成字面量 {P}） */
         if(aid==='player'||aid==='P')return fail('玩家没有好感度');
@@ -383,8 +419,11 @@ function callTool(name,args,ctx){
            每回合的计数记在 ctx 上（ctx 每回合新建，下一回合自动归零）。 */
         var from=args.from||'';
         if(from==='C')from='cyj';
+        from=aiResolveId(from); /* 中文名/性转代号归一，消失拦截和出场判断都按本人算 */
         if(!from)return fail('缺少 from');
         if(aiIsGone(ctx.state,from))return fail('这个角色本局已被锁定消失，不能发短信：'+(CHARACTERS[from]?CHARACTERS[from].name:from)); /* 角色锁：消失的角色不发短信 */
+        var _phHit=aiGoneNameHit(ctx.state,args.text);
+        if(_phHit)return fail('短信里提到了本局已锁定消失的角色（'+_phHit+'），不要写他');
         if(from==='player'||from==='P')return fail('玩家不能给自己发短信');
         if(ctx.state&&ctx.state.roleplay&&aiBaseId(from)===ctx.state.roleplay)return fail('那是玩家扮演的角色本人，不能给自己发短信'); /* 扮演模式 */
         if(from==='dean')return fail('李主任不给学生发短信');
@@ -406,7 +445,7 @@ function callTool(name,args,ctx){
         var _r={from:from,text:_text,turn:_turnNo};if(_warn)_r.warn=_warn;return ok(_r);
       }
       case 'setRelationship':{
-        var rid=args.id||'', stage=args.stage||'';
+        var rid=aiResolveId(args.id||''), stage=args.stage||'';
         if(rid==='C')rid='cyj';
         if(!rid)return fail('缺少 id');
         if(aiIsGone(ctx.state,rid))return fail('这个角色本局已被锁定消失：'+(CHARACTERS[rid]?CHARACTERS[rid].name:rid)); /* 角色锁：消失的角色不改关系 */
@@ -419,7 +458,7 @@ function callTool(name,args,ctx){
         return ok({id:rid,stage:stage,from:curRel});
       }
       case 'setAffectionCap':{
-        var cid=args.id||'', cap=args.cap;
+        var cid=aiResolveId(args.id||''), cap=args.cap;
         if(cid==='C')cid='cyj';
         if(!cid)return fail('缺少 id');
         if(aiIsGone(ctx.state,cid))return fail('这个角色本局已被锁定消失：'+(CHARACTERS[cid]?CHARACTERS[cid].name:cid)); /* 角色锁：消失的角色不调好感上限 */
@@ -442,6 +481,8 @@ function callTool(name,args,ctx){
       case 'showChapter':{
         var _title=String(args.title||'').trim();
         if(!_title)return fail('缺少 title');
+        var _chHit=aiGoneNameHit(ctx.state,_title);
+        if(_chHit)return fail('章节名里提到了本局已锁定消失的角色（'+_chHit+'），换个标题');
         var _warn3='';
         if(_title.length>20){_title=_title.slice(0,20);_warn3='章节名超过 20 字，已截断'}
         var _chNo=1;
@@ -494,7 +535,11 @@ function callTool(name,args,ctx){
            when 是时间描述文字，20 字内；同一人+同一内容重复立约拒绝；未完成的约定最多 5 条。 */
         var _pw=String(args.who||'');
         if(_pw==='C')_pw='cyj';
+        _pw=aiResolveId(_pw);
         if(!_pw||_pw==='player'||_pw==='P'||!CHARACTERS[_pw])return fail('who 必须是已出场角色的代号：'+_pw);
+        if(aiIsGone(ctx.state,_pw))return fail('这个角色本局已被锁定消失，不能立约：'+CHARACTERS[_pw].name); /* 角色锁：消失的人不立约（以前只查出场没查锁，met 被误记时能漏进来） */
+        var _prHit=aiGoneNameHit(ctx.state,String(args.what||'')+' '+String(args.when||''));
+        if(_prHit)return fail('约定内容里提到了本局已锁定消失的角色（'+_prHit+'），不要写他');
         if(ctx.state&&ctx.state.roleplay&&_pw===ctx.state.roleplay)return fail('不能和自己立约（那就是玩家扮演的角色本人）'); /* 扮演模式 */
         var _met=ctx.state&&ctx.state.met&&ctx.state.met[_pw];
         var _onStage=!!aiSlotOf(ctx.state,_pw);
@@ -555,8 +600,10 @@ function callTool(name,args,ctx){
       case 'giveItem':{
         var gname=String(args.name||'').trim();
         if(!gname)return fail('缺少 name');
+        var _giHit=aiGoneNameHit(ctx.state,gname+' '+String(args.desc||'')+' '+String(args.imagePrompt||''));
+        if(_giHit)return fail('道具里提到了本局已锁定消失的角色（'+_giHit+'），不要写他');
         var gto=args.to||'player';
-        if(gto==='C')gto='cyj';if(gto==='P')gto='player';
+        if(gto==='C')gto='cyj';if(gto==='P')gto='player';gto=aiResolveId(gto);
         if(ctx.state&&ctx.state.roleplay&&gto===ctx.state.roleplay)gto='player'; /* 扮演模式：给本人就是给玩家 */
         if(args.to&&aiIsGone(ctx.state,gto))return fail('这个角色本局已被锁定消失，不能收道具：'+(CHARACTERS[gto]?CHARACTERS[gto].name:gto)); /* 角色锁：只有明确指定了某个消失的角色才拦，不指定 to 时不拦 */
         var it={id:'it_'+Date.now()+'_'+Math.floor(Math.random()*1000),name:gname,desc:String(args.desc||'').slice(0,80),to:gto,givenAt:ctx.turnNo||((ctx.state.turn||0)+1)}; /* turnNo 是正在打的回合号（播台词时 state.turn 已+1，不能再+1） */
@@ -568,10 +615,13 @@ function callTool(name,args,ctx){
       case 'giveUsableItem':{
         var uname=String(args.name||'').trim();
         if(!uname)return fail('缺少 name');
+        var _guHit=aiGoneNameHit(ctx.state,uname+' '+String(args.desc||'')+' '+String(args.imagePrompt||'')+' '+String((args.use&&args.use.text)||''));
+        if(_guHit)return fail('道具里提到了本局已锁定消失的角色（'+_guHit+'），不要写他');
+        if(args.use&&args.use.id&&aiIsGone(ctx.state,aiResolveId(args.use.id==='C'?'cyj':args.use.id)))return fail('道具效果指向本局已锁定消失的角色');
         var uerr=aiValidateItemUse(args.use);
         if(uerr)return fail(uerr); /* use 不合法就报错，不给道具 */
         var uto=args.to||'player';
-        if(uto==='C')uto='cyj';if(uto==='P')uto='player';
+        if(uto==='C')uto='cyj';if(uto==='P')uto='player';uto=aiResolveId(uto);
         if(ctx.state&&ctx.state.roleplay&&uto===ctx.state.roleplay)uto='player'; /* 扮演模式：给本人就是给玩家 */
         if(args.to&&aiIsGone(ctx.state,uto))return fail('这个角色本局已被锁定消失，不能收道具：'+(CHARACTERS[uto]?CHARACTERS[uto].name:uto)); /* 角色锁：和 giveItem 同一条规矩，明确指定了消失的角色才拦 */
         var uuse=args.use, cleanUse={type:uuse.type};
@@ -601,6 +651,7 @@ function callTool(name,args,ctx){
         if(!opts||!opts.length)return fail('缺少 options');
         if(typeof opts[0]==='object')opts=opts.map(function(o){return o.text||''});
         opts=opts.map(function(s){return String(s)}).filter(function(s){return s});
+        opts=opts.filter(function(s){return !aiGoneNameHit(ctx.state,s)}); /* 角色锁：提到消失角色的选项整条去掉 */
         if(opts.length<2)return fail('选项至少 2 个');
         if(opts.length>6)opts=opts.slice(0,6);
         if(ctx.state)ctx.state.options=opts;
@@ -608,12 +659,16 @@ function callTool(name,args,ctx){
       }
       case 'generateCG':{
         if(!args.prompt)return fail('缺少 prompt');
+        var _cgHit=aiGoneNameHit(ctx.state,String(args.prompt)+' '+String(args.moment||''));
+        if(_cgHit)return fail('CG 里提到了本局已锁定消失的角色（'+_cgHit+'），不要画他'); /* 角色锁：CG 也不许他露面 */
         if(ctx.requestImage){ctx.requestImage(String(args.prompt),args.moment||'',args.kind||'cg')}
         return ok({queued:true,moment:args.moment||''});
       }
       case 'showCG':{
         var u=args.nameOrUrl||'';
         if(!u)return fail('缺少 nameOrUrl');
+        var _scHit=aiGoneNameHit(ctx.state,String(args.caption||''));
+        if(_scHit)return fail('CG 说明里提到了本局已锁定消失的角色（'+_scHit+'），不要写他');
         var _nowCG=ctx.turnNo||((ctx.state&&ctx.state.turn||0)+1);
         /* 同一张 CG 一局最多全屏弹一次；两次全屏弹出至少隔 3 回合。
            重复/太近的只进鉴赏阁（图本来就在鉴赏阁里），不弹窗。 */
@@ -682,6 +737,8 @@ function callTool(name,args,ctx){
         if(_an.length>20)return fail('成就名不能超过 20 字');
         var _ad=String(args.desc||'').trim();
         if(!_ad)return fail('缺少 desc（一句话说明）');
+        var _achHit=aiGoneNameHit(ctx.state,_an+' '+_ad);
+        if(_achHit)return fail('成就里提到了本局已锁定消失的角色（'+_achHit+'），不要写他');
         var _warnA='';
         if(_ad.length>50){_ad=_ad.slice(0,50);_warnA='说明超过 50 字，已截断'}
         if(ctx._achThisTurn)return fail('每回合最多解锁 1 个成就');
@@ -713,6 +770,8 @@ function callTool(name,args,ctx){
         if(!/^[A-Za-z0-9_]+$/.test(_key))return fail('key 只能是字母、数字、下划线：'+_key);
         if(args.text===undefined||args.text===null)return fail('缺少 text（标记内容，空字符串=清除这条标记）');
         var _ft=String(args.text);
+        var _flHit=aiGoneNameHit(ctx.state,_ft);
+        if(_flHit)return fail('剧情标记里提到了本局已锁定消失的角色（'+_flHit+'），不要记他');
         var _warnF='';
         if(_ft.length>50){_ft=_ft.slice(0,50);_warnF='标记内容超过 50 字，已截断'}
         if(ctx.state){
@@ -727,7 +786,9 @@ function callTool(name,args,ctx){
       case 'endGame':{
         var eid=args.endingId||'';
         if(!AI_ENDINGS[eid])return fail('endingId 不在 AI_ENDINGS 里：'+eid);
-        if(ctx.endGame)ctx.endGame(eid,args.epilogue||'');
+        var _epi=String(args.epilogue||'');
+        aiGoneIds(ctx.state).forEach(function(_gid){var _gc=CHARACTERS[_gid];if(!_gc)return;[_gc.name,_gc.short].forEach(function(_gn){if(_gn&&_gn!==ctx.state.pn)_epi=_epi.split(_gn).join('同学')})}); /* 结局尾声不整段拦：把消失角色的名字抹掉，别让他在结局里露面 */
+        if(ctx.endGame)ctx.endGame(eid,_epi);
         return ok({endingId:eid});
       }
       default:return fail('不支持的工具：'+name);
