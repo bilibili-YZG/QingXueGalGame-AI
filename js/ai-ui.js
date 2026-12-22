@@ -1021,8 +1021,8 @@ if(t&&t.tagName==='IMG'&&(t.closest('.ann-fig')||t.closest('.ai-tutor-body')||t.
    懒加载：一次只把当前分组的缩略图放进 DOM，缩略图再用 loading="lazy"。 */
 var AI_SPR_EXPR_ORDER=['nrm','hap','shy','sur','ann','irr','dis','cry','cnf','thk','daz','cur'];
 var AI_SPR_EXPR_NAMES={nrm:'平常',hap:'开心',shy:'害羞',sur:'惊讶',ann:'生气',irr:'烦躁',dis:'嫌弃',cry:'哭',cnf:'疑惑',thk:'思考',daz:'茫然',cur:'好奇'};
-var AI_SPR_OUTFIT_NAMES={sch:'校服',rst:'运动服',cas:'便服',cas2:'便服·黑',jul:'朱丽叶戏服',mad:'男娘装',opn:'摘口罩'};
-var AI_SPR_OUTFIT_ORDER=['sch','opn','rst','cas','cas2','jul','mad'];
+var AI_SPR_OUTFIT_NAMES={sch:'校服',cas:'便服',rst:'运动服',jul:'朱丽叶戏服',mad:'男娘装',opn:'摘口罩'};
+var AI_SPR_OUTFIT_ORDER=['sch','opn','cas','rst','jul','mad'];
 function aiSprChars(){
 var order=['cyj','player','ljy','yxk','lxt','ctr','zny','zmy','wym','zzy','lsr','tqz','wzw','zab','xjt','gmx','wyx','wmh','lyh','fsx','gyf','zwd','zjm','gzx','hu','gp','dean','zyj','lg'];
 if(typeof AIS!=='undefined'&&AIS&&AIS.villain&&window.XYL_AI_MODE)order.push('msh'); /* 🐴只在反派线局内进图鉴，普通线和标题界面绝不出现（回标题后 AIS 残留，靠 XYL_AI_MODE 挡） */
@@ -3189,7 +3189,7 @@ if(dcb)dcb.onclick=function(e){e.stopPropagation();if(!confirm('清空工具调�
    但不经过 aiDoTurn 的回合流程——调完只把结果打进输出框，不记进剧情记录。 */
 /* 下拉用的固定选项（[值, 显示名]） */
 var AI_DEV_EXPR=[['nrm','平常'],['hap','开心'],['shy','害羞'],['sur','惊讶'],['ann','生气'],['irr','不耐烦'],['dis','嫌弃'],['cry','哭']];
-var AI_DEV_OUTFIT=[['sch','校服'],['rst','运动服'],['cas','便服'],['cas2','黑色卫衣'],['jul','朱丽叶戏服'],['mad','男娘']];
+var AI_DEV_OUTFIT=[['sch','校服'],['cas','便服'],['rst','运动服（黑色卫衣）'],['jul','朱丽叶戏服'],['mad','男娘']];
 var AI_DEV_WEATHER=[['clear','晴朗'],['rain','下雨'],['snow','下雪'],['petals','花瓣飘落'],['none','无']];
 var AI_DEV_TIME=[['morning','清晨'],['noon','正午'],['sunset','黄昏'],['night','夜晚'],['keep','保持']];
 var AI_DEV_POS=[['left','左边'],['right','右边']];

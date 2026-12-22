@@ -6,7 +6,7 @@ var TRK_ZH={Upbeat1:'明快日常一',Upbeat2:'明快日常二',Upbeat3:'活力'
 /* 素材版本号 XYL_BUILD：由 tools/gen-precache.js 按 precache 版本自动盖戳（脚本算哈希时把这一行按空值归一化，不会自引用）。
    本地素材 URL 统一经 assetV 带上 ?v=<版本>：同名文件换了内容、版本一变就是新地址，浏览器 HTTP 缓存里的旧图自然作废；
    版本为空（没盖戳）时不加参数，和旧行为一致。外链 / data / blob 不动。 */
-var XYL_BUILD='1b6194eed8';
+var XYL_BUILD='73b1fe5b62';
 function assetV(u){if(!u||typeof u!=='string')return u;if(/^(https?:)?\/\//.test(u)||u.indexOf('data:')===0||u.indexOf('blob:')===0)return u;if(!XYL_BUILD)return u;return u+(u.indexOf('?')<0?'?v=':'&v=')+XYL_BUILD}
 window.assetV=assetV;
 function img(n){if(ASSETS&&ASSETS[n])return assetV(ASSETS[n]);if(n==='tsall')return assetV('assets/bg/tsall.png');var d=n.indexOf('spr_')===0?'sprites':n.indexOf('cg_')===0?'cg':'bg';return assetV('assets/'+d+'/'+n+'.webp')}
@@ -191,6 +191,7 @@ function isFull(f){return /^spr_cyjb_(jul|mad)_/.test(f)}
 function bad(n){if(BAD[n])return;BAD[n]=1;if(cyjSlot())showSlots();refreshTitleSprite()}
 function cyjSlot(){return (cur.slots.l&&cur.slots.l.id==='cyj')?cur.slots.l:((cur.slots.r&&cur.slots.r.id==='cyj')?cur.slots.r:null)}
 function sprName(x,o,e,nocd){
+  if(o==='cas2')o='rst'; /* 老存档服装兼容：cas2 已改名 rst */
   var other=o==='sch'?'rst':'sch';
   if(!nocd&&V&&V.cd&&x==='b'){var pre=[e].concat(FB[e]||[],['nrm']);for(var k=0;k<pre.length;k++){var q='spr_cyjb_'+V.cd+'_'+pre[k];if(!BAD[q])return q}}
   var c=[[o,e]].concat((FB[e]||[]).map(function(f){return[o,f]}),[[other,e]],[[o,'nrm']],[[other,'nrm']]);

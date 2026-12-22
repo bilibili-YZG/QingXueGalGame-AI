@@ -255,8 +255,8 @@ return String(id||'');
 spriteCatalogText:function(villain){
 var L=[];
 L.push('◆ 常一江（cyj，同桌，共 '+AI_SPRITES.cyj.files.length+' 张）：');
-L.push('  男生版（短黑碎发，浓眉，不戴眼镜）：校服 sch、运动服 rst、便服 cas（米色卫衣旧画）与便服 cas2（黑色卫衣）各 8 个表情（'+EXPRESSIONS.join('/')+'）；朱丽叶戏服 jul 只有 '+AI_CY_OUTFIT_EXPR.jul.join('/')+'；男娘装 mad 只有 '+AI_CY_OUTFIT_EXPR.mad.join('/')+'（jul、mad 是轻喜剧桥段，仅男生版有）。');
-L.push('  女生版（玩家点药水按钮后）：紫发长发；校服 sch、运动服 rst、便服 cas（淡紫卫衣）与便服 cas2（黑色卫衣）各 8 个表情，没有 jul、mad。');
+L.push('  男生版（短黑碎发，浓眉，不戴眼镜）：校服 sch、便服 cas（米色卫衣旧画）与运动服 rst（黑色卫衣）各 8 个表情（'+EXPRESSIONS.join('/')+'）；朱丽叶戏服 jul 只有 '+AI_CY_OUTFIT_EXPR.jul.join('/')+'；男娘装 mad 只有 '+AI_CY_OUTFIT_EXPR.mad.join('/')+'（jul、mad 是轻喜剧桥段，仅男生版有）。');
+L.push('  女生版（玩家点药水按钮后）：紫发长发；校服 sch、便服 cas（淡紫卫衣）与运动服 rst（黑色卫衣）各 8 个表情，没有 jul、mad。');
 L.push('  表情含义：nrm 平常 / hap 开心 / shy 害羞（耳尖红、别过脸）/ sur 惊讶 / ann 生气 / irr 不耐烦 / dis 嫌弃 / cry 哭。性别由玩家的药水按钮、或你在剧情里让他喝药水（switchSprite 对 cyj 传 swapped:true/false）决定，不要给 cyj 指定男/女版文件名。');
 L.push('◆ 主角（player，你，共 '+AI_SPRITES.player.files.length+' 张）：');
 L.push('  男版（开局自选性别为男时）：短黑发（碎发），浓眉，不戴眼镜，米色卫衣（兜帽边有小花刺绣、棕色抽绳带坠子，单肩包背带），便服 cas 8 个表情（'+EXPRESSIONS.join('/')+'）。');
@@ -599,7 +599,7 @@ var _relOf=(typeof aiRelOf==='function')?aiRelOf:function(st,id){return (st&&st.
 L.push('【关系】'+_affIds.map(function(id){return nm(id)+'：'+_relOf(state,id)}).join('，')+'。');
 /* 在场立绘：左右两个一样大的槽位，按上场顺序列（左/右 + 名字 + 表情 + 服装）；常一江只是其中一位，没有中央大位。 */
 var _slots=(typeof aiSlots==='function'?aiSlots(state):(state.slots||[]));
-var _cyOx={sch:'校服',rst:'运动服',cas:'便服（男：米色卫衣旧画；女：淡紫卫衣）',cas2:'便服（黑色卫衣）',jul:'朱丽叶戏服',mad:'男娘装'};
+var _cyOx={sch:'校服',cas:'便服（男：米色卫衣旧画；女：淡紫卫衣）',rst:'运动服（黑色卫衣）',jul:'朱丽叶戏服',mad:'男娘装'};
 var _slotTxt=_slots.length?_slots.map(function(s){var _o=s.id==='cyj'?'男':(s.id==='player'?((state.pg==='f')?'女':'男'):((typeof CHARACTERS!=='undefined'&&CHARACTERS[s.id])?CHARACTERS[s.id].gender:'男'));return (s.side==='r'?'右':'左')+nm(s.id)+' '+s.e+(s.id==='cyj'?'（'+(_cyOx[s.o]||'校服')+'）':(s.id==='player'?(state.roleplay?'（你本人）':'（便服）'):(s.id==='wyx'?(s.o==='opn'?'（摘口罩）':'（戴口罩）'):(s.id==='zny'&&s.o==='cas'?'（便服）':''))))+(AI_ENGINE.genderNow(state,s.id)!==_o?'（性转）':'')+(s.g?'（虚影：不在场，只是被提到时露脸，别把他当在场的人）':'')}).join('、'):'（没人在场）'; /* （性转）按“现在性别≠本来性别”算，别直接看 swp——主角开局选女时 swp.player 本来就是 true，不是性转 */
 L.push('【当前画面】场景“'+(state.scene||'未定')+'”；背景 '+(state.bg||'未定')+'；音乐 '+(state.bgm||'无')+'；在场立绘：'+_slotTxt+'。已生成 CG '+(state.cgCount||0)+' 张'+(state.lastCgGenTurn?('，距上次生成已过 '+Math.max(0,(state.turn||0)-state.lastCgGenTurn)+' 回合'):'，本局还没生成过 CG')+'。'+(state.fxbw?'（黑白滤镜开着：画面是黑白的，回忆/闪回进行中，结束记得调 bwoff 关掉。）':'')+(state.fxbars?'（电影黑边开着：上下有黑条，郑重时刻进行中，结束记得调 barsoff 关掉。）':'')+(state.fxblood?'（血红暗角开着：画面边缘血红、压抑血腥，霸凌/威胁场面进行中，结束记得调 bloodoff 关掉。）':'')+(state.fxflicker?'（闪烁开着：画面明暗闪烁，让人不安，结束记得调 flickeroff 关掉。）':'')+(state.fxglitch?'（故障开着：画面 RGB 错位抖动，诡异，结束记得调 glitchoff 关掉。）':''));
 /* 天气时间：每回合告诉 AI 当前天气时间，换场景时保持，旧存档缺字段时默认晴朗·正午 */
