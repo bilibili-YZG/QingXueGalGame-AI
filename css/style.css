@@ -192,9 +192,11 @@ body{background:#0c0a1a;color:var(--paper);font-family:var(--f-ui);overflow:hidd
 #title{background:var(--ink)}
 #title .tbg{position:absolute;inset:0;background-size:cover;background-position:center;filter:brightness(.9)}
 #title .tbg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(28,22,56,.9) 0%,rgba(28,22,56,.55) 45%,transparent 75%)}
-#title .tsp{position:absolute;right:30px;bottom:0;height:640px;width:auto;
+#title .tsp{position:absolute;right:-90px;bottom:0;height:610px;width:auto;
+
   -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 5%),linear-gradient(to right,transparent 0,#000 10%,#000 94%,transparent 100%);-webkit-mask-composite:source-in;
   mask-image:linear-gradient(to bottom,transparent 0,#000 5%),linear-gradient(to right,transparent 0,#000 10%,#000 94%,transparent 100%);mask-composite:intersect}
+#title .tsp2{right:350px;height:600px}
 #title .ttl{position:absolute;left:84px;top:46px}
 #title .ttl small{display:block;font:500 22px var(--f-ui);letter-spacing:.42em;color:var(--lav)}
 #title .ttl h1{font:400 90px/1.05 var(--f-disp);letter-spacing:.08em;margin:12px 0 10px;color:#fff;text-shadow:0 4px 0 var(--sakura),0 0 40px rgba(185,169,255,.6)}
