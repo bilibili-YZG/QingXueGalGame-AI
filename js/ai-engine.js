@@ -269,7 +269,7 @@ var c=CHARACTERS[id];
 if(!c)return;
 if(id==='msh'&&!villain)return; /* 🐴 只在反派线出现，正常线立绘目录里一个字都不提 */
 if(villain&&(id==='msh'||id==='zyj'||id==='lg'))return; /* 反派线：三人在下面单独列，这里不重复 */
-var ex=(NPC_EXPR[id]||['nrm']).slice();if(id==='zny'||id==='ljy')ex=ex.concat(['cnf','thk','daz','cur']); /* 张宁远男版校服+便服、李佳瑜男女版校服中性四表情（男版在性转版清单里自动归纳） */
+var ex=(NPC_EXPR[id]||['nrm']).slice();if(id==='zny'||id==='ljy')ex=ex.concat(['cnf','thk','daz','cur']); /* 张宁远男版校服+便服、女版校服+便服、李佳瑜男女版校服中性四表情（男版在性转版清单里自动归纳） */
 var sw=AI_SWAPPABLE.indexOf(id)>=0;
 var swTxt='';
 if(sw){
