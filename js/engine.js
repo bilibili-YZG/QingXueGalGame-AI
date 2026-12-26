@@ -6,7 +6,7 @@ var TRK_ZH={Upbeat1:'明快日常一',Upbeat2:'明快日常二',Upbeat3:'活力'
 /* 素材版本号 XYL_BUILD：由 tools/gen-precache.js 按 precache 版本自动盖戳（脚本算哈希时把这一行按空值归一化，不会自引用）。
    本地素材 URL 统一经 assetV 带上 ?v=<版本>：同名文件换了内容、版本一变就是新地址，浏览器 HTTP 缓存里的旧图自然作废；
    版本为空（没盖戳）时不加参数，和旧行为一致。外链 / data / blob 不动。 */
-var XYL_BUILD='d0320b442f';
+var XYL_BUILD='db6a4520bb';
 function assetV(u){if(!u||typeof u!=='string')return u;if(/^(https?:)?\/\//.test(u)||u.indexOf('data:')===0||u.indexOf('blob:')===0)return u;if(!XYL_BUILD)return u;return u+(u.indexOf('?')<0?'?v=':'&v=')+XYL_BUILD}
 window.assetV=assetV;
 function img(n){if(ASSETS&&ASSETS[n])return assetV(ASSETS[n]);if(n==='tsall')return assetV('assets/bg/tsall.png');var d=n.indexOf('spr_')===0?'sprites':n.indexOf('cg_')===0?'cg':'bg';return assetV('assets/'+d+'/'+n+'.webp')}
@@ -224,6 +224,7 @@ function slotFile(slot){
   if(slot.id==='player'){var _psw=V.swp&&V.swp.player;var px=(_psw===true||(_psw===undefined&&V.pg==='f'))?'x':'';var o=slot.o||'cas';var _tr=[slot.e,'nrm'];for(var _i=0;_i<_tr.length;_i++){var _n='spr_player'+px+'_'+o+'_'+_tr[_i];if(!NBAD[_n])return _n}return 'spr_player'+px+'_'+o+'_nrm'}
   if(slot.id==='wyx'){var _wo=slot.o==='opn'?'opn':'sch';var _wsw=(V.swp&&V.swp.wyx)?'x':'';var _wtr=[slot.e,'nrm','hap'];for(var _wi=0;_wi<_wtr.length;_wi++){var _wn='spr_wyx'+_wsw+'_'+_wo+'_'+_wtr[_wi];if(!NBAD[_wn])return _wn}return 'spr_wyx'+_wsw+'_'+_wo+'_nrm'}
   if(slot.id==='zny'){var _zid=(V.swp&&V.swp.zny)?'znyx':'zny';var _zo=slot.o==='cas'?'cas':'sch';var _ztr=[slot.e,'nrm','hap'];for(var _zi=0;_zi<_ztr.length;_zi++){var _zn='spr_'+_zid+'_'+_zo+'_'+_ztr[_zi];if(!NBAD[_zn])return _zn}return 'spr_'+_zid+'_'+_zo+'_nrm'} /* 张宁远男版女版都有两套衣服：sch 校服 / cas 便服，按槽位 o 选，缺表情回退 nrm */
+  if(slot.id==='ljy'){var _lid=(V.swp&&V.swp.ljy)?'ljyx':'ljy';var _lo=(_lid==='ljy'&&slot.o==='cas')?'cas':'sch';var _ltr=[slot.e,'nrm','hap'];for(var _li=0;_li<_ltr.length;_li++){var _ln='spr_'+_lid+'_'+_lo+'_'+_ltr[_li];if(!NBAD[_ln])return _ln}return 'spr_'+_lid+'_'+_lo+'_nrm'} /* 李佳瑜女版有校服 sch / 便服 cas 两套，按槽位 o 选；性转男版只有校服，缺表情回退 nrm */
   var tr=[slot.e,'nrm','hap'],_swId=(slot.id==='gzx'?'gzxg':slot.id+'x'),ids=(V.swp&&V.swp[slot.id])?[_swId,slot.id]:[slot.id],cand=[];
   var _o=CAS_NPC[slot.id]?'cas':'sch'; /* 老师和常爷爷是便服 cas，学生是校服 sch */
   ids.forEach(function(id){tr.forEach(function(e){var n='spr_'+id+'_'+_o+'_'+e;if(cand.indexOf(n)<0&&!NBAD[n])cand.push(n)})});
@@ -363,7 +364,7 @@ window.XYL_AI={
   setAffCap:function(id,cap){aiAffCaps[id]=cap}, /* setAffectionCap：调单人好感上限（40~100） */
   getAff:function(id){return id==='cyj'?(V.aff||0):(AIAFF[id]||0)},
   initV:function(o){V=Object.assign({},o);updHud()},
-  setSprite:function(id,e,side,outfit,ghost){if(id==='player'&&V&&V.villain)return; /* 反派线：主角立绘绝不出现（无论主角立绘开关开没开） */side=(side==='r')?'r':'l';var s={id:id,e:e||'nrm'};if((id==='cyj'||id==='player'||id==='wyx'||id==='zny')&&outfit)s.o=outfit;if(ghost)s.g=1; /* 虚影：被提到的人露脸用，半透明去色，一眼看出不在场 */var _o=side==='r'?'l':'r';if(cur.slots[_o]&&slotBase(cur.slots[_o].id)===slotBase(id)){cur.slots[_o]=null;hideSlot(_o)} /* 同一个人不能同时占两边：写新边前先清掉另一边的同一个人（换边/性转代号时旧边会残留，两边同时显示同一张立绘），按基础代号比 */cur.slots[side]=s;showSlot(side)},
+  setSprite:function(id,e,side,outfit,ghost){if(id==='player'&&V&&V.villain)return; /* 反派线：主角立绘绝不出现（无论主角立绘开关开没开） */side=(side==='r')?'r':'l';var s={id:id,e:e||'nrm'};if((id==='cyj'||id==='player'||id==='wyx'||id==='zny'||id==='ljy')&&outfit)s.o=outfit;if(ghost)s.g=1; /* 虚影：被提到的人露脸用，半透明去色，一眼看出不在场 */var _o=side==='r'?'l':'r';if(cur.slots[_o]&&slotBase(cur.slots[_o].id)===slotBase(id)){cur.slots[_o]=null;hideSlot(_o)} /* 同一个人不能同时占两边：写新边前先清掉另一边的同一个人（换边/性转代号时旧边会残留，两边同时显示同一张立绘），按基础代号比 */cur.slots[side]=s;showSlot(side)},
   hideSprite:function(a){if(a==='l'||a==='r'){cur.slots[a]=null;hideSlot(a);return}['l','r'].forEach(function(side){if(cur.slots[side]&&cur.slots[side].id===a){cur.slots[side]=null;hideSlot(side)}})},
   dimSpeaker:function(w){slotDim(w)},
   setWeather:setWeather, /* 天气粒子 + 时间滤镜（AI 模式 setWeather 工具） */

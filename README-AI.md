@@ -112,7 +112,7 @@ AI 模式**不要照搬以下经典桥段**：转学第一天撞豆浆、周五�
 |---|---|---|
 | `switchScene(background)` | background：背景名或 `keep` | 切换背景 |
 | `switchMusic(bgm)` | bgm：曲名或 `keep` | 切换音乐 |
-| `switchSprite(id, expression, outfit, position, swapped)` | id：角色代号；expression：`nrm/hap/shy/sur/ann/irr/dis/cry`（只能用该角色有的）；**outfit（仅 `cyj`）**：`sch` 校服 / `rst` 运动服 / `cas` 便服（米色卫衣旧画·男 / 淡紫卫衣·女）/ `cas2` 便服（黑色卫衣）/ `jul` 朱丽叶戏服 / `mad` 男娘，jul、mad 仅男生版，不写则保持当前服装；position（仅同学）：`left/right`；**swapped**：true=性转（常一江、主角与有性转版的同学可用） | 角色上场/换表情/换装 |
+| `switchSprite(id, expression, outfit, position, swapped)` | id：角色代号；expression：`nrm/hap/shy/sur/ann/irr/dis/cry`（只能用该角色有的）；**outfit（仅 `cyj`）**：`sch` 校服 / `cas` 便服（米色卫衣旧画·男 / 淡紫卫衣·女）/ `rst` 运动服（黑色卫衣）/ `jul` 朱丽叶戏服 / `mad` 男娘，jul、mad 仅男生版，不写则保持当前服装；position（仅同学）：`left/right`；**swapped**：true=性转（常一江、主角与有性转版的同学可用） | 角色上场/换表情/换装 |
 | `hideSprite(id)` | id：角色代号 | 撤下立绘 |
 | `addAffection(id, delta)` | id：角色代号；delta：-5~+5 的整数 | 好感增减（总分 -16~72） |
 | `giveItem(name, desc, to, imagePrompt)` | name：道具名；desc：一句话说明；to：给谁（`player`/`cyj`/其他角色代号，默认 `player`）；imagePrompt：道具小图的画面描述（可选） | 给玩家/角色一件道具，进背包，存进 AI 存档，下一回合上下文会列出；**也能写进某条台词的 `actions` 里**，对话中间递东西时先给道具再说台词 |
@@ -130,7 +130,7 @@ AI 模式**不要照搬以下经典桥段**：转学第一天撞豆浆、周五�
 | `setPromise(who, what, when)` | who：已出场角色的代号；what：约定内容，50 字内；when：时间描述，如“周六下午” | 立一个约定；同一人+同一内容重复立约会被拒绝；未完成的约定最多 5 条；约定进存档、剧情记录和每回合上下文 |
 | `cancelPromise(id, done)` | id：约定 id；done：`true` 完成 / `false` 取消（默认取消） | 取消/完成一条约定；不存在的 id 或已经完成/取消过的约定会报错 |
 
-主角（玩家 P）的男/女版由开局自选性别决定，药水按钮/药水面板也能让他变性，AI 也可以在剧情里用 `switchSprite(swapped:true/false)` 让他喝药水变性（和药水按钮走同一套记录）。常一江是同桌，也是八位可攻略角色之一，权重和其他人一样。主角的服装（只有便服 `cas`）和常一江的服装（含 `jul`/`mad`/`cas`/`cas2`）、同学的性转状态会存进 AI 存档，续玩时恢复。
+主角（玩家 P）的男/女版由开局自选性别决定，药水按钮/药水面板也能让他变性，AI 也可以在剧情里用 `switchSprite(swapped:true/false)` 让他喝药水变性（和药水按钮走同一套记录）。常一江是同桌，也是八位可攻略角色之一，权重和其他人一样。主角的服装（只有便服 `cas`）和常一江的服装（含 `jul`/`mad`/`cas`/`rst`）、同学的性转状态会存进 AI 存档，续玩时恢复。
 
 **可攻略角色**：八位可攻略角色是常一江（`cyj`）与七位同学（李佳瑜 `ljy`、杨小焜 `yxk`、刘馨桐 `lxt`、陈天睿 `ctr`、张宁远 `zny`、赵鸣远 `zmy`、赵子一 `zzy`），权重一样，AI 可以用 `addAffection` 给任何一位加好感（刻度相同，-16~72），好感页（回忆手帐）里各有页签，显示好感值、档位和对应表情的立绘；回溯会把他们的好感一起还原。结局看玩家实际追了谁、谁的好感最高，不默认常一江。
 
@@ -151,7 +151,7 @@ AI 模式**不要照搬以下经典桥段**：转学第一天撞豆浆、周五�
 完整目录在 `js/data/ai-assets.js`，提示词生成器和工具分发器共用同一份表，AI 叫了不存在的名字会自动回退到 `keep`。系统提示词里的完整背景/立绘/音乐/结局目录由 `AI_ENGINE` 从这份表现场生成，每个文件名都会列出来。`node tools/check-ai-prompt.js` 会核对提示词、目录和磁盘上的文件三者一致。
 
 - **背景 22 个**：`01_classroom_day` 白天教室、`02_classroom_sunset` 黄昏教室、`03_school_corridor` 走廊、`04_school_rooftop` 天台、`05_gymnasium` 体育馆、`06_school_library` 图书馆、`07_school_gate_sakura` 樱花校门、`08_infirmary` 校医室、`09_club_room` 社团活动室、`10_school_night` 夜晚校园、`ct_bakery` 面包房、`ct_beach` 海边、`ct_cafe` 咖啡馆、`ct_park` 公园、`ct_station` 车站、`ct_street` 小镇街道、`ct_bedroom` 卧室、`tsall` 全员变身图、CG：`cg_gate` 校门、`cg_storm` 暴风雨、`cg_sunrise` 日出、`cg_umbrella` 雨伞。
-- **立绘 243 个文件**：常一江 75 张（男 43：校服、运动服、便服 cas 米色卫衣旧画、便服 cas2 黑卫衣各 8 种表情，朱丽叶戏服 5 种、男娘装 6 种；女 32：校服、运动服、便服 cas 淡紫卫衣、便服 cas2 黑卫衣各 8 种表情）；主角 16 张（男版米色卫衣 8 + 女版水手服 8，便服 cas）；李佳瑜/杨小焜/刘馨桐/陈天睿/张宁远/赵鸣远/闻一鸣/赵子一各 16 张（原版 8 种表情 + 性转版 8 种）；常爷爷/胡老师/教导主任李主任各 8 张。可性转 10 位（七位同学 + 闻一鸣 + 常一江 + 主角），有好感度 8 位（常一江 + 七位同学；闻一鸣、常爷爷、胡老师、李主任没有好感度）。
+- **立绘 243 个文件**：常一江 75 张（男 43：校服、运动服、便服 cas 米色卫衣旧画、运动服 rst 黑卫衣各 8 种表情，朱丽叶戏服 5 种、男娘装 6 种；女 32：校服、运动服、便服 cas 淡紫卫衣、运动服 rst 黑卫衣各 8 种表情）；主角 16 张（男版米色卫衣 8 + 女版水手服 8，便服 cas）；李佳瑜/杨小焜/刘馨桐/陈天睿/张宁远/赵鸣远/闻一鸣/赵子一各 16 张（原版 8 种表情 + 性转版 8 种）；常爷爷/胡老师/教导主任李主任各 8 张。可性转 10 位（七位同学 + 闻一鸣 + 常一江 + 主角），有好感度 8 位（常一江 + 七位同学；闻一鸣、常爷爷、胡老师、李主任没有好感度）。
 - **音乐 13 首**：`Upbeat1~4` 明快/活力/热闹、`Healing1/2` 治愈、`Mysterious1` 神秘、`Cozy1` 温暖、`Happy1` 甜蜜、`Melancholy1/2` 惆怅/遗憾、`Funny1` 搞笑、`Playful1` 俏皮。
 
 ## 每次问 AI 都带上当前状态
